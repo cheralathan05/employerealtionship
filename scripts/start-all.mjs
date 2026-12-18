@@ -49,12 +49,13 @@ launch('api', 'pnpm', ['--filter', '@tekzow/api', 'start'], apiEnv);
 // Start Next.js Admin/Employee portal on Render's public $PORT
 const adminEnv = {
   ...process.env,
+  HOSTNAME: '0.0.0.0',
   PORT: publicPort,
   API_INTERNAL_URL: apiInternalUrl,
 };
 
 console.log(`[start-all] Starting @tekzow/admin on 0.0.0.0:${publicPort} (API proxy -> ${apiInternalUrl})...`);
-launch('admin', 'pnpm', ['--filter', '@tekzow/admin', 'start', '--', '-H', '0.0.0.0', '-p', publicPort], adminEnv);
+launch('admin', 'pnpm', ['--filter', '@tekzow/admin', 'start'], adminEnv);
 
 process.on('SIGTERM', () => stopAll(0));
 process.on('SIGINT', () => stopAll(0));
