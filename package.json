@@ -1,0 +1,29 @@
+{
+  "name": "tekzow-workforce",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tekzow – Virtual Employee Time & Activity Tracking System (SRS V1.0)",
+  "packageManager": "pnpm@11.13.0",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "node scripts/dev-all.mjs",
+    "start": "node scripts/start-all.mjs",
+    "db:start": "powershell -ExecutionPolicy Bypass -File scripts/db-start.ps1",
+    "db:stop": "powershell -ExecutionPolicy Bypass -File scripts/db-stop.ps1",
+    "db:migrate": "pnpm --filter @tekzow/api prisma:migrate",
+    "db:seed": "pnpm --filter @tekzow/api prisma:seed",
+    "dev:api": "pnpm --filter @tekzow/api dev",
+    "dev:admin": "pnpm --filter @tekzow/admin dev",
+    "dev:desktop": "pnpm --filter @tekzow/desktop dev",
+    "build": "pnpm --filter @tekzow/shared build && pnpm --filter @tekzow/api build && pnpm --filter @tekzow/admin build",
+    "test:shared": "pnpm --filter @tekzow/shared test",
+    "test:api": "pnpm --filter @tekzow/api test",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "typescript": "^5.8.2"
+  }
+}

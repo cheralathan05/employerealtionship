@@ -1,0 +1,1875 @@
+'use client';
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  AuthUser,
+  formatMinutesAsHoursMinutes,
+  formatSecondsAsClock,
+  resolveScheduleTimelineAt,
+  ScheduleDefinitionLike,
+  WS_EVENTS,
+} from '@tekzow/shared';
+import {
+  AlarmClock,
+  Banknote,
+  BarChart3,
+  Bell,
+  Calendar,
+  CalendarClock,
+  CheckCircle2,
+  Clock,
+  Coffee,
+  FastForward,
+  FileBarChart2,
+  GitBranch,
+  GraduationCap,
+  Laptop,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  MessageSquare,
+  Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Pause,
+  Pencil,
+  Play,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+  Square,
+  Sun,
+  Target,
+  Trophy,
+  X,
+} from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { toast } from 'sonner';
+import { useThemeMode } from '@/components/providers';
+import { CommunicationRequestsPanel } from '@/components/workforce/CommunicationRequestsPanel';
+import { PeopleRelationshipPanel } from '@/components/workforce/PeopleRelationshipPanel';
+import { PerformanceRankingPanel } from '@/components/workforce/PerformanceRankingPanel';
+import { LiveSmartRankingBoard } from '@/components/workforce/LiveSmartRankingBoard';
+import { RewardsRecognitionPanel } from '@/components/workforce/RewardsRecognitionPanel';
+import { SopsGoalsLearningPanel } from '@/components/workforce/SopsGoalsLearningPanel';
+import {
+  EmpDashboardPayload,
+  EmpPortalTab,
+  WebAnalyticsTab,
+  WebAttendanceTab,
+  WebCorrectionsTab,
+  WebDevicesTab,
+  WebNotificationsTab,
+  WebPrivacyTab,
+  WebReportsTab,
+  WebSessionsTab,
+  WebSettingsTab,
+  WebSupportTab,
+} from '@/components/employee/EmployeePortalTabs';
+import {
+  SchedulerDashboardPayload,
+  SmartSchedulerTab,
+} from '@/components/employee/SmartSchedulerTab';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Input,
+  Modal,
+  StatCard,
+} from '@/components/ui/primitives';
+import { apiFetch, ApiError, createRealtimeSocket, resolveWsOrigin } from '@/lib/api';
+import { formatIstTimestamp } from '@/lib/format';
+
+const NAV_ITEMS: Array<{
+  id: EmpPortalTab;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'scheduler', label: 'Smart Scheduler', icon: CalendarClock },
+  { id: 'attendance', label: 'My Attendance', icon: Calendar },
+  { id: 'sessions', label: 'My Work Sessions', icon: Clock },
+  { id: 'analytics', label: 'My Analytics', icon: BarChart3 },
+  { id: 'rankings', label: 'My Ranking', icon: Trophy },
+  { id: 'rewards', label: 'My Bonuses', icon: Banknote },
+  { id: 'recognition', label: 'My Achievements', icon: Sparkles },
+  { id: 'goals', label: 'My Goals', icon: Target },
+  { id: 'learning', label: 'My Learning', icon: GraduationCap },
+  { id: 'team', label: 'My Team & Manager', icon: GitBranch },
+  { id: 'messages', label: 'Messages & Requests', icon: MessageSquare },
+  { id: 'reports', label: 'My Reports', icon: FileBarChart2 },
+  { id: 'devices', label: 'My Devices & Hardware', icon: Laptop },
+  { id: 'notifications', label: 'Notifications', icon: Bell },
+  { id: 'privacy', label: 'Privacy & Monitoring', icon: ShieldCheck },
+  { id: 'settings', label: 'Settings', icon: Settings },
+];
+
+export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?: EmpPortalTab }) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { theme, toggleTheme } = useThemeMode();
+
+  const [tab, setTab] = useState<EmpPortalTab>(initialTab);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [socketConnected, setSocketConnected] = useState(false);
+
+  // Quick correction modal (kept compatible with E2E Workflow 5)
+  const [requestSessionId, setRequestSessionId] = useState<string | null>(null);
+  const [reason, setReason] = useState('');
+
+  const [webDeviceCred, setWebDeviceCred] = useState<{
+    deviceId: string;
+    deviceCredential: string;
+  } | null>(null);
+  const [breakNote, setBreakNote] = useState('');
+  const [actionBusy, setActionBusy] = useState(false);
+  const [agentOnline, setAgentOnline] = useState(false);
+  const [liveInputCounters, setLiveInputCounters] = useState({
+    keys: 0,
+    clicks: 0,
+    scrolls: 0,
+    moves: 0,
+  });
+  const [tick, setTick] = useState(0);
+
+  // Refs for accurate low-overhead interaction aggregation & flush
+  const countsRef = useRef({ keys: 0, clicks: 0, moves: 0, scrolls: 0 });
+  const pendingBatchesRef = useRef<Array<Record<string, unknown>>>([]);
+  const [agentTelemetry, setAgentTelemetry] = useState<Record<string, any> | null>(null);
+  const [agentDiagnostics, setAgentDiagnostics] = useState<Record<string, any> | null>(null);
+  const lastInputAtRef = useRef<number>(Date.now());
+  const lastFlushAtRef = useRef<number>(Date.now());
+  const flushingRef = useRef<boolean>(false);
+  const lastReportedIdleStateRef = useRef<'ACTIVE' | 'IDLE'>('ACTIVE');
+  const lastIdleTransitionPushRef = useRef<number>(0);
+
+  const [schedulerOffsetMs, setSchedulerOffsetMs] = useState(0);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [lastAlertBanner, setLastAlertBanner] = useState<{
+    title: string;
+    message: string;
+    tone: 'emerald' | 'amber' | 'cyan';
+  } | null>(null);
+  const prevSchedulerKeyRef = useRef<string | null>(null);
+  const syncInFlightRef = useRef<boolean>(false);
+
+  const playChime = useCallback(() => {
+    if (!soundEnabled || typeof window === 'undefined') return;
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(660, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.14);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.26);
+    } catch {
+      // ignore autoplay audio restrictions
+    }
+  }, [soundEnabled]);
+
+  const meQuery = useQuery({
+    queryKey: ['auth-me'],
+    queryFn: () => apiFetch<AuthUser>('/auth/me'),
+    retry: false,
+  });
+
+  useEffect(() => {
+    if (meQuery.isError) router.replace('/login');
+    else if (meQuery.data && meQuery.data.role !== 'EMPLOYEE') router.replace('/dashboard');
+  }, [meQuery.isError, meQuery.data, router]);
+
+  const dashboardQuery = useQuery({
+    queryKey: ['web-emp-dashboard'],
+    queryFn: () => apiFetch<EmpDashboardPayload>('/employee/dashboard'),
+    enabled: Boolean(meQuery.data && meQuery.data.role === 'EMPLOYEE'),
+    refetchInterval: 30000,
+  });
+
+  const employeeHomeQuery = useQuery({
+    queryKey: ['wf-employee-home'],
+    queryFn: () => apiFetch<any>('/workforce/employee-home'),
+    enabled: Boolean(meQuery.data && meQuery.data.role === 'EMPLOYEE'),
+    refetchInterval: 45000,
+  });
+
+  const chatUnreadQuery = useQuery({
+    queryKey: ['chat-unread-summary'],
+    queryFn: () => apiFetch<{ totalUnreadMessages: number }>('/chat/unread-summary'),
+    enabled: Boolean(meQuery.data && meQuery.data.role === 'EMPLOYEE'),
+    refetchInterval: 20000,
+  });
+  const totalUnreadChat = chatUnreadQuery.data?.totalUnreadMessages ?? 0;
+
+  const schedulerQuery = useQuery({
+    queryKey: ['web-emp-scheduler'],
+    queryFn: async () => {
+      const res = await apiFetch<SchedulerDashboardPayload>('/employee/scheduler');
+      if (res.serverNow) {
+        const diff = new Date(res.serverNow).getTime() - Date.now();
+        setSchedulerOffsetMs(diff);
+      }
+      return res;
+    },
+    enabled: Boolean(meQuery.data && meQuery.data.role === 'EMPLOYEE'),
+    refetchInterval: 15000,
+  });
+
+  const activeSchedule = useMemo(() => {
+    const list = schedulerQuery.data?.schedules;
+    if (!list || list.length === 0) return null;
+    return (
+      list.find((s) => s.id === schedulerQuery.data?.activeScheduleId) ??
+      list.find((s) => s.isEnabled) ??
+      null
+    );
+  }, [schedulerQuery.data]);
+
+  useEffect(() => {
+    const hasActiveWork = Boolean(dashboardQuery.data?.openSession || activeSchedule);
+    if (!hasActiveWork) return;
+    const id = window.setInterval(() => setTick((t) => t + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [dashboardQuery.data?.openSession, activeSchedule]);
+
+  const activeLiveSchedule = useMemo(() => {
+    void tick;
+    if (!activeSchedule) return null;
+    return resolveScheduleTimelineAt(
+      activeSchedule as unknown as ScheduleDefinitionLike,
+      new Date(Date.now() + schedulerOffsetMs),
+    );
+  }, [tick, activeSchedule, schedulerOffsetMs]);
+
+  // Real-time automated boundary monitor: triggers /sync instantaneously on phase/slot transitions
+  useEffect(() => {
+    if (!activeSchedule || !activeLiveSchedule) return;
+    const key = `${activeSchedule.id}|${activeLiveSchedule.dateKey}|${activeLiveSchedule.phase}|${activeLiveSchedule.currentSlot?.id ?? ''}`;
+    const prevKey = prevSchedulerKeyRef.current;
+
+    if (!prevKey) {
+      prevSchedulerKeyRef.current = key;
+      // Ensure DB reflects initial state if stale on mount/refresh
+      const backendExpectedState =
+        activeLiveSchedule.phase === 'WORKING'
+          ? 'WORKING'
+          : activeLiveSchedule.phase === 'ON_BREAK'
+            ? 'ON_BREAK'
+            : activeLiveSchedule.phase === 'COMPLETED'
+              ? 'COMPLETED'
+              : null;
+      if (
+        backendExpectedState &&
+        (activeSchedule.lastTriggeredDate !== activeLiveSchedule.dateKey ||
+          activeSchedule.lastTriggeredState !== backendExpectedState) &&
+        !syncInFlightRef.current
+      ) {
+        syncInFlightRef.current = true;
+        void apiFetch(`/employee/scheduler/${activeSchedule.id}/sync`, { method: 'POST' })
+          .then(() => {
+            queryClient.invalidateQueries({ queryKey: ['web-emp-scheduler'] });
+            queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
+            queryClient.invalidateQueries({ queryKey: ['web-emp-notifications'] });
+          })
+          .finally(() => {
+            syncInFlightRef.current = false;
+          });
+      }
+      return;
+    }
+
+    if (prevKey !== key && !syncInFlightRef.current) {
+      const prevPhase = prevKey.split('|')[2];
+      prevSchedulerKeyRef.current = key;
+
+      if (
+        activeLiveSchedule.phase === 'WORKING' ||
+        activeLiveSchedule.phase === 'ON_BREAK' ||
+        activeLiveSchedule.phase === 'COMPLETED'
+      ) {
+        syncInFlightRef.current = true;
+        void apiFetch(`/employee/scheduler/${activeSchedule.id}/sync`, { method: 'POST' })
+          .then(() => {
+            queryClient.invalidateQueries({ queryKey: ['web-emp-scheduler'] });
+            queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
+            queryClient.invalidateQueries({ queryKey: ['web-emp-sessions'] });
+            queryClient.invalidateQueries({ queryKey: ['web-emp-notifications'] });
+          })
+          .finally(() => {
+            syncInFlightRef.current = false;
+          });
+
+        let alertTitle = '';
+        let alertMsg = '';
+        let tone: 'emerald' | 'amber' | 'cyan' = 'cyan';
+
+        if (activeLiveSchedule.phase === 'WORKING' && activeLiveSchedule.currentSlot) {
+          alertTitle =
+            prevPhase === 'ON_BREAK'
+              ? `Break Ended · Started ${activeLiveSchedule.currentSlot.title}`
+              : `Task Started · ${activeLiveSchedule.currentSlot.title}`;
+          alertMsg = `Scheduled until ${activeLiveSchedule.currentSlot.endTime}`;
+          tone = 'emerald';
+          toast.success(alertTitle, { description: alertMsg });
+        } else if (activeLiveSchedule.phase === 'ON_BREAK' && activeLiveSchedule.currentSlot) {
+          alertTitle = `Break Started · ${activeLiveSchedule.currentSlot.title}`;
+          alertMsg = `${activeLiveSchedule.currentSlot.description ? `${activeLiveSchedule.currentSlot.description} · ` : ''}Resumes automatically at ${activeLiveSchedule.currentSlot.endTime}`;
+          tone = 'amber';
+          toast.info(alertTitle, { description: alertMsg });
+        } else if (activeLiveSchedule.phase === 'COMPLETED') {
+          alertTitle = `Scheduled Session Completed · ${activeSchedule.title}`;
+          alertMsg = 'All scheduled slots finished and saved automatically.';
+          tone = 'emerald';
+          toast.success(alertTitle, { description: alertMsg });
+        }
+
+        if (alertTitle) {
+          setLastAlertBanner({ title: alertTitle, message: alertMsg, tone });
+          playChime();
+          if (
+            typeof window !== 'undefined' &&
+            'Notification' in window &&
+            Notification.permission === 'granted'
+          ) {
+            try {
+              new Notification(alertTitle, { body: alertMsg });
+            } catch {}
+          }
+        }
+      }
+    }
+  }, [activeSchedule, activeLiveSchedule, queryClient, playChime]);
+
+  // Restore & validate tab-scoped Web workstation device binding (never stored in localStorage)
+  useEffect(() => {
+    const uid = meQuery.data?.id;
+    if (!uid || typeof window === 'undefined') return;
+    if (!webDeviceCred) {
+      try {
+        const raw = window.sessionStorage.getItem(`tekzow_web_dev_${uid}`);
+        if (raw) {
+          const parsed = JSON.parse(raw) as { deviceId: string; deviceCredential: string };
+          if (parsed?.deviceId && parsed?.deviceCredential) {
+            const devList = dashboardQuery.data?.devices;
+            if (!devList || devList.some((d) => d.id === parsed.deviceId && d.isActive && !d.revokedAt)) {
+              setWebDeviceCred(parsed);
+            } else {
+              window.sessionStorage.removeItem(`tekzow_web_dev_${uid}`);
+            }
+          }
+        }
+      } catch {
+        // ignore storage errors
+      }
+    } else if (dashboardQuery.data?.devices && !dashboardQuery.isFetching) {
+      const matched = dashboardQuery.data.devices.find((d) => d.id === webDeviceCred.deviceId);
+      const explicitlyRevoked = matched ? (!matched.isActive || Boolean(matched.revokedAt)) : false;
+      if (explicitlyRevoked) {
+        setWebDeviceCred(null);
+        try {
+          window.sessionStorage.removeItem(`tekzow_web_dev_${uid}`);
+        } catch {}
+      }
+    }
+  }, [meQuery.data?.id, dashboardQuery.data?.devices, dashboardQuery.isFetching, webDeviceCred]);
+
+  // Real-time Socket.IO subscription scoped to employee
+  useEffect(() => {
+    if (!meQuery.data || meQuery.data.role !== 'EMPLOYEE') return;
+    const socket = createRealtimeSocket();
+    socket.on('connect', () => setSocketConnected(true));
+    socket.on('disconnect', () => setSocketConnected(false));
+
+    const refreshAll = () => {
+      queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['web-emp-notifications'] });
+      queryClient.invalidateQueries({ queryKey: ['web-emp-sessions'] });
+      queryClient.invalidateQueries({ queryKey: ['web-emp-corrections'] });
+      queryClient.invalidateQueries({ queryKey: ['smart-ranking-live'] });
+      queryClient.invalidateQueries({ queryKey: ['chat-unread-summary'] });
+      queryClient.invalidateQueries({ queryKey: ['chat-rooms'] });
+    };
+
+    Object.values(WS_EVENTS).forEach((evt) => socket.on(evt, refreshAll));
+    socket.on(WS_EVENTS.SETTINGS_CHANGED, refreshAll);
+    socket.on('correction.updated', refreshAll);
+
+    return () => {
+      socket.disconnect();
+      setSocketConnected(false);
+    };
+  }, [meQuery.data, queryClient]);
+
+  const correctionMutation = useMutation({
+    mutationFn: () =>
+      apiFetch('/sessions/correction-requests', {
+        method: 'POST',
+        body: JSON.stringify({
+          sessionId: requestSessionId,
+          reason,
+        }),
+      }),
+    onSuccess: () => {
+      toast.success('Correction request submitted to administrators');
+      setRequestSessionId(null);
+      setReason('');
+      queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['web-emp-corrections'] });
+    },
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Request failed'),
+  });
+
+  const openSession = dashboardQuery.data?.openSession ?? null;
+
+  const queryAgent = async <T,>(path: string, init?: RequestInit): Promise<T | null> => {
+    try {
+      const controller = new AbortController();
+      const tid = setTimeout(() => controller.abort(), 1200);
+      const res = await fetch(`http://127.0.0.1:43111${path}`, {
+        ...init,
+        signal: controller.signal,
+        headers: {
+          ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+          ...(init?.headers ?? {}),
+        },
+      });
+      clearTimeout(tid);
+      if (!res.ok) return null;
+      return (await res.json()) as T;
+    } catch {
+      return null;
+    }
+  };
+
+  // Sync Windows Agent collector lifecycle with authoritative backend session status
+  useEffect(() => {
+    let active = true;
+    const syncLifecycle = async () => {
+      const h = await queryAgent<{ ok: boolean }>('/health');
+      if (!active) return;
+      setAgentOnline(Boolean(h?.ok));
+      if (!h?.ok) return;
+      if (!openSession) {
+        await queryAgent('/collector/stop', { method: 'POST' });
+      } else {
+        await queryAgent('/collector/start', {
+          method: 'POST',
+          body: JSON.stringify({
+            sessionId: openSession.id,
+            backendHealthUrl: `${resolveWsOrigin()}/api/health`,
+          }),
+        });
+        await queryAgent('/collector/break', {
+          method: 'POST',
+          body: JSON.stringify({ onBreak: openSession.status === 'ON_BREAK' }),
+        });
+      }
+    };
+    void syncLifecycle();
+    return () => {
+      active = false;
+    };
+  }, [openSession?.id, openSession?.status]);
+
+  // Attach DOM interaction listeners while session is WORKING
+  useEffect(() => {
+    if (!openSession || openSession.status !== 'WORKING') return;
+    lastFlushAtRef.current = Date.now();
+    lastInputAtRef.current = Date.now();
+
+    const bump = (field: 'keys' | 'clicks' | 'moves' | 'scrolls') => {
+      countsRef.current[field] += 1;
+      lastInputAtRef.current = Date.now();
+      setLiveInputCounters({ ...countsRef.current });
+    };
+    const onKey = () => bump('keys');
+    const onClick = () => bump('clicks');
+    const onMove = () => bump('moves');
+    const onScroll = () => bump('scrolls');
+
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('mousedown', onClick);
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('wheel', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('mousedown', onClick);
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('wheel', onScroll);
+    };
+  }, [openSession?.id, openSession?.status]);
+
+  const flushActivityBucket = useCallback(async () => {
+    if (!openSession || openSession.status !== 'WORKING' || !webDeviceCred || flushingRef.current) {
+      return;
+    }
+    flushingRef.current = true;
+    try {
+      const nowMs = Date.now();
+      const elapsedSec = Math.max(1, Math.round((nowMs - lastFlushAtRef.current) / 1000));
+      lastFlushAtRef.current = nowMs;
+
+      const snapshotCounts = { ...countsRef.current };
+      countsRef.current = { keys: 0, clicks: 0, moves: 0, scrolls: 0 };
+      setLiveInputCounters({ keys: 0, clicks: 0, scrolls: 0, moves: 0 });
+
+      const agentSample = await queryAgent<{
+        rawInputActive?: boolean;
+        keyboardCount?: number;
+        mouseClickCount?: number;
+        mouseScrollCount?: number;
+        mouseMovementCount?: number;
+        osInputEvents?: number;
+        secondsSinceLastInput?: number;
+        permissionLost?: boolean;
+        batteryPercent?: number | null;
+        isCharging?: boolean | null;
+        displayCount?: number;
+        systemUptimeSeconds?: number | null;
+        isDisplaySleeping?: boolean;
+        isScreenLocked?: boolean;
+        isSystemSuspended?: boolean;
+        clockDriftMs?: number;
+        appUsages?: Array<{ appName: string; windowTitle?: string | null; seconds: number }>;
+      }>('/collector/sample', { method: 'POST' });
+      if (agentSample) setAgentOnline(true);
+
+      const useNativeRaw = Boolean(agentSample?.rawInputActive);
+      const finalKeys = useNativeRaw
+        ? Math.max(agentSample?.keyboardCount ?? 0, snapshotCounts.keys)
+        : snapshotCounts.keys;
+      const finalClicks = useNativeRaw
+        ? Math.max(agentSample?.mouseClickCount ?? 0, snapshotCounts.clicks)
+        : snapshotCounts.clicks;
+      const finalMoves = useNativeRaw
+        ? Math.max(agentSample?.mouseMovementCount ?? 0, snapshotCounts.moves)
+        : snapshotCounts.moves;
+      const finalScrolls = useNativeRaw
+        ? Math.max(agentSample?.mouseScrollCount ?? 0, snapshotCounts.scrolls)
+        : snapshotCounts.scrolls;
+
+      const idleThreshold = dashboardQuery.data?.settings?.idleThresholdSeconds ?? 300;
+      const domIdleSec = Math.floor((nowMs - lastInputAtRef.current) / 1000);
+      const osEvents = agentSample?.osInputEvents ?? 0;
+      const osIdleSec =
+        typeof agentSample?.secondsSinceLastInput === 'number'
+          ? agentSample.secondsSinceLastInput
+          : domIdleSec;
+      const hasInputThisBucket = finalKeys + finalClicks + finalMoves + finalScrolls > 0 || osEvents > 0;
+      const isIdleState = !hasInputThisBucket && osIdleSec >= idleThreshold;
+
+      const bucketSeconds = Math.min(3600, Math.max(10, elapsedSec));
+      const unclReason =
+        agentSample?.isScreenLocked || agentSample?.isDisplaySleeping || agentSample?.permissionLost;
+      const activeSecs = unclReason || isIdleState ? 0 : Math.min(bucketSeconds, elapsedSec);
+      const idleSecs = !unclReason && isIdleState ? Math.min(bucketSeconds, elapsedSec) : 0;
+      const unclSecs = unclReason ? Math.min(bucketSeconds, elapsedSec) : 0;
+
+      const batchId =
+        typeof crypto !== 'undefined' && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `${Date.now()}-0000-4000-8000-000000000000`;
+
+      const nextBatch = {
+        batchId,
+        sessionId: openSession.id,
+        recordedAt: new Date().toISOString(),
+        bucketSeconds,
+        keyboardCount: finalKeys,
+        mouseClickCount: finalClicks,
+        mouseMovementCount: finalMoves,
+        mouseScrollCount: finalScrolls,
+        activeSeconds: activeSecs,
+        idleSeconds: idleSecs,
+        unclassifiedSeconds: unclSecs,
+        isDeviceLocked: Boolean(agentSample?.isScreenLocked),
+        permissionLost: Boolean(agentSample?.permissionLost),
+        batteryPercent: agentSample?.batteryPercent ?? null,
+        isCharging: agentSample?.isCharging ?? null,
+        monitorCount: agentSample?.displayCount ?? 1,
+        systemUptimeSeconds: agentSample?.systemUptimeSeconds ?? null,
+        isDisplaySleeping: Boolean(agentSample?.isDisplaySleeping),
+        isSystemSuspended: Boolean(agentSample?.isSystemSuspended),
+        clockDriftMs: agentSample?.clockDriftMs ?? 0,
+        appUsages:
+          agentSample?.appUsages && agentSample.appUsages.length > 0
+            ? agentSample.appUsages
+            : [
+                {
+                  appName: 'Tekzow Web Portal',
+                  windowTitle: typeof document !== 'undefined' ? document.title : 'Tekzow',
+                  seconds: Math.min(3600, elapsedSec),
+                },
+              ],
+      };
+
+      const batchesToSend = [...pendingBatchesRef.current, nextBatch];
+      try {
+        await apiFetch('/tracking/activity', {
+          method: 'POST',
+          headers: {
+            'X-Device-Credential': webDeviceCred.deviceCredential,
+            'X-Device-Id': webDeviceCred.deviceId,
+          },
+          body: JSON.stringify({ batches: batchesToSend }),
+        });
+        pendingBatchesRef.current = [];
+        await queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
+        await queryClient.invalidateQueries({ queryKey: ['web-emp-sessions'] });
+      } catch {
+        pendingBatchesRef.current = batchesToSend.slice(-50);
+      }
+    } catch {
+      // Preserve unsent local counts if sampling fails
+    } finally {
+      flushingRef.current = false;
+    }
+  }, [openSession, webDeviceCred, dashboardQuery.data?.settings?.idleThresholdSeconds, queryClient]);
+
+  // Periodic 15s hardware telemetry + activity flush & 30s heartbeat while registered on Web
+  useEffect(() => {
+    if (!webDeviceCred) return;
+
+    const pushInventoryAndCaps = async () => {
+      const [inv, caps] = await Promise.all([
+        queryAgent<Record<string, unknown>>('/inventory'),
+        queryAgent<Array<Record<string, unknown>>>('/capabilities'),
+      ]);
+      if (inv) {
+        setAgentOnline(true);
+        await apiFetch(`/devices/${webDeviceCred.deviceId}/inventory`, {
+          method: 'POST',
+          headers: { 'X-Device-Credential': webDeviceCred.deviceCredential },
+          body: JSON.stringify(inv),
+        }).catch(() => undefined);
+      }
+      if (caps && caps.length > 0) {
+        await apiFetch(`/devices/${webDeviceCred.deviceId}/capabilities`, {
+          method: 'POST',
+          headers: { 'X-Device-Credential': webDeviceCred.deviceCredential },
+          body: JSON.stringify({ capabilities: caps }),
+        }).catch(() => undefined);
+      }
+    };
+
+    const sampleAndHeartbeat = async () => {
+      const [tel, diag] = await Promise.all([
+        queryAgent<Record<string, unknown>>('/telemetry'),
+        queryAgent<Record<string, unknown>>('/diagnostics'),
+      ]);
+      if (tel) {
+        setAgentOnline(true);
+        setAgentTelemetry(tel);
+        await apiFetch(`/devices/${webDeviceCred.deviceId}/telemetry`, {
+          method: 'POST',
+          headers: { 'X-Device-Credential': webDeviceCred.deviceCredential },
+          body: JSON.stringify({
+            ...tel,
+            sessionId: openSession?.id ?? null,
+          }),
+        }).catch(() => undefined);
+      } else {
+        setAgentOnline(false);
+      }
+      if (diag) setAgentDiagnostics(diag);
+
+      const events = await queryAgent<Array<{ eventType: string; source: string; occurredAtMs: number }>>('/events');
+      if (events && events.length > 0) {
+        await apiFetch(`/devices/${webDeviceCred.deviceId}/system-events`, {
+          method: 'POST',
+          headers: { 'X-Device-Credential': webDeviceCred.deviceCredential },
+          body: JSON.stringify({
+            events: events.map((ev) => ({
+              sessionId: openSession?.id ?? null,
+              eventType: ev.eventType,
+              source: ev.source,
+              occurredAt: new Date(ev.occurredAtMs).toISOString(),
+            })),
+          }),
+        }).catch(() => undefined);
+      }
+
+      const curThreshold = dashboardQuery.data?.settings?.idleThresholdSeconds ?? 300;
+      const curIdleAge =
+        typeof tel?.secondsSinceLastInput === 'number'
+          ? (tel.secondsSinceLastInput as number)
+          : Math.max(0, Math.floor((Date.now() - lastInputAtRef.current) / 1000));
+
+      await apiFetch('/tracking/heartbeat', {
+        method: 'POST',
+        headers: { 'X-Device-Credential': webDeviceCred.deviceCredential },
+        body: JSON.stringify({
+          deviceId: webDeviceCred.deviceId,
+          sessionId: openSession?.id ?? null,
+          syncPendingCount: 0,
+          clientTimestamp: new Date().toISOString(),
+          batteryPercent: (tel?.batteryPercent as number | null) ?? null,
+          isCharging: (tel?.isCharging as boolean | null) ?? null,
+          powerStatus: (tel?.powerStatus as string) ?? undefined,
+          monitorCount: (tel?.displayCount as number) ?? 1,
+          systemUptimeSeconds: (tel?.systemUptimeSeconds as number | null) ?? null,
+          isDisplaySleeping: Boolean(tel?.isDisplaySleeping),
+          isScreenLocked: Boolean(tel?.isScreenLocked),
+          clockDriftMs: (tel?.clockDriftMs as number) ?? 0,
+          activeAppName: (tel?.activeAppName as string | null) ?? null,
+          secondsSinceLastInput: curIdleAge,
+          isIdle: openSession?.status === 'WORKING' ? curIdleAge >= curThreshold : false,
+        }),
+      }).catch(() => undefined);
+    };
+
+    void pushInventoryAndCaps();
+    void sampleAndHeartbeat();
+
+    const actTimer = window.setInterval(() => void flushActivityBucket(), 15000);
+    const hwTimer = window.setInterval(() => void sampleAndHeartbeat(), 10000);
+    return () => {
+      window.clearInterval(actTimer);
+      window.clearInterval(hwTimer);
+    };
+  }, [webDeviceCred, openSession?.id, flushActivityBucket]);
+
+  const handleRegisterWebDevice = async () => {
+    setActionBusy(true);
+    try {
+      const rawPlatform = (navigator.platform || navigator.userAgent || '').toLowerCase();
+      const detectedPlatform = rawPlatform.includes('mac')
+        ? 'macos'
+        : rawPlatform.includes('linux')
+          ? 'linux'
+          : 'windows';
+      const res = await apiFetch<{
+        device: { id: string; deviceName: string };
+        deviceCredential: string;
+      }>('/devices/register', {
+        method: 'POST',
+        body: JSON.stringify({
+          deviceName: `Web-Workstation (${navigator.platform || detectedPlatform})`,
+          platform: detectedPlatform,
+          osVersion: navigator.platform || 'Web',
+          appVersion: '1.0.0',
+        }),
+      });
+      const bound = { deviceId: res.device.id, deviceCredential: res.deviceCredential };
+      queryClient.setQueryData<EmpDashboardPayload | undefined>(['web-emp-dashboard'], (prev) => {
+        if (!prev) return prev;
+        if (prev.devices.some((d) => d.id === res.device.id)) return prev;
+        return {
+          ...prev,
+          devices: [
+            {
+              id: res.device.id,
+              deviceName: res.device.deviceName,
+              platform: 'windows',
+              osVersion: navigator.platform || 'Web',
+              appVersion: '1.0.0',
+              lastSeenAt: new Date().toISOString(),
+              lastSyncAt: null,
+              syncPendingCount: 0,
+              isActive: true,
+              revokedAt: null,
+              createdAt: new Date().toISOString(),
+            },
+            ...prev.devices,
+          ],
+        };
+      });
+      setWebDeviceCred(bound);
+      if (meQuery.data?.id && typeof window !== 'undefined') {
+        try {
+          window.sessionStorage.setItem(`tekzow_web_dev_${meQuery.data.id}`, JSON.stringify(bound));
+        } catch {}
+      }
+      await apiFetch('/employee/monitoring-acknowledgement', {
+        method: 'POST',
+        body: JSON.stringify({ deviceId: res.device.id, version: 'V1.1' }),
+      }).catch(() => undefined);
+      await apiFetch('/employee/onboarding/complete', { method: 'POST' }).catch(() => undefined);
+      await queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
+      toast.success(`Registered ${res.device.deviceName}`);
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : 'Device registration failed');
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const handleClockIn = async () => {
+    if (!webDeviceCred) {
+      toast.error('Register this workstation first or use the Tekzow Desktop App');
+      return;
+    }
+    setActionBusy(true);
+    try {
+      countsRef.current = { keys: 0, clicks: 0, moves: 0, scrolls: 0 };
+      setLiveInputCounters({ keys: 0, clicks: 0, scrolls: 0, moves: 0 });
+      lastFlushAtRef.current = Date.now();
+      await queryAgent('/collector/start', { method: 'POST' });
+      await apiFetch('/tracking/clock-in', {
+        method: 'POST',
+        headers: { 'X-Device-Credential': webDeviceCred.deviceCredential },
+        body: JSON.stringify({
+          deviceId: webDeviceCred.deviceId,
+          monitoringAcknowledged: true,
+          clientClockInAt: new Date().toISOString(),
+        }),
+      });
+      await queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
+      toast.success('Clocked in');
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : 'Clock-in failed');
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const handleStartBreak = async () => {
+    if (!webDeviceCred || !dashboardQuery.data?.openSession) return;
+    setActionBusy(true);
+    try {
+      await flushActivityBucket();
+      await queryAgent('/collector/break', {
+        method: 'POST',
+        body: JSON.stringify({ onBreak: true }),
+      });
+      await apiFetch('/tracking/break/start', {
+        method: 'POST',
+        headers: {
+          'X-Device-Credential': webDeviceCred.deviceCredential,
+          'X-Device-Id': webDeviceCred.deviceId,
+        },
+        body: JSON.stringify({
+          sessionId: dashboardQuery.data.openSession.id,
+          note: breakNote.trim() || undefined,
+        }),
+      });
+      setBreakNote('');
+      await queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
+      toast.success('Break started');
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : 'Could not start break');
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const handleEndBreak = async () => {
+    if (!webDeviceCred || !dashboardQuery.data?.openSession) return;
+    setActionBusy(true);
+    try {
+      lastFlushAtRef.current = Date.now();
+      await queryAgent('/collector/break', {
+        method: 'POST',
+        body: JSON.stringify({ onBreak: false }),
+      });
+      await apiFetch('/tracking/break/end', {
+        method: 'POST',
+        headers: {
+          'X-Device-Credential': webDeviceCred.deviceCredential,
+          'X-Device-Id': webDeviceCred.deviceId,
+        },
+        body: JSON.stringify({ sessionId: dashboardQuery.data.openSession.id }),
+      });
+      await queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
+      toast.success('Break ended');
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : 'Could not end break');
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const handleClockOut = async () => {
+    if (!webDeviceCred || !dashboardQuery.data?.openSession) return;
+    setActionBusy(true);
+    try {
+      // Flush final input counts, active seconds & foreground app usage BEFORE closing session
+      await flushActivityBucket();
+      await queryAgent('/collector/stop', { method: 'POST' });
+      await apiFetch('/tracking/clock-out', {
+        method: 'POST',
+        headers: {
+          'X-Device-Credential': webDeviceCred.deviceCredential,
+          'X-Device-Id': webDeviceCred.deviceId,
+        },
+        body: JSON.stringify({ sessionId: dashboardQuery.data.openSession.id }),
+      });
+      await queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
+      await queryClient.invalidateQueries({ queryKey: ['web-emp-sessions'] });
+      toast.success('Clocked out — session saved');
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : 'Clock-out failed');
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const handleAcknowledgeNotice = async () => {
+    try {
+      await apiFetch('/employee/monitoring-acknowledgement', {
+        method: 'POST',
+        body: JSON.stringify({ version: 'V1.1' }),
+      });
+      await queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
+      toast.success('Privacy & monitoring notice acknowledged');
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : 'Failed to acknowledge');
+    }
+  };
+
+  const logout = async () => {
+    await apiFetch('/auth/logout', { method: 'POST' }).catch(() => {});
+    router.replace('/login');
+  };
+
+  const liveTimers = useMemo(() => {
+    void tick;
+    if (!openSession) return { elapsed: 0, breakTotal: 0, net: 0, currentBreak: 0 };
+    const nowMs = Date.now();
+    const elapsed = Math.max(0, Math.floor((nowMs - new Date(openSession.clockInAt).getTime()) / 1000));
+    let closedBreak = 0;
+    let currentBreak = 0;
+    for (const b of openSession.breaks) {
+      if (b.endedAt) closedBreak += b.durationSeconds;
+      else currentBreak += Math.max(0, Math.floor((nowMs - new Date(b.startedAt).getTime()) / 1000));
+    }
+    const breakTotal = Math.max(openSession.breakSeconds, closedBreak + currentBreak);
+    return { elapsed, breakTotal, net: Math.max(0, elapsed - breakTotal), currentBreak };
+  }, [tick, openSession]);
+
+  const idleThresholdSec = dashboardQuery.data?.settings?.idleThresholdSeconds ?? 300;
+  const liveIdleAgeSec = useMemo(() => {
+    void tick;
+    if (!openSession || openSession.status !== 'WORKING') return 0;
+    if (typeof agentTelemetry?.secondsSinceLastInput === 'number') {
+      return Math.max(0, Math.floor(agentTelemetry.secondsSinceLastInput as number));
+    }
+    return Math.max(0, Math.floor((Date.now() - lastInputAtRef.current) / 1000));
+  }, [tick, openSession, agentTelemetry?.secondsSinceLastInput]);
+
+  const isCurrentlyIdle = Boolean(
+    openSession && openSession.status === 'WORKING' && liveIdleAgeSec >= idleThresholdSec,
+  );
+
+  // Immediately inform backend & refresh rankings when crossing Idle Threshold (Active <-> Idle)
+  useEffect(() => {
+    if (!openSession || openSession.status !== 'WORKING' || !webDeviceCred) {
+      lastReportedIdleStateRef.current = 'ACTIVE';
+      return;
+    }
+    const desired: 'ACTIVE' | 'IDLE' = isCurrentlyIdle ? 'IDLE' : 'ACTIVE';
+    if (desired === lastReportedIdleStateRef.current) return;
+    const nowMs = Date.now();
+    if (nowMs - lastIdleTransitionPushRef.current < 1500) return;
+
+    lastReportedIdleStateRef.current = desired;
+    lastIdleTransitionPushRef.current = nowMs;
+
+    void apiFetch('/tracking/heartbeat', {
+      method: 'POST',
+      headers: { 'X-Device-Credential': webDeviceCred.deviceCredential },
+      body: JSON.stringify({
+        deviceId: webDeviceCred.deviceId,
+        sessionId: openSession.id,
+        syncPendingCount: 0,
+        clientTimestamp: new Date(nowMs).toISOString(),
+        secondsSinceLastInput: liveIdleAgeSec,
+        isIdle: desired === 'IDLE',
+      }),
+    })
+      .then(() => {
+        queryClient.invalidateQueries({ queryKey: ['smart-ranking-live'] });
+        queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
+      })
+      .catch(() => undefined);
+  }, [isCurrentlyIdle, liveIdleAgeSec, openSession, webDeviceCred, queryClient]);
+
+  if (meQuery.isLoading || !meQuery.data || meQuery.data.role !== 'EMPLOYEE') {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[var(--bg-canvas)] text-xs text-[var(--text-secondary)]">
+        Loading your Tekzow workspace...
+      </div>
+    );
+  }
+
+  const data = dashboardQuery.data;
+  const activeNav = NAV_ITEMS.find((n) => n.id === tab) ?? NAV_ITEMS[0];
+  const unreadCount = data?.unreadNotificationsCount ?? 0;
+  const isMessagesTab = tab === 'messages';
+
+  return (
+    <div
+      className={
+        isMessagesTab
+          ? 'h-dvh overflow-hidden flex tekzow-grid-paper text-[var(--text-primary)]'
+          : 'min-h-screen flex tekzow-grid-paper text-[var(--text-primary)]'
+      }
+    >
+      {/* Sidebar */}
+      <aside
+        aria-label="Employee Navigation"
+        className={`fixed inset-y-0 left-0 z-40 flex flex-col border-r-2 border-[var(--border-ink)] bg-[var(--bg-surface)] transition-all duration-200 md:static ${
+          mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
+        } ${sidebarCollapsed ? 'w-16' : 'w-64'}`}
+      >
+        <div className="h-14 flex items-center justify-between px-3 border-b-2 border-[var(--border-ink)] shrink-0">
+          {!sidebarCollapsed && (
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="h-8 w-8 rounded-lg bg-[#8BAC0F] border-2 border-[#0a0a0a] shadow-[2px_2px_0_var(--shadow-ink)] flex items-center justify-center text-[#0a0a0a] font-pixel font-bold text-[11px] shrink-0">
+                TZ
+              </div>
+              <div className="min-w-0">
+                <div className="font-display text-sm font-bold tracking-tight truncate">Tekzow</div>
+                <div className="font-pixel text-[9px] text-[var(--text-muted)] uppercase truncate">
+                  Employee Hub
+                </div>
+              </div>
+            </div>
+          )}
+          <button
+            type="button"
+            title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            onClick={() => setSidebarCollapsed((c) => !c)}
+            className="hidden md:flex h-8 w-8 items-center justify-center rounded-lg border border-transparent text-[var(--text-muted)] hover:border-[var(--border-ink)] hover:bg-[#FEF08A] hover:text-[#0a0a0a] cursor-pointer transition-colors"
+          >
+            {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(false)}
+            className="md:hidden h-8 w-8 flex items-center justify-center rounded-lg text-[var(--text-muted)]"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {!sidebarCollapsed && (
+          <div className="mx-3 mt-3 rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] p-2.5 text-xs space-y-1 shadow-[3px_3px_0_var(--shadow-ink)]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-display font-bold truncate">{meQuery.data.fullName}</span>
+              <Badge tone="emerald">ACTIVE</Badge>
+            </div>
+            <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+              <span className="font-mono font-bold text-[var(--text-primary)]">{meQuery.data.employeeCode}</span>
+              <span className="truncate">{meQuery.data.department}</span>
+            </div>
+            <div className="flex items-center justify-between pt-1 border-t border-[var(--border-subtle)] text-[10px]">
+              <span className="flex items-center gap-1.5 text-[var(--text-secondary)]">
+                <span className={`h-2 w-2 rounded-full border border-[#0a0a0a] ${socketConnected ? 'bg-[#8BAC0F]' : 'bg-[#FACC15]'}`} />
+                {socketConnected ? 'Live Connected' : 'REST Connected'}
+              </span>
+              <span className="font-mono font-semibold text-[var(--text-primary)]">
+                {openSession
+                  ? openSession.status === 'ON_BREAK'
+                    ? 'ON BREAK'
+                    : isCurrentlyIdle
+                      ? 'IDLE'
+                      : 'ACTIVE'
+                  : 'NOT CLOCKED IN'}
+              </span>
+            </div>
+          </div>
+        )}
+
+        <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-1">
+          {NAV_ITEMS.map((item, idx) => {
+            const Icon = item.icon;
+            const active = tab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                title={sidebarCollapsed ? item.label : undefined}
+                onClick={() => {
+                  setTab(item.id);
+                  setMobileMenuOpen(false);
+                }}
+                aria-current={active ? 'page' : undefined}
+                className={`w-full flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium transition-all cursor-pointer ${
+                  active
+                    ? 'bg-[#2563EB] text-white font-bold border-2 border-[#0a0a0a] shadow-[3px_3px_0_var(--shadow-ink)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] border-2 border-transparent hover:border-[var(--border-subtle)]'
+                }`}
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  {!sidebarCollapsed && (
+                    <span
+                      aria-hidden="true"
+                      className={`font-mono text-[10px] w-4 shrink-0 ${
+                        active ? 'text-[#DBEAFE]' : 'text-[var(--text-muted)]'
+                      }`}
+                    >
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                  )}
+                  <Icon className="h-4 w-4 shrink-0" />
+                  {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
+                </span>
+                {!sidebarCollapsed && item.id === 'notifications' && unreadCount > 0 && (
+                  <span className="rounded-full border border-[#0a0a0a] bg-[#FF2A7A] text-white px-1.5 py-0.5 text-[10px] font-mono font-bold">
+                    {unreadCount}
+                  </span>
+                )}
+                {!sidebarCollapsed && item.id === 'messages' && totalUnreadChat > 0 && (
+                  <span className="rounded-full border border-[#0a0a0a] bg-[#7546FF] text-white px-1.5 py-0.5 text-[10px] font-mono font-bold">
+                    {totalUnreadChat}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="p-2.5 border-t-2 border-[var(--border-ink)]">
+          <button
+            type="button"
+            onClick={logout}
+            className="w-full flex items-center gap-2.5 rounded-lg border-2 border-transparent px-2.5 py-2 text-xs font-medium text-[var(--text-secondary)] hover:border-[#0a0a0a] hover:text-white hover:bg-[#FF2A7A] cursor-pointer transition-colors"
+          >
+            <LogOut className="h-4 w-4 shrink-0" />
+            {!sidebarCollapsed && <span>Sign Out</span>}
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Column */}
+      <div className="flex-1 flex flex-col min-w-0 min-h-0">
+        <header className="h-14 border-b-2 border-[var(--border-ink)] bg-[var(--bg-surface)] px-4 md:px-6 flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="md:hidden h-8 w-8 flex items-center justify-center rounded-lg border-2 border-[var(--border-ink)]"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
+            <div className="min-w-0">
+              <div className="text-[10px] font-mono text-[var(--text-muted)]">
+                {meQuery.data.designation} · {meQuery.data.department} · Self-Service
+              </div>
+              <h1 className="font-display text-sm font-bold truncate">{activeNav.label}</h1>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            {data && (
+              <div className="hidden lg:inline-flex items-center gap-2 rounded-lg border-2 border-[#0a0a0a] bg-[#FEF08A] px-3 py-1 font-mono text-[11px] font-bold text-[#0a0a0a] shadow-[2px_2px_0_#0a0a0a]">
+                <span>TARGET {formatMinutesAsHoursMinutes(data.employee.dailyTargetMinutes)}</span>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => router.push('/onboarding/employee')}
+              className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-lg border-2 border-[#0a0a0a] bg-[#DCE8B2] px-2.5 font-pixel text-[9px] uppercase font-bold text-[#1A2E05] shadow-[2px_2px_0_#0a0a0a] hover:-translate-y-0.5 transition-transform cursor-pointer"
+            >
+              <Sparkles className="h-3 w-3" />
+              <span>Story Tour</span>
+            </button>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className={`h-8 w-8 rounded-lg border-2 border-[var(--border-ink)] shadow-[2px_2px_0_var(--shadow-ink)] flex items-center justify-center cursor-pointer transition-colors ${
+                theme === 'dark'
+                  ? 'bg-[#dc2626] text-white hover:bg-[#ef4444]'
+                  : 'bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[#FEF08A] hover:text-[#0a0a0a]'
+              }`}
+              title={theme === 'dark' ? 'Switch to Light Paper Grid' : 'Switch to Red & White Mode'}
+            >
+              {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+            </button>
+            <Button variant="secondary" size="sm" onClick={() => setTab('notifications')}>
+              <Bell className="h-3.5 w-3.5" />
+              {unreadCount > 0 ? `${unreadCount} Unread` : 'Notifications'}
+            </Button>
+            <Button variant="secondary" size="sm" onClick={logout}>
+              <LogOut className="h-3.5 w-3.5" /> Sign Out
+            </Button>
+          </div>
+        </header>
+
+        <main
+          className={
+            isMessagesTab
+              ? 'flex-1 min-h-0 overflow-hidden p-2 md:p-3 flex flex-col'
+              : 'flex-1 overflow-y-auto p-4 md:p-6'
+          }
+        >
+          <div
+            className={
+              isMessagesTab
+                ? 'flex-1 min-h-0 w-full flex flex-col'
+                : 'max-w-6xl mx-auto space-y-6'
+            }
+          >
+            {dashboardQuery.isError && tab === 'overview' ? (
+              <ErrorState
+                message={
+                  dashboardQuery.error instanceof ApiError
+                    ? dashboardQuery.error.message
+                    : 'Unable to load your records'
+                }
+                onRetry={() => dashboardQuery.refetch()}
+              />
+            ) : !data && tab === 'overview' ? (
+              <div className="text-xs text-[var(--text-secondary)]">Loading employee telemetry...</div>
+            ) : (
+              <>
+                {tab === 'overview' && data && (
+                  <>
+                    {/* Contextual Employee Onboarding Checklist (persisted DB state + interactive Web Setup) */}
+                    {(!data.employee.monitoringAcknowledgedAt ||
+                      data.devices.length === 0 ||
+                      (data.recentSessions?.length ?? 0) === 0) && (
+                      <Card className="p-4 border-cyan-500/25 bg-cyan-500/5 space-y-3 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="font-semibold text-cyan-300">Employee Onboarding Checklist</div>
+                          <div className="flex flex-wrap gap-2">
+                            {data.devices.length === 0 && (
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                disabled={actionBusy}
+                                onClick={handleRegisterWebDevice}
+                              >
+                                Register Workstation
+                              </Button>
+                            )}
+                            {!data.employee.monitoringAcknowledgedAt && (
+                              <Button size="sm" variant="secondary" onClick={handleAcknowledgeNotice}>
+                                Acknowledge Privacy Notice
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                          {[
+                            { label: 'Account activated', done: true },
+                            { label: 'Desktop device registered', done: data.devices.length > 0 },
+                            {
+                              label: 'Monitoring notice acknowledged',
+                              done: Boolean(data.employee.monitoringAcknowledgedAt),
+                            },
+                            {
+                              label: 'First work session recorded',
+                              done: (data.recentSessions?.length ?? 0) > 0,
+                            },
+                          ].map((step) => (
+                            <div
+                              key={step.label}
+                              className="flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2"
+                            >
+                              <span
+                                className={`h-2 w-2 rounded-full ${
+                                  step.done ? 'bg-emerald-400' : 'bg-slate-600'
+                                }`}
+                              />
+                              <span>{step.label}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </Card>
+                    )}
+
+                    {/* Current Session Console Card (PixelFolio Window Chrome + Handheld Olive LCD Clock) */}
+                    <Card className="overflow-hidden">
+                      <div className="flex items-center justify-between border-b-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] px-4 py-2 text-[11px]">
+                        <div className="flex items-center gap-2">
+                          <span className="flex items-center gap-1" aria-hidden="true">
+                            <span className="h-2.5 w-2.5 border border-[#0a0a0a] bg-[#FF2A7A]" />
+                            <span className="h-2.5 w-2.5 border border-[#0a0a0a] bg-[#FACC15]" />
+                            <span className="h-2.5 w-2.5 border border-[#0a0a0a] bg-[#00E5FF]" />
+                          </span>
+                          <span className="font-pixel text-[10px] uppercase text-[var(--text-primary)] ml-1">
+                            Work Session Console
+                          </span>
+                        </div>
+                        <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                          SRS V1.0 · IST
+                        </span>
+                      </div>
+
+                      <div className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div className="space-y-2.5">
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <Badge
+                              className="-rotate-1"
+                              tone={
+                                openSession?.status === 'WORKING'
+                                  ? isCurrentlyIdle
+                                    ? 'amber'
+                                    : 'emerald'
+                                  : openSession?.status === 'ON_BREAK'
+                                    ? 'cyan'
+                                    : 'neutral'
+                              }
+                            >
+                              {openSession
+                                ? openSession.status === 'ON_BREAK'
+                                  ? 'ON BREAK'
+                                  : isCurrentlyIdle
+                                    ? 'IDLE (THRESHOLD REACHED)'
+                                    : 'ACTIVE'
+                                : 'NOT CLOCKED IN'}
+                            </Badge>
+                            {openSession && (
+                              <button
+                                type="button"
+                                onClick={() => router.push(`/employee/sessions/${openSession.id}`)}
+                                className="text-xs font-medium text-[var(--text-secondary)] hover:text-[#7546FF] underline-offset-2 hover:underline cursor-pointer"
+                              >
+                                Clocked in at {formatIstTimestamp(openSession.clockInAt)}
+                              </button>
+                            )}
+                            <Badge className="rotate-1" tone={agentOnline ? 'cyan' : 'neutral'}>
+                              {agentOnline
+                                ? 'Windows Agent Connected (All Apps & Tabs)'
+                                : 'Browser Tab Only'}
+                            </Badge>
+                          </div>
+
+                          <div className="inline-block rounded-xl border-2 border-[#0a0a0a] bg-[#DCE8B2] px-5 py-2.5 shadow-[3px_3px_0_var(--shadow-ink)]">
+                            {openSession ? (
+                              <button
+                                type="button"
+                                onClick={() => router.push(`/employee/sessions/${openSession.id}`)}
+                                className="block font-mono text-3xl font-bold tracking-tight tabular-nums text-[#1A2E05] hover:opacity-80 transition-opacity cursor-pointer"
+                                title="Open full Session Intelligence & 7-Page PDF Report"
+                              >
+                                {formatSecondsAsClock(liveTimers.elapsed)}
+                              </button>
+                            ) : (
+                              <div className="font-mono text-3xl font-bold tracking-tight tabular-nums text-[#1A2E05]">
+                                {formatSecondsAsClock(liveTimers.elapsed)}
+                              </div>
+                            )}
+                          </div>
+
+                          <p className="text-xs text-[var(--text-secondary)]">
+                            Today net work:{' '}
+                            <strong className="text-[var(--text-primary)]">
+                              {formatMinutesAsHoursMinutes(
+                                (data.todaySummary?.netWorkMinutes ?? 0) + Math.floor(liveTimers.net / 60),
+                              )}
+                            </strong>{' '}
+                            · Daily target: {formatMinutesAsHoursMinutes(data.employee.dailyTargetMinutes)}
+                            {openSession && (
+                              <span className="ml-2 font-mono text-[11px] font-semibold text-[#5b21b6]">
+                                · Buffered:{' '}
+                                {Math.max(liveInputCounters.keys, (agentTelemetry?.keyboardCount as number) ?? 0)}{' '}
+                                keys ·{' '}
+                                {Math.max(liveInputCounters.clicks, (agentTelemetry?.mouseClickCount as number) ?? 0)}{' '}
+                                clicks ·{' '}
+                                {Math.max(liveInputCounters.scrolls, (agentTelemetry?.mouseScrollCount as number) ?? 0)}{' '}
+                                scrolls
+                              </span>
+                            )}
+                          </p>
+                          <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+                            <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5">
+                              Idle Threshold: <strong>{idleThresholdSec}s</strong>
+                            </span>
+                            {openSession && (
+                              <>
+                                <span
+                                  className={`rounded border px-2 py-0.5 ${
+                                    isCurrentlyIdle
+                                      ? 'border-amber-500/60 bg-amber-500/10 text-amber-500'
+                                      : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'
+                                  }`}
+                                >
+                                  Inactivity: <strong>{liveIdleAgeSec}s</strong> / {idleThresholdSec}s
+                                </span>
+                                <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5 text-emerald-500">
+                                  Session Active: <strong>{formatSecondsAsClock(openSession.activeSeconds)}</strong>
+                                </span>
+                                <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5 text-amber-500">
+                                  Session Idle: <strong>{formatSecondsAsClock(openSession.idleSeconds)}</strong>
+                                </span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          {!webDeviceCred ? (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              disabled={actionBusy}
+                              onClick={handleRegisterWebDevice}
+                            >
+                              <Laptop className="h-4 w-4" /> Enable Web Clock-In on This Device
+                            </Button>
+                          ) : !openSession ? (
+                            <Button disabled={actionBusy} onClick={handleClockIn}>
+                              <Play className="h-4 w-4" /> Clock In
+                            </Button>
+                          ) : (
+                            <>
+                              {openSession.status !== 'ON_BREAK' ? (
+                                <>
+                                  <Input
+                                    value={breakNote}
+                                    onChange={(e) => setBreakNote(e.target.value)}
+                                    placeholder="Break note (optional)"
+                                    className="w-40"
+                                  />
+                                  <Button variant="secondary" disabled={actionBusy} onClick={handleStartBreak}>
+                                    <Coffee className="h-4 w-4" /> Start Break
+                                  </Button>
+                                </>
+                              ) : (
+                                <Button variant="primary" disabled={actionBusy} onClick={handleEndBreak}>
+                                  <Play className="h-4 w-4" /> End Break ({formatSecondsAsClock(liveTimers.currentBreak)})
+                                </Button>
+                              )}
+                              <Button variant="danger" disabled={actionBusy} onClick={handleClockOut}>
+                                <Square className="h-4 w-4" /> Clock Out
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </Card>
+
+                    {/* Active Smart Time & Break Scheduler Live Bar */}
+                    {activeSchedule && activeLiveSchedule && activeSchedule.isEnabled && (
+                      <Card className="p-4 flex flex-wrap items-center justify-between gap-3 border-[#7546FF]/40 bg-[#7546FF]/5 text-xs">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="flex h-9 w-9 items-center justify-center rounded-lg border-2 border-[#0a0a0a] bg-[#7546FF] text-white shrink-0">
+                            <AlarmClock className="h-4 w-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-semibold text-[var(--text-primary)] truncate">
+                                Smart Scheduler: {activeSchedule.title}
+                              </span>
+                              <Badge
+                                tone={
+                                  activeLiveSchedule.phase === 'WORKING'
+                                    ? 'emerald'
+                                    : activeLiveSchedule.phase === 'ON_BREAK'
+                                      ? 'amber'
+                                      : activeLiveSchedule.phase === 'PAUSED'
+                                        ? 'rose'
+                                        : 'cyan'
+                                }
+                              >
+                                {activeLiveSchedule.phase}
+                              </Badge>
+                            </div>
+                            <div className="text-[11px] text-[var(--text-secondary)] truncate">
+                              {activeLiveSchedule.currentSlot
+                                ? `Active: ${activeLiveSchedule.currentSlot.title} · Countdown ${formatSecondsAsClock(activeLiveSchedule.countdownSeconds)}`
+                                : activeLiveSchedule.nextSlot
+                                  ? `Next: ${activeLiveSchedule.nextSlot.title} in ${formatSecondsAsClock(activeLiveSchedule.countdownSeconds)}`
+                                  : 'Today’s schedule completed.'}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {activeLiveSchedule.phase === 'PAUSED' ? (
+                            <Button
+                              size="sm"
+                              onClick={() =>
+                                void apiFetch(`/employee/scheduler/${activeSchedule.id}/resume`, {
+                                  method: 'POST',
+                                }).then(() => {
+                                  queryClient.invalidateQueries({ queryKey: ['web-emp-scheduler'] });
+                                  queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
+                                })
+                              }
+                            >
+                              <Play className="h-3 w-3" /> Resume
+                            </Button>
+                          ) : (
+                            ['WORKING', 'ON_BREAK', 'BEFORE_START'].includes(activeLiveSchedule.phase) && (
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                onClick={() =>
+                                  void apiFetch(`/employee/scheduler/${activeSchedule.id}/pause`, {
+                                    method: 'POST',
+                                  }).then(() => {
+                                    queryClient.invalidateQueries({ queryKey: ['web-emp-scheduler'] });
+                                    queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
+                                  })
+                                }
+                              >
+                                <Pause className="h-3 w-3" /> Pause
+                              </Button>
+                            )
+                          )}
+                          {activeLiveSchedule.currentSlot?.slotType === 'BREAK' && (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              onClick={() =>
+                                void apiFetch(
+                                  `/employee/scheduler/${activeSchedule.id}/skip-break`,
+                                  { method: 'POST' },
+                                ).then(() => {
+                                  queryClient.invalidateQueries({ queryKey: ['web-emp-scheduler'] });
+                                  queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
+                                })
+                              }
+                            >
+                              <FastForward className="h-3 w-3" /> Skip Break
+                            </Button>
+                          )}
+                          <Button size="sm" variant="secondary" onClick={() => setTab('scheduler')}>
+                            Open Scheduler
+                          </Button>
+                        </div>
+                      </Card>
+                    )}
+
+                    {/* Today Statistics (click any metric to inspect the active or latest session) */}
+                    {(() => {
+                      const primarySessionId = openSession?.id ?? data.recentSessions?.[0]?.id ?? null;
+                      const sessionHref = primarySessionId ? `/employee/sessions/${primarySessionId}` : undefined;
+                      return (
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
+                          <StatCard
+                            label="Today Net Work"
+                            value={formatMinutesAsHoursMinutes(data.todaySummary?.netWorkMinutes ?? 0)}
+                            sublabel={`Daily target: ${formatMinutesAsHoursMinutes(data.employee.dailyTargetMinutes)}`}
+                            icon={<Clock className="h-4 w-4 text-cyan-400" />}
+                            accent="cyan"
+                            href={sessionHref}
+                          />
+                          <StatCard
+                            label="Today Active"
+                            value={formatMinutesAsHoursMinutes(data.todaySummary?.activeMinutes ?? 0)}
+                            accent="emerald"
+                            href={sessionHref}
+                          />
+                          <StatCard
+                            label="Today Break"
+                            value={formatMinutesAsHoursMinutes(data.todaySummary?.breakMinutes ?? 0)}
+                            accent="amber"
+                            href={sessionHref}
+                          />
+                          <StatCard
+                            label="Monitoring Notice"
+                            value={data.employee.monitoringAcknowledgedAt ? 'Acknowledged' : 'Pending'}
+                            sublabel={
+                              data.employee.monitoringAcknowledgedAt
+                                ? formatIstTimestamp(data.employee.monitoringAcknowledgedAt)
+                                : 'Shown on desktop clock-in'
+                            }
+                            icon={<ShieldCheck className="h-4 w-4 text-emerald-400" />}
+                            accent="emerald"
+                          />
+                        </div>
+                      );
+                    })()}
+
+                    {/* Weekly Progress & Activity Timeline */}
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                      <Card className="p-5 lg:col-span-2 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <h2 className="text-sm font-semibold">Recent Work Sessions</h2>
+                            <p className="text-xs text-[var(--text-secondary)]">
+                              Weekly Net: {formatMinutesAsHoursMinutes(data.weekly.netWorkMinutes)} /{' '}
+                              {formatMinutesAsHoursMinutes(data.weekly.targetMinutes)} ({data.weekly.completionPct}%)
+                            </p>
+                          </div>
+                          <Button variant="secondary" size="sm" onClick={() => setTab('sessions')}>
+                            View All Sessions
+                          </Button>
+                        </div>
+
+                        {(data.recentSessions?.length ?? 0) === 0 ? (
+                          <EmptyState
+                            title="No sessions recorded yet"
+                            description="Clock in via the Tekzow Windows Desktop Application or enable web clock-in above."
+                          />
+                        ) : (
+                          <div className="overflow-x-auto">
+                            <table className="w-full text-left text-xs">
+                              <thead className="border-b border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)]">
+                                <tr>
+                                  <th className="py-2">Clock In</th>
+                                  <th className="py-2">Net</th>
+                                  <th className="py-2">Break</th>
+                                  <th className="py-2">Status</th>
+                                  <th className="py-2 text-right">Correction</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-[var(--border-subtle)]">
+                                {(data.recentSessions ?? []).map((s) => (
+                                  <tr key={s.id} className="hover:bg-[var(--bg-elevated)]/40">
+                                    <td className="py-2 tabular-nums">
+                                      <button
+                                        type="button"
+                                        onClick={() => router.push(`/employee/sessions/${s.id}`)}
+                                        className="hover:text-cyan-300 underline-offset-2 hover:underline cursor-pointer"
+                                      >
+                                        {formatIstTimestamp(s.clockInAt)}
+                                      </button>
+                                    </td>
+                                    <td className="py-2 font-mono tabular-nums">
+                                      <button
+                                        type="button"
+                                        onClick={() => router.push(`/employee/sessions/${s.id}`)}
+                                        className="hover:text-cyan-300 cursor-pointer"
+                                      >
+                                        {formatSecondsAsClock(s.netWorkSeconds)}
+                                      </button>
+                                    </td>
+                                    <td className="py-2 font-mono tabular-nums">
+                                      <button
+                                        type="button"
+                                        onClick={() => router.push(`/employee/sessions/${s.id}`)}
+                                        className="hover:text-amber-300 cursor-pointer"
+                                      >
+                                        {formatSecondsAsClock(s.breakSeconds)}
+                                      </button>
+                                    </td>
+                                    <td className="py-2">
+                                      <button
+                                        type="button"
+                                        onClick={() => router.push(`/employee/sessions/${s.id}`)}
+                                        className="cursor-pointer"
+                                      >
+                                        <Badge tone="cyan">{s.status}</Badge>
+                                      </button>
+                                    </td>
+                                    <td className="py-2 text-right">
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => setRequestSessionId(s.id)}
+                                      >
+                                        <Pencil className="h-3 w-3" /> Request
+                                      </Button>
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+                      </Card>
+
+                      <Card className="p-5 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <h2 className="text-sm font-semibold">Recent Activity</h2>
+                          <Button variant="ghost" size="sm" onClick={() => setTab('analytics')}>
+                            Analytics
+                          </Button>
+                        </div>
+                        {data.recentActivity.length === 0 ? (
+                          <EmptyState
+                            title="No activity events yet"
+                            description="Clock in, break, and sync events appear chronologically."
+                          />
+                        ) : (
+                          <div className="space-y-2 text-xs max-h-72 overflow-y-auto pr-1">
+                            {data.recentActivity.map((ev) => (
+                              <div
+                                key={ev.id}
+                                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2"
+                              >
+                                <div className="font-medium">{ev.label}</div>
+                                <div className="text-[10px] text-[var(--text-muted)]">
+                                  {formatIstTimestamp(ev.timestamp)}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </Card>
+                    </div>
+
+                    {/* Workforce Connection, Action Centre & Personal Progress (Live PostgreSQL) */}
+                    {employeeHomeQuery.data && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                        <div className="rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] p-4 shadow-[3px_3px_0_var(--shadow-ink)] flex flex-col justify-between gap-2">
+                          <div className="font-pixel text-[9px] uppercase text-[#7546FF]">
+                            Workforce Connection
+                          </div>
+                          <div>
+                            <div className="font-bold text-sm text-[var(--text-primary)]">
+                              Mgr: {employeeHomeQuery.data.relationship?.reportingManager?.fullName ?? 'Unassigned'}
+                            </div>
+                            <div className="text-xs text-[var(--text-secondary)]">
+                              Team: {employeeHomeQuery.data.relationship?.teamRef?.name ?? 'General'}
+                            </div>
+                          </div>
+                          <Button size="sm" variant="secondary" onClick={() => setTab('messages')}>
+                            Message Manager
+                          </Button>
+                        </div>
+
+                        <div className="rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] p-4 shadow-[3px_3px_0_var(--shadow-ink)] flex flex-col justify-between gap-2">
+                          <div className="font-pixel text-[9px] uppercase text-[#7546FF]">
+                            Goals &amp; Reviews
+                          </div>
+                          <div>
+                            <div className="font-bold text-sm text-[var(--text-primary)]">
+                              {employeeHomeQuery.data.activeGoals?.length ?? 0} Active Goal(s)
+                            </div>
+                            <div className="text-xs text-[var(--text-secondary)]">
+                              {employeeHomeQuery.data.activeReviews?.length ?? 0} Review Cycle(s)
+                            </div>
+                          </div>
+                          <Button size="sm" variant="secondary" onClick={() => setTab('goals')}>
+                            Open Goals
+                          </Button>
+                        </div>
+
+                        <div className="rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] p-4 shadow-[3px_3px_0_var(--shadow-ink)] flex flex-col justify-between gap-2">
+                          <div className="font-pixel text-[9px] uppercase text-[#7546FF]">
+                            Action Centre
+                          </div>
+                          <div>
+                            <div className="font-bold text-sm text-[var(--text-primary)]">
+                              {employeeHomeQuery.data.unacknowledgedSopCount ?? 0} Pending SOP(s)
+                            </div>
+                            <div className="text-xs text-[var(--text-secondary)]">
+                              {employeeHomeQuery.data.openRequestCount ?? 0} Open Request(s)
+                            </div>
+                          </div>
+                          <Button size="sm" variant="secondary" onClick={() => setTab('sops')}>
+                            Inspect SOPs
+                          </Button>
+                        </div>
+
+                        <div className="rounded-xl border-2 border-[var(--border-ink)] bg-[#FEF08A] p-4 text-[#0a0a0a] shadow-[3px_3px_0_#0a0a0a] flex flex-col justify-between gap-2">
+                          <div className="font-pixel text-[9px] uppercase">
+                            Recognition &amp; Bonuses
+                          </div>
+                          <div>
+                            <div className="font-bold text-sm">
+                              {employeeHomeQuery.data.badges?.length ?? 0} Badges ·{' '}
+                              {employeeHomeQuery.data.recentRecognitions?.length ?? 0} Awards
+                            </div>
+                            <div className="text-xs font-medium">
+                              {employeeHomeQuery.data.publishedBonuses?.length ?? 0} Published Bonus Decision(s)
+                            </div>
+                          </div>
+                          <Button size="sm" onClick={() => setTab('recognition')}>
+                            View Achievements
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+
+                    <Card className="p-5 space-y-2 text-xs">
+                      <div className="flex items-center gap-2 font-semibold text-sm">
+                        <CheckCircle2 className="h-4 w-4 text-cyan-400" /> Privacy &amp; Monitoring Notice
+                      </div>
+                      <p className="text-[var(--text-secondary)] leading-relaxed">
+                        Tekzow records declared session clock-in/out timestamps, explicit breaks, aggregate
+                        keyboard/mouse counts, hardware/power/lock status, and disclosed foreground application usage
+                        per 60-second bucket. Tekzow <strong>never</strong> captures keystroke characters, passwords,
+                        screenshots, clipboard contents, webcam, microphone, or cursor coordinates.
+                      </p>
+                    </Card>
+                  </>
+                )}
+
+                {tab === 'scheduler' && (
+                  <SmartSchedulerTab
+                    schedulerData={schedulerQuery.data}
+                    isLoading={schedulerQuery.isLoading}
+                    isError={schedulerQuery.isError}
+                    onRetry={() => schedulerQuery.refetch()}
+                    clockOffsetMs={schedulerOffsetMs}
+                    soundEnabled={soundEnabled}
+                    onToggleSound={() => setSoundEnabled((v) => !v)}
+                    lastAlertBanner={lastAlertBanner}
+                    onDismissBanner={() => setLastAlertBanner(null)}
+                  />
+                )}
+                {tab === 'attendance' && <WebAttendanceTab />}
+                {tab === 'sessions' && (
+                  <WebSessionsTab onRequestCorrection={(id) => setRequestSessionId(id)} />
+                )}
+                {tab === 'analytics' && <WebAnalyticsTab />}
+                {tab === 'performance' && <PerformanceRankingPanel isManagement={false} view="performance" />}
+                {tab === 'rankings' && (
+                  <div className="space-y-6">
+                    <LiveSmartRankingBoard isManagement={false} />
+                    <PerformanceRankingPanel isManagement={false} view="rankings" />
+                  </div>
+                )}
+                {tab === 'rewards' && <RewardsRecognitionPanel isManagement={false} view="bonuses" />}
+                {tab === 'recognition' && <RewardsRecognitionPanel isManagement={false} view="recognition" />}
+                {tab === 'goals' && <SopsGoalsLearningPanel isManagement={false} view="goals" />}
+                {tab === 'sops' && <SopsGoalsLearningPanel isManagement={false} view="sops" />}
+                {tab === 'learning' && <SopsGoalsLearningPanel isManagement={false} view="learning" />}
+                {tab === 'team' && <PeopleRelationshipPanel isManagement={false} />}
+                {tab === 'messages' && <CommunicationRequestsPanel isManagement={false} />}
+                {tab === 'reports' && <WebReportsTab />}
+                {tab === 'devices' && (
+                  <WebDevicesTab
+                    devices={data?.devices ?? []}
+                    onRegisterWebDevice={handleRegisterWebDevice}
+                    registerBusy={actionBusy}
+                    onRefresh={() => dashboardQuery.refetch()}
+                    agentOnline={agentOnline}
+                    agentTelemetry={agentTelemetry}
+                    agentDiagnostics={agentDiagnostics}
+                    openSession={openSession}
+                  />
+                )}
+                {tab === 'notifications' && <WebNotificationsTab onNavigate={setTab} />}
+                {tab === 'corrections' && <WebCorrectionsTab />}
+                {tab === 'privacy' && <WebPrivacyTab />}
+                {tab === 'support' && <WebSupportTab />}
+                {tab === 'settings' && data && <WebSettingsTab dashboard={data} onLogout={logout} />}
+              </>
+            )}
+          </div>
+        </main>
+      </div>
+
+      {/* Preserved Time Correction Request Modal */}
+      <Modal
+        open={Boolean(requestSessionId)}
+        onClose={() => setRequestSessionId(null)}
+        title="Request Time Correction"
+        description="Submit a reason for administrator review. Original timestamps remain preserved."
+      >
+        <div className="space-y-3 text-xs">
+          <textarea
+            rows={4}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="Describe the adjustment needed (min 10 characters)..."
+            className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5"
+          />
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setRequestSessionId(null)}>
+              Cancel
+            </Button>
+            <Button
+              disabled={reason.trim().length < 10 || correctionMutation.isPending}
+              onClick={() => correctionMutation.mutate()}
+            >
+              Submit Request
+            </Button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+}
