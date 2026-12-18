@@ -6,6 +6,11 @@
 }
 
 :root {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-pixel: "Silkscreen", ui-monospace, monospace;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-editorial: "Playfair Display", ui-serif, Georgia, serif;
   --bg-canvas: #991b1b;
   --bg-surface: #b91c1c;
   --bg-elevated: #7f1d1d;
