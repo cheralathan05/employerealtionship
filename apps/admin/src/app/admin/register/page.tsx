@@ -133,7 +133,7 @@ function OwnerRegisterInner() {
             </p>
 
             {serverError && (
-              <div className="mt-3 rounded-lg border-2 border-rose-700 bg-rose-500/15 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:text-rose-200">
+              <div className="mt-3 rounded-lg border-2 border-rose-700 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-900">
                 {serverError}
               </div>
             )}

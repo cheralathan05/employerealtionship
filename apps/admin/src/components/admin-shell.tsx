@@ -21,6 +21,7 @@ import {
   Lightbulb,
   LogOut,
   MailPlus,
+  Menu,
   MessageSquare,
   Moon,
   Radio,
@@ -31,6 +32,7 @@ import {
   Target,
   Trophy,
   Users,
+  X,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -104,7 +106,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const { theme, toggleTheme } = useThemeMode();
 
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const effectivePath = useMemo(() => normalizePortalPath(pathname), [pathname]);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [notifOpen, setNotifOpen] = useState(false);
@@ -275,11 +282,21 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             : 'min-h-screen flex tekzow-grid-paper text-[var(--text-primary)]'
         }
       >
-        {/* Collapsible Left Sidebar */}
+        {/* Mobile Drawer Backdrop */}
+        {mobileMenuOpen && (
+          <div
+            aria-hidden="true"
+            onClick={() => setMobileMenuOpen(false)}
+            className="fixed inset-0 z-30 bg-black/50 md:hidden"
+          />
+        )}
+
+        {/* Collapsible Left Sidebar (Slide-out drawer on mobile) */}
         <aside
           className={cn(
-            'sticky top-0 h-screen shrink-0 border-r-2 border-[var(--border-ink)] bg-[var(--bg-surface)] flex flex-col transition-all duration-200 z-30',
-            collapsed ? 'w-[72px]' : 'w-[248px]',
+            'fixed inset-y-0 left-0 z-40 h-dvh shrink-0 border-r-2 border-[var(--border-ink)] bg-[var(--bg-surface)] flex flex-col transition-all duration-200 md:sticky md:top-0 md:h-screen md:z-30 md:translate-x-0',
+            mobileMenuOpen ? 'translate-x-0' : '-translate-x-full',
+            collapsed ? 'md:w-[72px] w-[260px]' : 'w-[260px] md:w-[248px]',
           )}
         >
           <div className="h-14 flex items-center justify-between px-3.5 border-b-2 border-[var(--border-ink)]">
@@ -287,7 +304,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-[#0a0a0a] bg-[#7546FF] font-pixel text-[11px] font-bold text-white shadow-[2px_2px_0_var(--shadow-ink)]">
                 TZ
               </div>
-              {!collapsed && (
+              {(!collapsed || mobileMenuOpen) && (
                 <div className="truncate">
                   <div className="font-display text-sm font-bold tracking-tight">Tekzow</div>
                   <div className="font-pixel text-[9px] text-[var(--text-muted)] uppercase">
@@ -299,7 +316,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={toggleCollapsed}
-              className="rounded-md border border-transparent p-1 text-[var(--text-muted)] hover:border-[var(--border-ink)] hover:bg-[#FEF08A] hover:text-[#0a0a0a] cursor-pointer transition-colors"
+              className="hidden md:inline-flex rounded-md border border-transparent p-1 text-[var(--text-muted)] hover:border-[var(--border-ink)] hover:bg-[#FEF08A] hover:text-[#0a0a0a] cursor-pointer transition-colors"
               title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             >
               {collapsed ? (
@@ -307,6 +324,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               ) : (
                 <ChevronLeft className="h-4 w-4" />
               )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-label="Close navigation menu"
+              className="md:hidden rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] cursor-pointer"
+            >
+              <X className="h-4 w-4" />
             </button>
           </div>
 
@@ -366,9 +391,17 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         {/* Main Content Column */}
         <div className="flex-1 min-w-0 min-h-0 flex flex-col">
           {/* Top Navigation HUD Bar */}
-          <header className="sticky top-0 z-20 h-14 border-b-2 border-[var(--border-ink)] bg-[var(--bg-surface)] px-5 flex items-center justify-between gap-4">
+          <header className="sticky top-0 z-20 h-14 border-b-2 border-[var(--border-ink)] bg-[var(--bg-surface)] px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-4">
             {/* Breadcrumb + Global Search */}
-            <div className="flex items-center gap-4 flex-1 min-w-0">
+            <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                aria-label="Open navigation menu"
+                className="md:hidden inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] text-[var(--text-primary)] cursor-pointer"
+              >
+                <Menu className="h-4 w-4" />
+              </button>
               <div className="hidden md:flex items-center gap-2 text-xs text-[var(--text-muted)] shrink-0">
                 <span className="rounded border-[1.5px] border-[#0a0a0a] bg-[#FEF08A] px-2 py-0.5 font-mono text-[10px] font-bold text-[#0a0a0a] shadow-[1.5px_1.5px_0_#0a0a0a]">
                   ADMIN

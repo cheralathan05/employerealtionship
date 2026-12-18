@@ -48,6 +48,8 @@ body {
   color: var(--text-primary);
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+  -webkit-overflow-scrolling: touch;
 }
 
 .tabular-nums {
