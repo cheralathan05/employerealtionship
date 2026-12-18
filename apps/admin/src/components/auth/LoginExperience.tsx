@@ -178,7 +178,7 @@ export function LoginExperience({
         )}
 
         {serverError && (
-          <div className="mb-4 rounded-lg border-2 border-rose-700 bg-rose-500/15 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:text-rose-200 animate-panel-enter">
+          <div className="mb-4 rounded-lg border-2 border-rose-700 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-900 animate-panel-enter">
             <div>{serverError}</div>
             {(serverError.toLowerCase().includes('inactive') ||
               serverError.toLowerCase().includes('disabled')) && (

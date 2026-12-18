@@ -167,7 +167,11 @@ export class EmailService {
     } catch (error) {
       const message = error instanceof Error ? error.message : 'SMTP delivery failed';
       this.logger.error(`SMTP delivery failed: ${message}`);
-      throw new ServiceUnavailableException(`SMTP email delivery failed: ${message}`);
+      const isTimeout = /timeout|ETIMEDOUT|ECONNREFUSED|ENETUNREACH/i.test(message);
+      const hint = isTimeout
+        ? ' Outbound SMTP is blocked on Render Free Tier (ports 25/465/587). Use Resend HTTPS API instead: set EMAIL_PROVIDER=resend and RESEND_API_KEY in Render Environment.'
+        : '';
+      throw new ServiceUnavailableException(`SMTP email delivery failed: ${message}${hint}`);
     }
   }
 }

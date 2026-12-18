@@ -82,7 +82,7 @@ function ResetPasswordInner() {
         </p>
 
         {!token ? (
-          <div className="mt-5 rounded-lg border-2 border-rose-700 bg-rose-500/15 p-4 text-xs font-medium text-rose-700 dark:text-rose-200">
+          <div className="mt-5 rounded-lg border-2 border-rose-700 bg-rose-50 p-4 text-xs font-semibold text-rose-900">
             Missing reset token. Please open the link sent to your email.
           </div>
         ) : donePath ? (
@@ -106,7 +106,7 @@ function ResetPasswordInner() {
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} className="mt-5 space-y-3.5">
             {serverError && (
-              <div className="rounded-lg border-2 border-rose-700 bg-rose-500/15 p-3.5 text-xs font-medium text-rose-700 dark:text-rose-200">
+              <div className="rounded-lg border-2 border-rose-700 bg-rose-50 p-3.5 text-xs font-semibold text-rose-900">
                 {serverError}
               </div>
             )}

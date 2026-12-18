@@ -243,7 +243,7 @@ function AcceptInvitationInner() {
               </div>
 
               {submitError && (
-                <div className="rounded-lg border-2 border-rose-700 bg-rose-500/15 p-3 text-xs font-medium text-rose-700 dark:text-rose-200">
+                <div className="rounded-lg border-2 border-rose-700 bg-rose-50 p-3 text-xs font-semibold text-rose-900">
                   {submitError}
                 </div>
               )}

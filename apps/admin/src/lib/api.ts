@@ -129,9 +129,10 @@ export function resolveWsOrigin(): string {
     if (window.location.port === '3100') {
       return `${window.location.protocol}//${window.location.hostname}:4100`;
     }
-    if (window.location.hostname === '127.0.0.1') {
-      return `${window.location.protocol}//127.0.0.1:4000`;
+    if (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') {
+      return `${window.location.protocol}//${window.location.hostname}:4000`;
     }
+    return window.location.origin;
   }
   return 'http://localhost:4000';
 }
@@ -141,6 +142,7 @@ export function createRealtimeSocket(): Socket {
   return io(`${wsOrigin}/realtime`, {
     withCredentials: true,
     transports: ['websocket', 'polling'],
+    reconnectionAttempts: 3,
     auth: (cb) => {
       apiFetch<{ token: string }>('/auth/ws-token')
         .then((res) => cb({ token: res.token }))
