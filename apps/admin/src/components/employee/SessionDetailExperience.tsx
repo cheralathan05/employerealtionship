@@ -1212,65 +1212,6 @@ export function SessionDetailExperience({
           )}
         </Card>
       </div>
-
-      {/* System Performance Telemetry Over Time */}
-      <Card className="p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
-              <Cpu className="h-4 w-4 text-cyan-400" />
-              System Telemetry History ({telemetryQuery.data?.totalRawSamples ?? 0} samples ·{' '}
-              {telemetryQuery.data?.gapsCount ?? 0} sampling gaps)
-            </h3>
-            <p className="text-xs text-[var(--text-secondary)]">
-              CPU utilization, memory load, and battery percentage from the physical workstation (missing intervals remain null, never interpolated).
-            </p>
-          </div>
-          <div className="flex items-center gap-1.5 print:hidden">
-            {(['1m', '5m', '15m'] as const).map((iv) => (
-              <button
-                key={iv}
-                type="button"
-                onClick={() => setTelemetryInterval(iv)}
-                className={`rounded-md px-2.5 py-1 text-[11px] font-medium border cursor-pointer ${
-                  telemetryInterval === iv
-                    ? 'border-cyan-500/60 bg-cyan-500/15 text-cyan-200'
-                    : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'
-                }`}
-              >
-                {iv}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {telemetryChartData.length > 0 ? (
-          <div className="h-56 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={telemetryChartData} margin={{ top: 6, right: 6, left: -14, bottom: 0 }}>
-                <CartesianGrid {...CHART_GRID_PROPS} />
-                <XAxis dataKey="time" axisLine={false} tickLine={false} tick={CHART_AXIS_TICK} />
-                <YAxis
-                  axisLine={false}
-                  tickLine={false}
-                  tick={CHART_AXIS_TICK}
-                  domain={[0, 100]}
-                  tickFormatter={(v) => `${v}%`}
-                />
-                <Tooltip cursor={CHART_CURSOR_STYLE} content={<ChartTooltip unit="%" />} />
-                <Area type="monotone" dataKey="cpu" name="CPU %" stroke="#06b6d4" strokeWidth={2} fill="#06b6d430" />
-                <Area type="monotone" dataKey="ram" name="RAM %" stroke="#7546FF" strokeWidth={2} fill="#7546FF28" />
-                <Area type="monotone" dataKey="battery" name="Battery %" stroke="#22c55e" strokeWidth={2} fill="#22c55e24" />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        ) : (
-          <EmptyState
-            title="No telemetry samples recorded during this session"
-            description="Telemetry sampling intervals are never fabricated when the native agent has not reported CPU/RAM/battery snapshots."
-          />
-        )}
-      </Card>
     </div>
   );
 }
