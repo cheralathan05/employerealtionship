@@ -759,7 +759,11 @@ export class InvitationsService {
     expiresAt: Date;
     ttlHours: number;
   }) {
-    const webBase = process.env.ADMIN_WEB_URL ?? 'http://localhost:3000';
+    const webBase = (
+      process.env.ADMIN_WEB_URL?.trim() ||
+      process.env.RENDER_EXTERNAL_URL?.trim() ||
+      'http://localhost:3000'
+    ).replace(/\/+$/, '');
     const activateUrl = `${webBase}/accept-invitation?token=${params.rawToken}`;
     const mail = buildEmployeeInvitationEmail({
       employeeName: params.fullName,

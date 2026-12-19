@@ -900,7 +900,11 @@ export class RewardsService {
       };
     }
 
-    const webBase = (process.env.ADMIN_WEB_URL ?? 'http://localhost:3000').replace(/\/$/, '');
+    const webBase = (
+      process.env.ADMIN_WEB_URL?.trim() ||
+      process.env.RENDER_EXTERNAL_URL?.trim() ||
+      'http://localhost:3000'
+    ).replace(/\/+$/, '');
     const categoryLabel = BONUS_CATEGORY_LABELS[input.category];
 
     try {
@@ -1458,7 +1462,11 @@ export class RewardsService {
       return { skippedDuplicate: true };
     }
 
-    const webBase = (process.env.ADMIN_WEB_URL ?? 'http://localhost:3000').replace(/\/$/, '');
+    const webBase = (
+      process.env.ADMIN_WEB_URL?.trim() ||
+      process.env.RENDER_EXTERNAL_URL?.trim() ||
+      'http://localhost:3000'
+    ).replace(/\/+$/, '');
     const categoryLabel = BONUS_CATEGORY_LABELS[tx.category as BonusCategoryCode] ?? tx.category;
     const tz = tx.organization.settings?.timezone ?? 'Asia/Kolkata';
 

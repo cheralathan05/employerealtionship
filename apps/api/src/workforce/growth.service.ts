@@ -352,7 +352,11 @@ export class GrowthService {
     }
 
     const tz = goal.organization.settings?.timezone ?? 'Asia/Kolkata';
-    const webBase = (process.env.ADMIN_WEB_URL ?? 'http://localhost:3000').replace(/\/$/, '');
+    const webBase = (
+      process.env.ADMIN_WEB_URL?.trim() ||
+      process.env.RENDER_EXTERNAL_URL?.trim() ||
+      'http://localhost:3000'
+    ).replace(/\/+$/, '');
     const deadline = goal.deadlineAt ?? goal.targetDate;
 
     const rendered = renderGoalEmail({

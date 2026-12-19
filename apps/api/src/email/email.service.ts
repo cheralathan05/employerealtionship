@@ -96,9 +96,16 @@ export class EmailService {
 
       if (!response.ok) {
         const body = await response.text();
+        let detail = '';
+        try {
+          const parsed = JSON.parse(body) as { message?: string };
+          if (parsed?.message) detail = ` ${parsed.message}`;
+        } catch {
+          // keep empty detail if non-JSON
+        }
         this.logger.error(`Resend API error (${response.status}): ${body}`);
         throw new ServiceUnavailableException(
-          `Email provider rejected delivery (${response.status}). Check RESEND_API_KEY and EMAIL_FROM.`,
+          `Email provider rejected delivery (${response.status}).${detail || ' Check RESEND_API_KEY and EMAIL_FROM.'}`,
         );
       }
 
