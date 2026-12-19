@@ -63,11 +63,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     : '';
 
   return (
-    <html lang="en">
+    <html lang="en" className="theme-light" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(localStorage.getItem('tekzow-theme-mode')==='dark'){document.documentElement.classList.remove('theme-light');}}catch(e){}`,
+          }}
+        />
         {runtimeScript ? (
           <script dangerouslySetInnerHTML={{ __html: runtimeScript }} />
         ) : null}

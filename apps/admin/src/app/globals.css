@@ -11,19 +11,19 @@
   --font-pixel: "Silkscreen", ui-monospace, monospace;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   --font-editorial: "Playfair Display", ui-serif, Georgia, serif;
-  --bg-canvas: #991b1b;
-  --bg-surface: #b91c1c;
-  --bg-elevated: #7f1d1d;
-  --border-subtle: rgba(255, 255, 255, 0.32);
-  --border-strong: #ffffff;
-  --border-ink: #ffffff;
-  --shadow-ink: #450a0a;
-  --text-primary: #ffffff;
-  --text-secondary: #ffffff;
-  --text-muted: #fee2e2;
-  --accent-cyan: #ffffff;
-  --accent-cyan-dim: #fecaca;
-  --grid-line: rgba(255, 255, 255, 0.12);
+  --bg-canvas: #f7f5ee;
+  --bg-surface: #ffffff;
+  --bg-elevated: #efece2;
+  --border-subtle: #d4d0c5;
+  --border-strong: #0a0a0a;
+  --border-ink: #0a0a0a;
+  --shadow-ink: #0a0a0a;
+  --text-primary: #0a0a0a;
+  --text-secondary: #3f3f46;
+  --text-muted: #6b6b76;
+  --accent-cyan: #7546ff;
+  --accent-cyan-dim: #5b21b6;
+  --grid-line: rgba(10, 10, 10, 0.055);
 }
 
 .theme-light {

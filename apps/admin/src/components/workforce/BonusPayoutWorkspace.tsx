@@ -348,9 +348,13 @@ export function BonusPayoutWorkspace({ isManagement }: { isManagement: boolean }
       );
     }
     if (employeeQuery.isError || !employeeQuery.data) {
+      const detail =
+        employeeQuery.error instanceof ApiError
+          ? `${employeeQuery.error.message} (HTTP ${employeeQuery.error.status})`
+          : 'Unable to load your bonus records';
       return (
         <ErrorState
-          message="Unable to load your bonus records"
+          message={detail}
           onRetry={() => employeeQuery.refetch()}
         />
       );
