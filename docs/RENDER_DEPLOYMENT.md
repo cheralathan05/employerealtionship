@@ -57,7 +57,8 @@ If you prefer creating services manually instead of using Blueprint:
   - **Tauri Desktop App (Windows Installer for Employee Laptops):** Build with `VITE_API_URL=https://<your-api-service>.onrender.com pnpm --filter @tekzow/desktop tauri:build` (or open **Server Endpoint** on the desktop login screen and enter `https://<your-api-service>.onrender.com`).
 - **Persistent Chat Uploads (Optional):** On paid Render instances (`starter` or higher), attach a Render Persistent Disk at `/var/data` on `tekzow-api` and set `STORAGE_DIR=/var/data` so chat attachments persist across deploys.
 - **Email Delivery:**
-  - **No custom domain (Recommended on Render Free Tier):** Set `EMAIL_PROVIDER=brevo` + `BREVO_API_KEY` + `EMAIL_FROM` (a single verified sender email in Brevo, e.g. your Gmail). Uses HTTPS (port 443), works on Render Free Tier, and sends to any recipient.
+  - **Instant & free with Gmail (no domain / no approval wait):** Set `EMAIL_PROVIDER=apps_script` + `APPS_SCRIPT_EMAIL_URL` + `APPS_SCRIPT_EMAIL_SECRET` pointing to a deployed Google Apps Script Web App (`Execute as: Me`, `Who has access: Anyone`). Uses HTTPS (port 443), works on Render Free Tier, and sends up to 100 emails/day directly from your Gmail.
+  - **No custom domain (after Brevo account activation):** Set `EMAIL_PROVIDER=brevo` + `BREVO_API_KEY` + `EMAIL_FROM` (a single verified sender email in Brevo). Uses HTTPS (port 443), up to 300 emails/day.
   - **With a verified custom domain:** Set `EMAIL_PROVIDER=resend` + `RESEND_API_KEY` + `EMAIL_FROM` (must use your domain verified at `resend.com/domains`).
   - **Paid plans / local dev only:** `EMAIL_PROVIDER=smtp` + SMTP variables (outbound SMTP ports are blocked on Render Free Tier).
 - **Bonus Payouts:** Set `PAYMENT_PROVIDER=stripe` + `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET` (or Razorpay equivalents) in `tekzow-api` Environment.

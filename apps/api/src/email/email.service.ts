@@ -10,7 +10,7 @@ export interface SendEmailPayload {
 
 export interface EmailProviderStatus {
   configured: boolean;
-  provider: 'resend' | 'brevo' | 'smtp' | 'unconfigured';
+  provider: 'resend' | 'brevo' | 'apps_script' | 'smtp' | 'unconfigured';
   from: string;
   details: string;
 }
@@ -38,7 +38,17 @@ export class EmailService {
     const from = process.env.EMAIL_FROM ?? 'Tekzow Workforce <no-reply@tekzow.com>';
     const resendKey = (process.env.RESEND_API_KEY ?? '').trim();
     const brevoKey = (process.env.BREVO_API_KEY ?? '').trim();
+    const appsScriptUrl = (process.env.APPS_SCRIPT_EMAIL_URL ?? '').trim();
     const smtpHost = (process.env.SMTP_HOST ?? '').trim();
+
+    if (provider === 'apps_script' && appsScriptUrl) {
+      return {
+        configured: true,
+        provider: 'apps_script',
+        from,
+        details: 'Google Apps Script HTTPS mail relay configured',
+      };
+    }
 
     if (provider === 'brevo' && brevoKey) {
       return {
@@ -64,6 +74,15 @@ export class EmailService {
         provider: 'resend',
         from,
         details: 'Resend API key configured',
+      };
+    }
+
+    if (appsScriptUrl) {
+      return {
+        configured: true,
+        provider: 'apps_script',
+        from,
+        details: 'Google Apps Script HTTPS mail relay configured',
       };
     }
 
@@ -99,7 +118,7 @@ export class EmailService {
       provider: 'unconfigured',
       from,
       details:
-        'Missing email provider credentials. Set BREVO_API_KEY, RESEND_API_KEY, or SMTP_HOST/SMTP_USER/SMTP_PASS in environment variables.',
+        'Missing email provider credentials. Set APPS_SCRIPT_EMAIL_URL, BREVO_API_KEY, RESEND_API_KEY, or SMTP_HOST/SMTP_USER/SMTP_PASS in environment variables.',
     };
   }
 
@@ -113,8 +132,63 @@ export class EmailService {
     if (!status.configured) {
       this.logger.warn(`Email delivery blocked — provider unconfigured for recipient ${payload.to}`);
       throw new ServiceUnavailableException(
-        'Email provider is not configured. Add RESEND_API_KEY or SMTP credentials in .env before sending invitations or password resets.',
+        'Email provider is not configured. Add APPS_SCRIPT_EMAIL_URL, BREVO_API_KEY, RESEND_API_KEY, or SMTP credentials before sending invitations or password resets.',
       );
+    }
+
+    if (status.provider === 'apps_script') {
+      const url = (process.env.APPS_SCRIPT_EMAIL_URL ?? '').trim();
+      const secret = (process.env.APPS_SCRIPT_EMAIL_SECRET ?? '').trim();
+      const sender = parseFromHeader(status.from);
+      let response: Response;
+      try {
+        response = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            secret,
+            to: payload.to,
+            subject: payload.subject,
+            html: payload.html,
+            text: payload.text,
+            senderName: sender.name || 'Tekzow Workforce',
+          }),
+          redirect: 'follow',
+          signal: AbortSignal.timeout(15000),
+        });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Apps Script request failed';
+        this.logger.error(`Apps Script network error: ${message}`);
+        throw new ServiceUnavailableException(`Gmail Apps Script delivery failed: ${message}`);
+      }
+
+      const rawText = await response.text();
+      if (!response.ok) {
+        this.logger.error(`Apps Script HTTP error (${response.status}): ${rawText.slice(0, 300)}`);
+        throw new ServiceUnavailableException(
+          `Gmail Apps Script rejected delivery (${response.status}). Check APPS_SCRIPT_EMAIL_URL and deployment access ("Anyone").`,
+        );
+      }
+
+      try {
+        const parsed = JSON.parse(rawText) as { ok?: boolean; error?: string };
+        if (parsed.ok === false) {
+          throw new ServiceUnavailableException(
+            `Gmail Apps Script error: ${parsed.error || 'Unknown error'}`,
+          );
+        }
+      } catch (e) {
+        if (e instanceof ServiceUnavailableException) throw e;
+      }
+
+      return {
+        messageId: `apps-script-${Date.now()}`,
+        provider: 'apps_script',
+        acceptedByProvider: true,
+        deliveryStatus: 'SENT',
+      };
     }
 
     if (status.provider === 'brevo') {

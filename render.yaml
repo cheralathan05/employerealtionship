@@ -67,7 +67,8 @@ services:
       - key: SEED_ADMIN_NAME
         value: Tekzow Administrator
       # Optional email & bonus payout integrations (configure in Render Dashboard):
-      # - EMAIL_PROVIDER: "brevo" | "resend" | "smtp"
+      # - EMAIL_PROVIDER: "apps_script" | "brevo" | "resend" | "smtp"
+      # - APPS_SCRIPT_EMAIL_URL, APPS_SCRIPT_EMAIL_SECRET (instant free Gmail HTTPS relay)
       # - BREVO_API_KEY, RESEND_API_KEY, EMAIL_FROM, SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS
       # - PAYMENT_PROVIDER: "stripe" | "razorpay"
       # - STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET
