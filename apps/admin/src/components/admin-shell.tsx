@@ -174,16 +174,27 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const meQuery = useQuery({
     queryKey: ['auth-me'],
     queryFn: () => apiFetch<AuthUser>('/auth/me'),
-    retry: false,
+    retry: (failureCount, err) => {
+      if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+        return false;
+      }
+      return failureCount < 2;
+    },
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
   });
 
   useEffect(() => {
-    if (meQuery.isError) {
+    if (
+      meQuery.isError &&
+      meQuery.error instanceof ApiError &&
+      (meQuery.error.status === 401 || meQuery.error.status === 403)
+    ) {
       router.replace('/login');
     } else if (meQuery.data && meQuery.data.role === 'EMPLOYEE') {
       router.replace('/employee');
     }
-  }, [meQuery.isError, meQuery.data, router]);
+  }, [meQuery.isError, meQuery.error, meQuery.data, router]);
 
   const notificationsQuery = useQuery({
     queryKey: ['notifications'],
@@ -261,6 +272,25 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       toast.error(err instanceof ApiError ? err.message : 'Failed to change password');
     }
   };
+
+  if (
+    meQuery.isError &&
+    !(meQuery.error instanceof ApiError && (meQuery.error.status === 401 || meQuery.error.status === 403))
+  ) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[var(--bg-canvas)] px-4 text-center">
+        <p className="text-sm font-medium text-[var(--text-primary)]">
+          Temporarily unable to reach the server.
+        </p>
+        <p className="text-xs text-[var(--text-secondary)]">
+          The backend may be waking up or restarting. Your current page and session are preserved.
+        </p>
+        <Button size="sm" onClick={() => void meQuery.refetch()}>
+          Retry Connection
+        </Button>
+      </div>
+    );
+  }
 
   if (meQuery.isLoading || !meQuery.data || meQuery.data.role !== 'ADMIN') {
     return (

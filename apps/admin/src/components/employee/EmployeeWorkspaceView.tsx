@@ -185,13 +185,27 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
   const meQuery = useQuery({
     queryKey: ['auth-me'],
     queryFn: () => apiFetch<AuthUser>('/auth/me'),
-    retry: false,
+    retry: (failureCount, err) => {
+      if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+        return false;
+      }
+      return failureCount < 2;
+    },
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
   });
 
   useEffect(() => {
-    if (meQuery.isError) router.replace('/login');
-    else if (meQuery.data && meQuery.data.role !== 'EMPLOYEE') router.replace('/dashboard');
-  }, [meQuery.isError, meQuery.data, router]);
+    if (
+      meQuery.isError &&
+      meQuery.error instanceof ApiError &&
+      (meQuery.error.status === 401 || meQuery.error.status === 403)
+    ) {
+      router.replace('/login');
+    } else if (meQuery.data && meQuery.data.role !== 'EMPLOYEE') {
+      router.replace('/dashboard');
+    }
+  }, [meQuery.isError, meQuery.error, meQuery.data, router]);
 
   const dashboardQuery = useQuery({
     queryKey: ['web-emp-dashboard'],
@@ -818,7 +832,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
       countsRef.current = { keys: 0, clicks: 0, moves: 0, scrolls: 0 };
       setLiveInputCounters({ keys: 0, clicks: 0, scrolls: 0, moves: 0 });
       lastFlushAtRef.current = Date.now();
-      await queryAgent('/collector/start', { method: 'POST' });
+      void queryAgent('/collector/start', { method: 'POST' });
       await apiFetch('/tracking/clock-in', {
         method: 'POST',
         headers: { 'X-Device-Credential': webDeviceCred.deviceCredential },
@@ -841,11 +855,11 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
     if (!webDeviceCred || !dashboardQuery.data?.openSession) return;
     setActionBusy(true);
     try {
-      await flushActivityBucket();
-      await queryAgent('/collector/break', {
+      void queryAgent('/collector/break', {
         method: 'POST',
         body: JSON.stringify({ onBreak: true }),
       });
+      await flushActivityBucket();
       await apiFetch('/tracking/break/start', {
         method: 'POST',
         headers: {
@@ -858,7 +872,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
         }),
       });
       setBreakNote('');
-      await queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
+      void queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
       toast.success('Break started');
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Could not start break');
@@ -872,7 +886,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
     setActionBusy(true);
     try {
       lastFlushAtRef.current = Date.now();
-      await queryAgent('/collector/break', {
+      void queryAgent('/collector/break', {
         method: 'POST',
         body: JSON.stringify({ onBreak: false }),
       });
@@ -884,7 +898,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
         },
         body: JSON.stringify({ sessionId: dashboardQuery.data.openSession.id }),
       });
-      await queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
+      void queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
       toast.success('Break ended');
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Could not end break');
@@ -898,8 +912,8 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
     setActionBusy(true);
     try {
       // Flush final input counts, active seconds & foreground app usage BEFORE closing session
+      void queryAgent('/collector/stop', { method: 'POST' });
       await flushActivityBucket();
-      await queryAgent('/collector/stop', { method: 'POST' });
       await apiFetch('/tracking/clock-out', {
         method: 'POST',
         headers: {
@@ -908,8 +922,8 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
         },
         body: JSON.stringify({ sessionId: dashboardQuery.data.openSession.id }),
       });
-      await queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
-      await queryClient.invalidateQueries({ queryKey: ['web-emp-sessions'] });
+      void queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
+      void queryClient.invalidateQueries({ queryKey: ['web-emp-sessions'] });
       toast.success('Clocked out — session saved');
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Clock-out failed');
@@ -1426,7 +1440,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                                     value={breakNote}
                                     onChange={(e) => setBreakNote(e.target.value)}
                                     placeholder="Break note (optional)"
-                                    className="w-40"
+                                    className="w-52"
                                   />
                                   <Button variant="secondary" disabled={actionBusy} onClick={handleStartBreak}>
                                     <Coffee className="h-4 w-4" /> Start Break

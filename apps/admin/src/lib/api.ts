@@ -45,7 +45,13 @@ export async function apiFetch<T>(
     credentials: 'include',
   });
 
-  if (res.status === 401 && !options.skipAuthRefresh && !url.includes('/auth/login')) {
+  if (
+    res.status === 401 &&
+    !options.skipAuthRefresh &&
+    !url.includes('/auth/login') &&
+    !url.includes('/auth/refresh') &&
+    !url.includes('/auth/logout')
+  ) {
     const refreshed = await attemptRefresh();
     if (refreshed) {
       return apiFetch<T>(path, { ...options, skipAuthRefresh: true });

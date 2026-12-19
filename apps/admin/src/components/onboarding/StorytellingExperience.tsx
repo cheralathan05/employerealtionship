@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { apiFetch } from '@/lib/api';
+import { ApiError, apiFetch } from '@/lib/api';
 
 interface StorySlide {
   id: string;
@@ -178,11 +178,22 @@ export function StorytellingExperience({ roleMode }: { roleMode: 'ADMIN' | 'EMPL
   const meQuery = useQuery({
     queryKey: ['auth-me'],
     queryFn: () => apiFetch<AuthUser>('/auth/me'),
-    retry: false,
+    retry: (failureCount, err) => {
+      if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+        return false;
+      }
+      return failureCount < 2;
+    },
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
   });
 
   useEffect(() => {
-    if (meQuery.isError) {
+    if (
+      meQuery.isError &&
+      meQuery.error instanceof ApiError &&
+      (meQuery.error.status === 401 || meQuery.error.status === 403)
+    ) {
       router.replace('/login');
       return;
     }
@@ -192,7 +203,7 @@ export function StorytellingExperience({ roleMode }: { roleMode: 'ADMIN' | 'EMPL
     } else if (roleMode === 'EMPLOYEE' && meQuery.data.role !== 'EMPLOYEE') {
       router.replace('/onboarding/admin');
     }
-  }, [meQuery.isError, meQuery.data, roleMode, router]);
+  }, [meQuery.isError, meQuery.error, meQuery.data, roleMode, router]);
 
   const slides = roleMode === 'ADMIN' ? ADMIN_SLIDES : EMPLOYEE_SLIDES;
   const activeSlide = slides[activeIdx];
