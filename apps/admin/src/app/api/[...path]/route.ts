@@ -4,7 +4,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 function resolveApiOrigin(): string {
-  const raw = (process.env.API_INTERNAL_URL ?? 'http://127.0.0.1:4000').trim().replace(/\/+$/, '');
+  const raw = (process.env.API_INTERNAL_URL?.trim() || 'http://127.0.0.1:4000').replace(/\/+$/, '');
   if (raw.startsWith('http://') || raw.startsWith('https://')) {
     return raw;
   }
@@ -25,16 +25,24 @@ async function proxy(
 
   const headers = new Headers();
   const forwardHeaders = [
+    'accept',
     'content-type',
     'cookie',
     'authorization',
     'range',
+    'user-agent',
+    'x-forwarded-for',
+    'x-forwarded-proto',
+    'x-forwarded-host',
+    'x-real-ip',
     'x-client-type',
     'x-device-credential',
     'x-device-id',
     'x-file-name',
     'x-file-mime',
     'x-duration-seconds',
+    'stripe-signature',
+    'x-razorpay-signature',
   ];
   for (const h of forwardHeaders) {
     const v = req.headers.get(h);
@@ -59,11 +67,13 @@ async function proxy(
     } catch (err: any) {
       lastError = err;
       const code = err?.cause?.code ?? err?.code;
-      // Single fast retry only when TCP connection was refused during NestJS --watch restart
-      if (code !== 'ECONNREFUSED' || attempt === 1) {
+      const isRetryable =
+        code === 'ECONNREFUSED' || code === 'ECONNRESET' || code === 'UND_ERR_SOCKET';
+      // Single fast retry only when TCP connection transiently dropped or API was restarting
+      if (!isRetryable || attempt === 1) {
         break;
       }
-      await new Promise((resolve) => setTimeout(resolve, 300));
+      await new Promise((resolve) => setTimeout(resolve, 350));
     }
   }
 
@@ -84,7 +94,6 @@ async function proxy(
     'content-disposition',
     'accept-ranges',
     'content-range',
-    'content-length',
     'cache-control',
     'x-content-type-options',
     'x-report-id',
@@ -97,6 +106,15 @@ async function proxy(
   const setCookies = upstream.headers.getSetCookie?.() ?? [];
   for (const sc of setCookies) {
     outHeaders.append('set-cookie', sc);
+  }
+
+  const isNullBodyStatus =
+    upstream.status === 204 || upstream.status === 205 || upstream.status === 304;
+  if (isNullBodyStatus || req.method === 'HEAD') {
+    return new NextResponse(null, {
+      status: upstream.status,
+      headers: outHeaders,
+    });
   }
 
   const resBody = await upstream.arrayBuffer();

@@ -211,8 +211,17 @@ export class ChatController {
     const rawMimeHeader = req.headers['x-file-mime'];
     const rawDurHeader = req.headers['x-duration-seconds'];
 
+    let decodedNameHeader: string | undefined;
+    if (typeof rawNameHeader === 'string') {
+      try {
+        decodedNameHeader = decodeURIComponent(rawNameHeader);
+      } catch {
+        decodedNameHeader = rawNameHeader;
+      }
+    }
+
     const fileName =
-      (typeof rawNameHeader === 'string' ? decodeURIComponent(rawNameHeader) : undefined) ??
+      decodedNameHeader ??
       fileNameQuery ??
       'attachment.bin';
     const mimeType =

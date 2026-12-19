@@ -92,6 +92,7 @@ export class EmailService {
           html: payload.html,
           text: payload.text,
         }),
+        signal: AbortSignal.timeout(10000),
       });
 
       if (!response.ok) {

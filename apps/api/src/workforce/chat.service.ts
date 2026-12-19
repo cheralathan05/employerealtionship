@@ -279,7 +279,8 @@ export class ChatService {
     }
 
     const absPath = path.resolve(this.storageRoot, attachment.storagePath);
-    if (!absPath.startsWith(this.storageRoot) || !fs.existsSync(absPath)) {
+    const rootWithSep = path.resolve(this.storageRoot) + path.sep;
+    if (!absPath.startsWith(rootWithSep) || !fs.existsSync(absPath)) {
       throw new NotFoundException('Stored attachment file is unavailable');
     }
 

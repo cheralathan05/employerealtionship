@@ -53,7 +53,7 @@ async function main() {
   if (!existingAdmin) {
     const passwordHash = await argon2.hash(adminPassword, {
       type: argon2.argon2id,
-      memoryCost: 65536,
+      memoryCost: 19456, // OWASP minimum (19 MiB) — prevents OOM spikes on 512 MB Render containers
       timeCost: 3,
       parallelism: 1,
     });

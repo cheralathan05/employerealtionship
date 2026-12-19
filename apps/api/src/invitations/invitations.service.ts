@@ -15,6 +15,7 @@ import {
 import { AuditService } from '../audit/audit.service';
 import { AuthenticatedUserContext } from '../auth/auth.guards';
 import { generateOpaqueToken, hashOpaqueToken, hashPassword } from '../common/crypto';
+import { resolveAdminWebUrl } from '../common/url';
 import { buildEmployeeInvitationEmail } from '../email/email-templates';
 import { EmailService } from '../email/email.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -759,11 +760,7 @@ export class InvitationsService {
     expiresAt: Date;
     ttlHours: number;
   }) {
-    const webBase = (
-      process.env.ADMIN_WEB_URL?.trim() ||
-      process.env.RENDER_EXTERNAL_URL?.trim() ||
-      'http://localhost:3000'
-    ).replace(/\/+$/, '');
+    const webBase = resolveAdminWebUrl();
     const activateUrl = `${webBase}/accept-invitation?token=${params.rawToken}`;
     const mail = buildEmployeeInvitationEmail({
       employeeName: params.fullName,

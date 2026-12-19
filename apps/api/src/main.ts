@@ -21,7 +21,34 @@ import { json, urlencoded } from 'express';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 
+function normalizeOrigin(raw: string): string {
+  const trimmed = raw.trim().replace(/\/+$/, '');
+  if (!trimmed) return '';
+  if (
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('tauri://')
+  ) {
+    return trimmed;
+  }
+  const isLocal = trimmed.startsWith('localhost') || trimmed.startsWith('127.0.0.1');
+  return `${isLocal ? 'http' : 'https'}://${trimmed}`;
+}
+
 async function bootstrap() {
+  if (process.env.NODE_ENV === 'production') {
+    const missing = ['DATABASE_URL', 'JWT_ACCESS_SECRET'].filter(
+      (k) => !process.env[k]?.trim(),
+    );
+    if (missing.length > 0) {
+      Logger.error(
+        `Missing required production environment variable(s): ${missing.join(', ')}`,
+        'Bootstrap',
+      );
+      process.exit(1);
+    }
+  }
+
   const app = await NestFactory.create(AppModule, {
     logger: ['error', 'warn', 'log'],
   });
@@ -46,11 +73,7 @@ async function bootstrap() {
     process.env.RENDER_EXTERNAL_URL ?? '',
   ];
   const allowedOrigins = Array.from(
-    new Set(
-      rawOrigins
-        .map((o) => o.trim().replace(/\/+$/, ''))
-        .filter(Boolean),
-    ),
+    new Set(rawOrigins.map(normalizeOrigin).filter(Boolean)),
   );
 
   app.enableCors({
@@ -61,15 +84,25 @@ async function bootstrap() {
       if (!origin || allowedOrigins.includes(origin) || origin.startsWith('http://localhost:')) {
         callback(null, true);
       } else {
-        callback(new Error(`Origin ${origin} not allowed by CORS`));
+        Logger.warn(`Blocked CORS origin: ${origin} (allowed: ${allowedOrigins.join(', ')})`, 'CORS');
+        callback(null, false);
       }
     },
     credentials: true,
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Client-Type', 'X-Device-Credential', 'X-Device-Id'],
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'X-Client-Type',
+      'X-Device-Credential',
+      'X-Device-Id',
+      'X-File-Name',
+      'X-File-Mime',
+      'X-Duration-Seconds',
+    ],
   });
 
-  const port = Number(process.env.PORT ?? process.env.API_PORT ?? 4000);
+  const port = Number(process.env.PORT?.trim() || process.env.API_PORT?.trim() || 4000);
   await app.listen(port, '0.0.0.0');
   Logger.log(`Tekzow API listening on port ${port} (/api)`, 'Bootstrap');
 }

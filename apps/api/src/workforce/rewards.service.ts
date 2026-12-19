@@ -22,6 +22,7 @@ import {
 import * as crypto from 'crypto';
 import { AuditService } from '../audit/audit.service';
 import { AuthenticatedUserContext } from '../auth/auth.guards';
+import { resolveAdminWebUrl } from '../common/url';
 import { EmailService } from '../email/email.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -900,11 +901,7 @@ export class RewardsService {
       };
     }
 
-    const webBase = (
-      process.env.ADMIN_WEB_URL?.trim() ||
-      process.env.RENDER_EXTERNAL_URL?.trim() ||
-      'http://localhost:3000'
-    ).replace(/\/+$/, '');
+    const webBase = resolveAdminWebUrl();
     const categoryLabel = BONUS_CATEGORY_LABELS[input.category];
 
     try {
@@ -1462,11 +1459,7 @@ export class RewardsService {
       return { skippedDuplicate: true };
     }
 
-    const webBase = (
-      process.env.ADMIN_WEB_URL?.trim() ||
-      process.env.RENDER_EXTERNAL_URL?.trim() ||
-      'http://localhost:3000'
-    ).replace(/\/+$/, '');
+    const webBase = resolveAdminWebUrl();
     const categoryLabel = BONUS_CATEGORY_LABELS[tx.category as BonusCategoryCode] ?? tx.category;
     const tz = tx.organization.settings?.timezone ?? 'Asia/Kolkata';
 

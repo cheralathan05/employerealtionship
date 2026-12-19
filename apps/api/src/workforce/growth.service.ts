@@ -9,6 +9,7 @@ import { BonusEmailStatus, Prisma, UserRole } from '@prisma/client';
 import { WS_EVENTS } from '@tekzow/shared';
 import { AuditService } from '../audit/audit.service';
 import { AuthenticatedUserContext } from '../auth/auth.guards';
+import { resolveAdminWebUrl } from '../common/url';
 import { EmailService } from '../email/email.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -352,11 +353,7 @@ export class GrowthService {
     }
 
     const tz = goal.organization.settings?.timezone ?? 'Asia/Kolkata';
-    const webBase = (
-      process.env.ADMIN_WEB_URL?.trim() ||
-      process.env.RENDER_EXTERNAL_URL?.trim() ||
-      'http://localhost:3000'
-    ).replace(/\/+$/, '');
+    const webBase = resolveAdminWebUrl();
     const deadline = goal.deadlineAt ?? goal.targetDate;
 
     const rendered = renderGoalEmail({

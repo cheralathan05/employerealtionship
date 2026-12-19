@@ -59,9 +59,13 @@ export async function apiFetch<T>(
     } catch {
       payload = {};
     }
+    const isGatewayWait = res.status === 502 || res.status === 503 || res.status === 504;
+    const defaultMsg = isGatewayWait
+      ? 'Backend API server is waking up or temporarily unavailable. Please try again in a moment.'
+      : `Request failed with status ${res.status}`;
     const msg = Array.isArray(payload.message)
       ? payload.message.join(', ')
-      : payload.message || `Request failed with status ${res.status}`;
+      : payload.message || defaultMsg;
     throw new ApiError(msg, res.status, payload);
   }
 
@@ -122,6 +126,12 @@ function normalizeHttpOrigin(raw: string): string {
 }
 
 export function resolveWsOrigin(): string {
+  if (typeof window !== 'undefined') {
+    const runtimeWsUrl = (window as unknown as { __TEKZOW_WS_URL__?: string }).__TEKZOW_WS_URL__;
+    if (runtimeWsUrl?.trim()) {
+      return normalizeHttpOrigin(runtimeWsUrl);
+    }
+  }
   if (process.env.NEXT_PUBLIC_WS_URL?.trim()) {
     return normalizeHttpOrigin(process.env.NEXT_PUBLIC_WS_URL);
   }
@@ -142,7 +152,9 @@ export function createRealtimeSocket(): Socket {
   return io(`${wsOrigin}/realtime`, {
     withCredentials: true,
     transports: ['websocket', 'polling'],
-    reconnectionAttempts: 3,
+    reconnectionAttempts: 10,
+    reconnectionDelay: 1500,
+    reconnectionDelayMax: 10_000,
     auth: (cb) => {
       apiFetch<{ token: string }>('/auth/ws-token')
         .then((res) => cb({ token: res.token }))

@@ -40,7 +40,8 @@ services:
         value: "7"
       - key: REMEMBER_ME_TTL_DAYS
         value: "30"
-      # Update these in Render Dashboard if Render assigns a different subdomain suffix to tekzow-admin
+      # Update ADMIN_WEB_URL and CORS_ORIGINS in Render Dashboard if Render assigns a
+      # different subdomain suffix to tekzow-admin (do not use circular fromService here).
       - key: ADMIN_WEB_URL
         value: https://tekzow-admin.onrender.com
       - key: CORS_ORIGINS

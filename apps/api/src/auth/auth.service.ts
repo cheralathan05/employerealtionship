@@ -18,6 +18,7 @@ import {
   hashPassword,
   verifyPassword,
 } from '../common/crypto';
+import { resolveAdminWebUrl } from '../common/url';
 import {
   buildOwnerProvisioningEmail,
   buildPasswordChangedEmail,
@@ -230,11 +231,7 @@ export class AuthService {
     const tokenHash = hashOpaqueToken(rawToken);
     const expiresHours = Math.min(168, Math.max(1, input.expiresHours ?? 24));
     const expiresAt = new Date(Date.now() + expiresHours * 3600 * 1000);
-    const webBase = (
-      process.env.ADMIN_WEB_URL?.trim() ||
-      process.env.RENDER_EXTERNAL_URL?.trim() ||
-      'http://localhost:3000'
-    ).replace(/\/+$/, '');
+    const webBase = resolveAdminWebUrl();
     const setupUrl = `${webBase}/admin/register?token=${rawToken}`;
 
     if (input.sendEmail && targetEmail) {
@@ -536,11 +533,7 @@ export class AuthService {
         },
       });
 
-      const webBase = (
-        process.env.ADMIN_WEB_URL?.trim() ||
-        process.env.RENDER_EXTERNAL_URL?.trim() ||
-        'http://localhost:3000'
-      ).replace(/\/+$/, '');
+      const webBase = resolveAdminWebUrl();
       const portalParam = portalRole ? `&portal=${portalRole.toLowerCase()}` : '';
       const resetUrl = `${webBase}/reset-password?token=${rawToken}${portalParam}`;
 
