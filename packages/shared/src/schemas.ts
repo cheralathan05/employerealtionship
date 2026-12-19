@@ -291,7 +291,7 @@ export const updateSettingsSchema = z.object({
   timezone: z.string().trim().min(3).max(64).optional(),
   defaultDailyTargetMinutes: z.coerce.number().int().min(60).max(1440).optional(),
   defaultWeeklyTargetMinutes: z.coerce.number().int().min(60).max(10080).optional(),
-  idleThresholdSeconds: z.coerce.number().int().min(15).max(3600).optional(),
+  idleThresholdSeconds: z.coerce.number().int().min(10).max(3600).optional(),
   activityBucketSeconds: z.coerce.number().int().min(15).max(300).optional(),
   heartbeatIntervalSeconds: z.coerce.number().int().min(10).max(300).optional(),
   dataRetentionDays: z.coerce.number().int().min(30).max(3650).optional(),

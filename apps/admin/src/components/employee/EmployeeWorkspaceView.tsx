@@ -10,6 +10,7 @@ import {
   WS_EVENTS,
 } from '@tekzow/shared';
 import {
+  Activity,
   AlarmClock,
   Banknote,
   BarChart3,
@@ -575,7 +576,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
         ? Math.max(agentSample?.mouseScrollCount ?? 0, snapshotCounts.scrolls)
         : snapshotCounts.scrolls;
 
-      const idleThreshold = dashboardQuery.data?.settings?.idleThresholdSeconds ?? 300;
+      const idleThreshold = dashboardQuery.data?.settings?.idleThresholdSeconds ?? 10;
       const domIdleSec = Math.floor((nowMs - lastInputAtRef.current) / 1000);
       const osEvents = agentSample?.osInputEvents ?? 0;
       const osIdleSec =
@@ -716,7 +717,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
         }).catch(() => undefined);
       }
 
-      const curThreshold = dashboardQuery.data?.settings?.idleThresholdSeconds ?? 300;
+      const curThreshold = dashboardQuery.data?.settings?.idleThresholdSeconds ?? 10;
       const curIdleAge =
         typeof tel?.secondsSinceLastInput === 'number'
           ? (tel.secondsSinceLastInput as number)
@@ -1010,7 +1011,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
     return { elapsed, breakTotal, net: Math.max(0, elapsed - breakTotal), currentBreak };
   }, [tick, openSession]);
 
-  const idleThresholdSec = dashboardQuery.data?.settings?.idleThresholdSeconds ?? 300;
+  const idleThresholdSec = dashboardQuery.data?.settings?.idleThresholdSeconds ?? 10;
   const liveIdleAgeSec = useMemo(() => {
     void tick;
     if (!openSession || openSession.status !== 'WORKING') return 0;
@@ -1601,11 +1602,25 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                     {(() => {
                       const primarySessionId = openSession?.id ?? data.recentSessions?.[0]?.id ?? null;
                       const sessionHref = primarySessionId ? `/employee/sessions/${primarySessionId}` : undefined;
+                      const baseActiveMin = data.todaySummary?.activeMinutes ?? 0;
+                      const baseIdleMin = data.todaySummary?.idleMinutes ?? 0;
+                      const baseBreakMin = data.todaySummary?.breakMinutes ?? 0;
+                      const liveIdleOverflowSec = isCurrentlyIdle
+                        ? Math.max(0, liveIdleAgeSec - idleThresholdSec)
+                        : 0;
+                      const liveIdleMin = baseIdleMin + Math.floor(liveIdleOverflowSec / 60);
+                      const liveBreakMin = Math.max(baseBreakMin, Math.floor(liveTimers.breakTotal / 60));
+                      const liveNetMin = Math.max(
+                        data.todaySummary?.netWorkMinutes ?? 0,
+                        baseActiveMin + liveIdleMin,
+                      );
+                      const totalTrackedMin = baseActiveMin + liveIdleMin;
+                      const idlePct = totalTrackedMin > 0 ? Math.round((liveIdleMin / totalTrackedMin) * 100) : 0;
                       return (
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
                           <StatCard
                             label="Today Net Work"
-                            value={formatMinutesAsHoursMinutes(data.todaySummary?.netWorkMinutes ?? 0)}
+                            value={formatMinutesAsHoursMinutes(liveNetMin)}
                             sublabel={`Daily target: ${formatMinutesAsHoursMinutes(data.employee.dailyTargetMinutes)}`}
                             icon={<Clock className="h-4 w-4 text-cyan-400" />}
                             accent="cyan"
@@ -1613,26 +1628,41 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                           />
                           <StatCard
                             label="Today Active"
-                            value={formatMinutesAsHoursMinutes(data.todaySummary?.activeMinutes ?? 0)}
+                            value={formatMinutesAsHoursMinutes(baseActiveMin)}
+                            sublabel={
+                              totalTrackedMin > 0
+                                ? `${100 - idlePct}% of tracked time`
+                                : openSession && !isCurrentlyIdle && openSession.status === 'WORKING'
+                                  ? 'Active now'
+                                  : 'Keyboard / mouse activity'
+                            }
+                            icon={<Activity className="h-4 w-4 text-emerald-500" />}
                             accent="emerald"
+                            href={sessionHref}
+                          />
+                          <StatCard
+                            label="Today Idle"
+                            value={formatMinutesAsHoursMinutes(liveIdleMin)}
+                            sublabel={
+                              isCurrentlyIdle
+                                ? `Idle now: ${formatSecondsAsClock(liveIdleOverflowSec)}`
+                                : `Threshold: ${idleThresholdSec}s${totalTrackedMin > 0 ? ` · ${idlePct}% idle` : ''}`
+                            }
+                            icon={<Clock className="h-4 w-4 text-rose-500" />}
+                            accent="rose"
                             href={sessionHref}
                           />
                           <StatCard
                             label="Today Break"
-                            value={formatMinutesAsHoursMinutes(data.todaySummary?.breakMinutes ?? 0)}
+                            value={formatMinutesAsHoursMinutes(liveBreakMin)}
+                            sublabel={
+                              openSession?.status === 'ON_BREAK'
+                                ? `On break: ${formatSecondsAsClock(liveTimers.currentBreak)}`
+                                : 'Scheduled & approved breaks'
+                            }
+                            icon={<Coffee className="h-4 w-4 text-amber-500" />}
                             accent="amber"
                             href={sessionHref}
-                          />
-                          <StatCard
-                            label="Monitoring Notice"
-                            value={data.employee.monitoringAcknowledgedAt ? 'Acknowledged' : 'Pending'}
-                            sublabel={
-                              data.employee.monitoringAcknowledgedAt
-                                ? formatIstTimestamp(data.employee.monitoringAcknowledgedAt)
-                                : 'Shown on desktop clock-in'
-                            }
-                            icon={<ShieldCheck className="h-4 w-4 text-emerald-400" />}
-                            accent="emerald"
                           />
                         </div>
                       );

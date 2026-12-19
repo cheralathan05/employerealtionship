@@ -40,7 +40,7 @@ async function main() {
       timezone: process.env.APP_TIMEZONE ?? 'Asia/Kolkata',
       defaultDailyTargetMinutes: Number(process.env.DEFAULT_DAILY_TARGET_MINUTES ?? 480),
       defaultWeeklyTargetMinutes: Number(process.env.DEFAULT_WEEKLY_TARGET_MINUTES ?? 2400),
-      idleThresholdSeconds: Number(process.env.DEFAULT_IDLE_THRESHOLD_SECONDS ?? 300),
+      idleThresholdSeconds: Number(process.env.DEFAULT_IDLE_THRESHOLD_SECONDS ?? 10),
       activityBucketSeconds: Number(process.env.DEFAULT_ACTIVITY_BUCKET_SECONDS ?? 60),
       heartbeatIntervalSeconds: Number(process.env.DEFAULT_HEARTBEAT_INTERVAL_SECONDS ?? 30),
     },

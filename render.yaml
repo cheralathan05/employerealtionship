@@ -55,7 +55,7 @@ services:
       - key: DEFAULT_WEEKLY_TARGET_MINUTES
         value: "2400"
       - key: DEFAULT_IDLE_THRESHOLD_SECONDS
-        value: "300"
+        value: "10"
       - key: DEFAULT_ACTIVITY_BUCKET_SECONDS
         value: "60"
       - key: DEFAULT_HEARTBEAT_INTERVAL_SECONDS
