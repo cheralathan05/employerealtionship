@@ -853,28 +853,46 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
 
   const handleStartBreak = async () => {
     if (!webDeviceCred || !dashboardQuery.data?.openSession) return;
+    const prevDashboard = queryClient.getQueryData<EmpDashboardPayload>(['web-emp-dashboard']);
+    const sessionId = dashboardQuery.data.openSession.id;
+    const note = breakNote.trim() || undefined;
+    const nowIso = new Date().toISOString();
+
     setActionBusy(true);
+    setBreakNote('');
+    // Instant optimistic UI flip (0ms response) — rolls back on error
+    queryClient.setQueryData<EmpDashboardPayload>(['web-emp-dashboard'], (old) =>
+      old?.openSession
+        ? {
+            ...old,
+            openSession: {
+              ...old.openSession,
+              status: 'ON_BREAK',
+              openBreakStartedAt: nowIso,
+            },
+          }
+        : old,
+    );
     try {
       void queryAgent('/collector/break', {
         method: 'POST',
         body: JSON.stringify({ onBreak: true }),
       });
-      await flushActivityBucket();
+      void flushActivityBucket();
       await apiFetch('/tracking/break/start', {
         method: 'POST',
         headers: {
           'X-Device-Credential': webDeviceCred.deviceCredential,
           'X-Device-Id': webDeviceCred.deviceId,
         },
-        body: JSON.stringify({
-          sessionId: dashboardQuery.data.openSession.id,
-          note: breakNote.trim() || undefined,
-        }),
+        body: JSON.stringify({ sessionId, note }),
       });
-      setBreakNote('');
       void queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
       toast.success('Break started');
     } catch (err) {
+      if (prevDashboard) {
+        queryClient.setQueryData(['web-emp-dashboard'], prevDashboard);
+      }
       toast.error(err instanceof ApiError ? err.message : 'Could not start break');
     } finally {
       setActionBusy(false);
@@ -883,7 +901,23 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
 
   const handleEndBreak = async () => {
     if (!webDeviceCred || !dashboardQuery.data?.openSession) return;
+    const prevDashboard = queryClient.getQueryData<EmpDashboardPayload>(['web-emp-dashboard']);
+    const sessionId = dashboardQuery.data.openSession.id;
+
     setActionBusy(true);
+    // Instant optimistic UI flip (0ms response) — rolls back on error
+    queryClient.setQueryData<EmpDashboardPayload>(['web-emp-dashboard'], (old) =>
+      old?.openSession
+        ? {
+            ...old,
+            openSession: {
+              ...old.openSession,
+              status: 'WORKING',
+              openBreakStartedAt: null,
+            },
+          }
+        : old,
+    );
     try {
       lastFlushAtRef.current = Date.now();
       void queryAgent('/collector/break', {
@@ -896,11 +930,14 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
           'X-Device-Credential': webDeviceCred.deviceCredential,
           'X-Device-Id': webDeviceCred.deviceId,
         },
-        body: JSON.stringify({ sessionId: dashboardQuery.data.openSession.id }),
+        body: JSON.stringify({ sessionId }),
       });
       void queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
       toast.success('Break ended');
     } catch (err) {
+      if (prevDashboard) {
+        queryClient.setQueryData(['web-emp-dashboard'], prevDashboard);
+      }
       toast.error(err instanceof ApiError ? err.message : 'Could not end break');
     } finally {
       setActionBusy(false);
@@ -909,23 +946,32 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
 
   const handleClockOut = async () => {
     if (!webDeviceCred || !dashboardQuery.data?.openSession) return;
+    const prevDashboard = queryClient.getQueryData<EmpDashboardPayload>(['web-emp-dashboard']);
+    const sessionId = dashboardQuery.data.openSession.id;
+
     setActionBusy(true);
     try {
-      // Flush final input counts, active seconds & foreground app usage BEFORE closing session
       void queryAgent('/collector/stop', { method: 'POST' });
-      await flushActivityBucket();
+      // Kick off flush and clock-out in parallel so UI responds much faster
+      void flushActivityBucket();
+      queryClient.setQueryData<EmpDashboardPayload>(['web-emp-dashboard'], (old) =>
+        old ? { ...old, openSession: null } : old,
+      );
       await apiFetch('/tracking/clock-out', {
         method: 'POST',
         headers: {
           'X-Device-Credential': webDeviceCred.deviceCredential,
           'X-Device-Id': webDeviceCred.deviceId,
         },
-        body: JSON.stringify({ sessionId: dashboardQuery.data.openSession.id }),
+        body: JSON.stringify({ sessionId }),
       });
       void queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
       void queryClient.invalidateQueries({ queryKey: ['web-emp-sessions'] });
       toast.success('Clocked out — session saved');
     } catch (err) {
+      if (prevDashboard) {
+        queryClient.setQueryData(['web-emp-dashboard'], prevDashboard);
+      }
       toast.error(err instanceof ApiError ? err.message : 'Clock-out failed');
     } finally {
       setActionBusy(false);
