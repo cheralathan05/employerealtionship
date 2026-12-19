@@ -10,9 +10,21 @@ export interface SendEmailPayload {
 
 export interface EmailProviderStatus {
   configured: boolean;
-  provider: 'resend' | 'smtp' | 'unconfigured';
+  provider: 'resend' | 'brevo' | 'smtp' | 'unconfigured';
   from: string;
   details: string;
+}
+
+function parseFromHeader(raw: string): { name?: string; email: string } {
+  const trimmed = raw.trim();
+  const match = trimmed.match(/^(.+?)\s*<([^>]+)>$/);
+  if (match) {
+    return {
+      name: match[1].trim().replace(/^["']|["']$/g, ''),
+      email: match[2].trim(),
+    };
+  }
+  return { email: trimmed };
 }
 
 @Injectable()
@@ -25,7 +37,17 @@ export class EmailService {
     const provider = (process.env.EMAIL_PROVIDER ?? 'resend').toLowerCase();
     const from = process.env.EMAIL_FROM ?? 'Tekzow Workforce <no-reply@tekzow.com>';
     const resendKey = (process.env.RESEND_API_KEY ?? '').trim();
+    const brevoKey = (process.env.BREVO_API_KEY ?? '').trim();
     const smtpHost = (process.env.SMTP_HOST ?? '').trim();
+
+    if (provider === 'brevo' && brevoKey) {
+      return {
+        configured: true,
+        provider: 'brevo',
+        from,
+        details: 'Brevo HTTPS API configured',
+      };
+    }
 
     if (provider === 'smtp' && smtpHost) {
       return {
@@ -33,6 +55,24 @@ export class EmailService {
         provider: 'smtp',
         from,
         details: `SMTP configured (${smtpHost}:${process.env.SMTP_PORT ?? '587'})`,
+      };
+    }
+
+    if (provider === 'resend' && resendKey) {
+      return {
+        configured: true,
+        provider: 'resend',
+        from,
+        details: 'Resend API key configured',
+      };
+    }
+
+    if (brevoKey) {
+      return {
+        configured: true,
+        provider: 'brevo',
+        from,
+        details: 'Brevo HTTPS API configured',
       };
     }
 
@@ -59,7 +99,7 @@ export class EmailService {
       provider: 'unconfigured',
       from,
       details:
-        'Missing email provider credentials. Set RESEND_API_KEY or SMTP_HOST/SMTP_USER/SMTP_PASS in .env.',
+        'Missing email provider credentials. Set BREVO_API_KEY, RESEND_API_KEY, or SMTP_HOST/SMTP_USER/SMTP_PASS in environment variables.',
     };
   }
 
@@ -75,6 +115,57 @@ export class EmailService {
       throw new ServiceUnavailableException(
         'Email provider is not configured. Add RESEND_API_KEY or SMTP credentials in .env before sending invitations or password resets.',
       );
+    }
+
+    if (status.provider === 'brevo') {
+      const apiKey = (process.env.BREVO_API_KEY ?? '').trim();
+      const sender = parseFromHeader(status.from);
+      let response: Response;
+      try {
+        response = await fetch('https://api.brevo.com/v3/smtp/email', {
+          method: 'POST',
+          headers: {
+            'api-key': apiKey,
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            sender,
+            to: [{ email: payload.to }],
+            subject: payload.subject,
+            htmlContent: payload.html,
+            textContent: payload.text,
+          }),
+          signal: AbortSignal.timeout(10000),
+        });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Brevo API request failed';
+        this.logger.error(`Brevo API network error: ${message}`);
+        throw new ServiceUnavailableException(`Brevo email delivery failed: ${message}`);
+      }
+
+      if (!response.ok) {
+        const body = await response.text();
+        let detail = '';
+        try {
+          const parsed = JSON.parse(body) as { message?: string };
+          if (parsed?.message) detail = ` ${parsed.message}`;
+        } catch {
+          // keep empty detail if non-JSON
+        }
+        this.logger.error(`Brevo API error (${response.status}): ${body}`);
+        throw new ServiceUnavailableException(
+          `Brevo rejected delivery (${response.status}).${detail || ' Check BREVO_API_KEY and verify EMAIL_FROM in Brevo.'}`,
+        );
+      }
+
+      const data = (await response.json()) as { messageId?: string };
+      return {
+        messageId: data.messageId ?? 'brevo-accepted',
+        provider: 'brevo',
+        acceptedByProvider: true,
+        deliveryStatus: 'SENT',
+      };
     }
 
     if (status.provider === 'resend') {

@@ -56,6 +56,9 @@ If you prefer creating services manually instead of using Blueprint:
   - **Web Portal (Any OS / Laptop):** Open `https://<your-admin-service>.onrender.com/employee/login`, sign in, and register the laptop under **My Devices**. On any Windows laptop, click **Download Agent (.cmd)** (`Start-Tekzow-Agent.cmd`) on the **My Devices** tab and double-click it to enable OS-wide RawInput & hardware telemetry against the live Render server.
   - **Tauri Desktop App (Windows Installer for Employee Laptops):** Build with `VITE_API_URL=https://<your-api-service>.onrender.com pnpm --filter @tekzow/desktop tauri:build` (or open **Server Endpoint** on the desktop login screen and enter `https://<your-api-service>.onrender.com`).
 - **Persistent Chat Uploads (Optional):** On paid Render instances (`starter` or higher), attach a Render Persistent Disk at `/var/data` on `tekzow-api` and set `STORAGE_DIR=/var/data` so chat attachments persist across deploys.
-- **Email Delivery:** Set `EMAIL_PROVIDER=resend` + `RESEND_API_KEY` + `EMAIL_FROM` (or `EMAIL_PROVIDER=smtp` + SMTP variables) in `tekzow-api` Environment.
+- **Email Delivery:**
+  - **No custom domain (Recommended on Render Free Tier):** Set `EMAIL_PROVIDER=brevo` + `BREVO_API_KEY` + `EMAIL_FROM` (a single verified sender email in Brevo, e.g. your Gmail). Uses HTTPS (port 443), works on Render Free Tier, and sends to any recipient.
+  - **With a verified custom domain:** Set `EMAIL_PROVIDER=resend` + `RESEND_API_KEY` + `EMAIL_FROM` (must use your domain verified at `resend.com/domains`).
+  - **Paid plans / local dev only:** `EMAIL_PROVIDER=smtp` + SMTP variables (outbound SMTP ports are blocked on Render Free Tier).
 - **Bonus Payouts:** Set `PAYMENT_PROVIDER=stripe` + `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET` (or Razorpay equivalents) in `tekzow-api` Environment.
 - **Free Tier Cold Starts & Database Expiry:** Render Free Web Services sleep after 15 minutes of inactivity, and Render Free PostgreSQL databases expire after 30 days. Upgrade to paid plans (`starter` / `basic-256mb`) for production use.
