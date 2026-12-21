@@ -1061,11 +1061,11 @@ test.describe.serial('Tekzow End-to-End Business Workflows', () => {
     await adminPage.locator('label', { hasText: 'Priya Sharma' }).locator('input[type="checkbox"]').check();
     await adminPage.getByLabel('Bonus amount for Priya Sharma').fill('7500');
     await adminPage.getByPlaceholder(/Q4 delivery milestone/i).fill('Outstanding E2E quality milestone');
-    await adminPage.getByRole('button', { name: /Review & Send Bonus \(1\)/i }).click();
+    await adminPage.getByRole('button', { name: /Send Bonus \(1\)/i }).click();
 
     await expect(adminPage.getByText('Confirm Bonus Payout Batch')).toBeVisible();
     await expect(adminPage.getByText(/7,500\.00/).first()).toBeVisible();
-    await adminPage.getByRole('button', { name: /Confirm & Pay Bonus/i }).click();
+    await adminPage.getByRole('button', { name: /Confirm & Send Bonus/i }).click();
     await expect(adminPage.getByText('PAID').first()).toBeVisible();
     await adminPage.screenshot({ path: 'tests/e2e/screenshots/25-admin-bonus-payouts.png' });
     await adminCtx.close();

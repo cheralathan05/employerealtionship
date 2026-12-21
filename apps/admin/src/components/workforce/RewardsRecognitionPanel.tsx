@@ -43,6 +43,7 @@ export function RewardsRecognitionPanel({
   const employeesQuery = useQuery({
     queryKey: ['wf-employees-list'],
     queryFn: () => apiFetch<{ items?: any[] } | any[]>('/employees'),
+    enabled: isManagement,
   });
   const employees: any[] = Array.isArray(employeesQuery.data)
     ? employeesQuery.data

@@ -292,6 +292,12 @@ export class AuthController {
     return result;
   }
 
+  @Get('session')
+  async session(@Req() req: Request) {
+    const cookieToken = (req.cookies as Record<string, string | undefined> | undefined)?.tekzow_access;
+    return this.authService.getOptionalSession(cookieToken);
+  }
+
   @Get('me')
   @UseGuards(JwtAuthGuard)
   async me(@Req() req: AuthenticatedRequest) {

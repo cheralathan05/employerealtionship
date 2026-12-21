@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertTriangle, Inbox, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Inbox, Loader2, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 import React from 'react';
 import { cn } from '@/lib/format';
@@ -20,13 +20,13 @@ export function Button({
 }) {
   const variants = {
     primary:
-      'bg-[#7546FF] text-white border-2 border-[#0a0a0a] font-semibold shadow-[3px_3px_0_var(--shadow-ink)] hover:bg-[#6435f2] hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[4px_4px_0_var(--shadow-ink)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:opacity-50',
+      'bg-[#7546FF] text-white border-2 border-[var(--border-ink)] font-semibold shadow-[3px_3px_0_var(--shadow-ink)] hover:bg-[#6435f2] hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[4px_4px_0_var(--shadow-ink)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:opacity-50',
     secondary:
       'bg-[var(--bg-surface)] text-[var(--text-primary)] border-2 border-[var(--border-ink)] font-medium shadow-[2px_2px_0_var(--shadow-ink)] hover:bg-[var(--bg-elevated)] hover:-translate-y-[1px] hover:shadow-[3px_3px_0_var(--shadow-ink)] active:translate-y-[1px] active:shadow-none disabled:opacity-50',
     ghost:
       'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] border border-transparent hover:border-[var(--border-subtle)] disabled:opacity-50',
     danger:
-      'bg-[#FF2A7A] text-white border-2 border-[#0a0a0a] font-semibold shadow-[3px_3px_0_var(--shadow-ink)] hover:bg-[#e51f69] hover:-translate-y-[1px] active:translate-y-[1px] active:shadow-none disabled:opacity-50',
+      'bg-[#FF2A7A] text-white border-2 border-[var(--border-ink)] font-semibold shadow-[3px_3px_0_var(--shadow-ink)] hover:bg-[#e51f69] hover:-translate-y-[1px] active:translate-y-[1px] active:shadow-none disabled:opacity-50',
   };
   const sizes = {
     sm: 'h-8 px-3 text-xs rounded-lg',
@@ -37,14 +37,16 @@ export function Button({
   return (
     <button
       disabled={disabled || loading}
+      aria-busy={loading || undefined}
       className={cn(
-        'inline-flex items-center justify-center gap-2 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7546FF]/60 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap',
+        'inline-flex items-center justify-center gap-2 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7546FF]/60 cursor-pointer disabled:cursor-not-allowed disabled:transform-none whitespace-nowrap',
         variants[variant],
         sizes[size],
         className,
       )}
       {...props}
     >
+      {loading && <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" aria-hidden="true" />}
       {children}
     </button>
   );
@@ -290,6 +292,9 @@ export function Modal({
   if (!open) return null;
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -297,7 +302,7 @@ export function Modal({
     >
       <div
         className={cn(
-          'w-full rounded-xl border-2 border-[#0a0a0a] bg-[var(--bg-surface)] shadow-[6px_6px_0_#0a0a0a] overflow-hidden animate-panel-enter',
+          'w-full rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] shadow-[6px_6px_0_var(--shadow-ink)] overflow-hidden animate-panel-enter',
           maxWidth,
         )}
       >

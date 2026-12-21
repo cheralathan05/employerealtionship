@@ -709,6 +709,36 @@ export class AuthService {
     return { success: true, message: 'Password updated successfully' };
   }
 
+  async getOptionalSession(accessToken?: string): Promise<{ authenticated: boolean; user: AuthUser | null }> {
+    if (!accessToken) {
+      return { authenticated: false, user: null };
+    }
+    try {
+      const payload = await this.jwtService.verifyAsync<{ sub: string }>(accessToken, {
+        secret: process.env.JWT_ACCESS_SECRET,
+      });
+      if (!payload?.sub) {
+        return { authenticated: false, user: null };
+      }
+      const user = await this.prisma.user.findUnique({
+        where: { id: payload.sub },
+        include: {
+          organization: true,
+          employee: true,
+        },
+      });
+      if (!user || !user.isActive) {
+        return { authenticated: false, user: null };
+      }
+      if (user.role === UserRole.EMPLOYEE && (!user.employee || user.employee.status !== EmployeeStatus.ACTIVE)) {
+        return { authenticated: false, user: null };
+      }
+      return { authenticated: true, user: this.serializeUser(user) };
+    } catch {
+      return { authenticated: false, user: null };
+    }
+  }
+
   async getMe(userCtx: AuthenticatedUserContext): Promise<AuthUser> {
     return {
       id: userCtx.userId,

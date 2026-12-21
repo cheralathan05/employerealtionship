@@ -69,17 +69,14 @@ export class SmartRankingService {
   ) {}
 
   async getOrCreateConfig(organizationId: string) {
-    const existing = await this.prisma.smartRankingConfig.findUnique({
+    return this.prisma.smartRankingConfig.upsert({
       where: { organizationId },
-    });
-    if (existing) return existing;
-
-    return this.prisma.smartRankingConfig.create({
-      data: {
+      create: {
         organizationId,
         ...DEFAULT_SMART_RANKING_WEIGHTS,
         leaderboardVisibility: 'FULL',
       },
+      update: {},
     });
   }
 

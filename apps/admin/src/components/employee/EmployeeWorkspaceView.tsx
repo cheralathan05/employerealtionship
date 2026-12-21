@@ -118,6 +118,39 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [socketConnected, setSocketConnected] = useState(false);
 
+  const navigateTab = useCallback((nextTab: EmpPortalTab) => {
+    setTab(nextTab);
+    if (typeof window !== 'undefined') {
+      const targetPath = nextTab === 'overview' ? '/employee' : `/employee/${nextTab}`;
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({ tab: nextTab }, '', targetPath);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const validTabs = new Set<string>([
+      'overview', 'scheduler', 'attendance', 'sessions', 'analytics', 'rankings',
+      'rewards', 'goals', 'learning', 'team', 'messages', 'reports', 'devices',
+      'notifications', 'privacy', 'settings', 'sops', 'performance', 'recognition',
+      'corrections', 'support',
+    ]);
+    const onPopState = () => {
+      const path = window.location.pathname.replace(/\/+$/, '');
+      if (path === '/employee') {
+        setTab('overview');
+        return;
+      }
+      const slug = path.startsWith('/employee/') ? path.slice('/employee/'.length).split('/')[0] : '';
+      if (slug && validTabs.has(slug)) {
+        setTab(slug as EmpPortalTab);
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
   // Quick correction modal (kept compatible with E2E Workflow 5)
   const [requestSessionId, setRequestSessionId] = useState<string | null>(null);
   const [reason, setReason] = useState('');
@@ -1155,13 +1188,13 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                 type="button"
                 title={sidebarCollapsed ? item.label : undefined}
                 onClick={() => {
-                  setTab(item.id);
+                  navigateTab(item.id);
                   setMobileMenuOpen(false);
                 }}
                 aria-current={active ? 'page' : undefined}
                 className={`w-full flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium transition-all cursor-pointer ${
                   active
-                    ? 'bg-[#2563EB] text-white font-bold border-2 border-[#0a0a0a] shadow-[3px_3px_0_var(--shadow-ink)]'
+                    ? 'bg-[#2563EB] text-white font-bold border-2 border-[var(--border-ink)] shadow-[3px_3px_0_var(--shadow-ink)]'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] border-2 border-transparent hover:border-[var(--border-subtle)]'
                 }`}
               >
@@ -1251,7 +1284,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
             >
               {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
             </button>
-            <Button variant="secondary" size="sm" onClick={() => setTab('notifications')}>
+            <Button variant="secondary" size="sm" onClick={() => navigateTab('notifications')}>
               <Bell className="h-3.5 w-3.5" />
               {unreadCount > 0 ? `${unreadCount} Unread` : 'Notifications'}
             </Button>
@@ -1591,7 +1624,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                               <FastForward className="h-3 w-3" /> Skip Break
                             </Button>
                           )}
-                          <Button size="sm" variant="secondary" onClick={() => setTab('scheduler')}>
+                          <Button size="sm" variant="secondary" onClick={() => navigateTab('scheduler')}>
                             Open Scheduler
                           </Button>
                         </div>
@@ -1679,7 +1712,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                               {formatMinutesAsHoursMinutes(data.weekly.targetMinutes)} ({data.weekly.completionPct}%)
                             </p>
                           </div>
-                          <Button variant="secondary" size="sm" onClick={() => setTab('sessions')}>
+                          <Button variant="secondary" size="sm" onClick={() => navigateTab('sessions')}>
                             View All Sessions
                           </Button>
                         </div>
@@ -1760,7 +1793,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                       <Card className="p-5 space-y-3">
                         <div className="flex items-center justify-between">
                           <h2 className="text-sm font-semibold">Recent Activity</h2>
-                          <Button variant="ghost" size="sm" onClick={() => setTab('analytics')}>
+                          <Button variant="ghost" size="sm" onClick={() => navigateTab('analytics')}>
                             Analytics
                           </Button>
                         </div>
@@ -1802,7 +1835,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                               Team: {employeeHomeQuery.data.relationship?.teamRef?.name ?? 'General'}
                             </div>
                           </div>
-                          <Button size="sm" variant="secondary" onClick={() => setTab('messages')}>
+                          <Button size="sm" variant="secondary" onClick={() => navigateTab('messages')}>
                             Message Manager
                           </Button>
                         </div>
@@ -1819,7 +1852,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                               {employeeHomeQuery.data.activeReviews?.length ?? 0} Review Cycle(s)
                             </div>
                           </div>
-                          <Button size="sm" variant="secondary" onClick={() => setTab('goals')}>
+                          <Button size="sm" variant="secondary" onClick={() => navigateTab('goals')}>
                             Open Goals
                           </Button>
                         </div>
@@ -1836,7 +1869,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                               {employeeHomeQuery.data.openRequestCount ?? 0} Open Request(s)
                             </div>
                           </div>
-                          <Button size="sm" variant="secondary" onClick={() => setTab('sops')}>
+                          <Button size="sm" variant="secondary" onClick={() => navigateTab('sops')}>
                             Inspect SOPs
                           </Button>
                         </div>
@@ -1854,7 +1887,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                               {employeeHomeQuery.data.publishedBonuses?.length ?? 0} Published Bonus Decision(s)
                             </div>
                           </div>
-                          <Button size="sm" onClick={() => setTab('recognition')}>
+                          <Button size="sm" onClick={() => navigateTab('recognition')}>
                             View Achievements
                           </Button>
                         </div>

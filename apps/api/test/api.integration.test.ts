@@ -1923,11 +1923,21 @@ describe('Tekzow Backend Integration & Security Suite (PostgreSQL)', () => {
     expect(crossPause.status).toBe(404);
 
     // 6. Drive automated real-time transitions against PostgreSQL via SchedulerService
+    // Reset any session/events auto-started at wall-clock creation time so simulated future timestamps drive cleanly
+    await prisma.scheduleExecutionEvent.deleteMany({ where: { scheduleId: schedId } });
+    await prisma.break.deleteMany({ where: { session: { employeeId: emp1Id, clockOutAt: null } } });
+    await prisma.workSession.deleteMany({ where: { employeeId: emp1Id, clockOutAt: null } });
+    await prisma.workSchedule.update({
+      where: { id: schedId },
+      data: { lastTriggeredDate: null, lastTriggeredState: null, lastTriggeredSlotId: null, activeWorkSessionId: null },
+    });
+
     const { SchedulerService } = nodeRequire('../dist/src/scheduler/scheduler.service.js');
     const schedulerSvc = app.get(SchedulerService, { strict: false });
+    const simDate = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
     // 6a. Task 1 start arrives (09:15 UTC) -> auto creates WORKING WorkSession + TASK_STARTED event
-    const t1 = await schedulerSvc.syncScheduleById(schedId, new Date('2026-12-20T09:15:00Z'));
+    const t1 = await schedulerSvc.syncScheduleById(schedId, new Date(`${simDate}T09:15:00Z`));
     expect(t1?.live.phase).toBe('WORKING');
     let openSess = await prisma.workSession.findFirst({
       where: { employeeId: emp1Id, clockOutAt: null },
@@ -1936,7 +1946,7 @@ describe('Tekzow Backend Integration & Security Suite (PostgreSQL)', () => {
     expect(openSess?.status).toBe('WORKING');
 
     // 6b. Break start arrives (12:05 UTC) -> auto transitions session to ON_BREAK + opens Break row
-    const t2 = await schedulerSvc.syncScheduleById(schedId, new Date('2026-12-20T12:05:00Z'));
+    const t2 = await schedulerSvc.syncScheduleById(schedId, new Date(`${simDate}T12:05:00Z`));
     expect(t2?.live.phase).toBe('ON_BREAK');
     openSess = await prisma.workSession.findFirst({
       where: { employeeId: emp1Id, clockOutAt: null },
@@ -1946,7 +1956,7 @@ describe('Tekzow Backend Integration & Security Suite (PostgreSQL)', () => {
     expect(openSess?.breaks.some((b) => !b.endedAt && b.note?.includes('Lunch Break'))).toBe(true);
 
     // 6c. Break ends / Task 2 starts (12:50 UTC) -> auto closes Break row & resumes WORKING
-    const t3 = await schedulerSvc.syncScheduleById(schedId, new Date('2026-12-20T12:50:00Z'));
+    const t3 = await schedulerSvc.syncScheduleById(schedId, new Date(`${simDate}T12:50:00Z`));
     expect(t3?.live.phase).toBe('WORKING');
     expect(t3?.live.currentSlot?.title).toBe('Afternoon Delivery');
     openSess = await prisma.workSession.findFirst({
@@ -1957,7 +1967,7 @@ describe('Tekzow Backend Integration & Security Suite (PostgreSQL)', () => {
     expect(openSess?.breaks.every((b) => b.endedAt !== null)).toBe(true);
 
     // 6d. Schedule end time reached (17:05 UTC) -> auto closes WorkSession as COMPLETED
-    const t4 = await schedulerSvc.syncScheduleById(schedId, new Date('2026-12-20T17:05:00Z'));
+    const t4 = await schedulerSvc.syncScheduleById(schedId, new Date(`${simDate}T17:05:00Z`));
     expect(t4?.live.phase).toBe('COMPLETED');
     const openAfterEnd = await prisma.workSession.findFirst({
       where: { employeeId: emp1Id, clockOutAt: null },

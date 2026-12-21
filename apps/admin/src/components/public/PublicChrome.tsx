@@ -23,24 +23,25 @@ export function PublicNavbar() {
   const meQuery = useQuery({
     queryKey: ['public-auth-check'],
     queryFn: () =>
-      apiFetch<{ role: 'ADMIN' | 'EMPLOYEE'; fullName: string }>('/auth/me', {
-        skipAuthRefresh: true,
-      }),
+      apiFetch<{ authenticated: boolean; user: { role: 'ADMIN' | 'EMPLOYEE'; fullName: string } | null }>(
+        '/auth/session',
+        { skipAuthRefresh: true },
+      ),
     retry: false,
     staleTime: 30_000,
   });
 
   const portalHref =
-    meQuery.data?.role === 'ADMIN'
+    meQuery.data?.user?.role === 'ADMIN'
       ? '/dashboard'
-      : meQuery.data?.role === 'EMPLOYEE'
+      : meQuery.data?.user?.role === 'EMPLOYEE'
         ? '/employee'
         : '/login';
 
   const portalLabel =
-    meQuery.data?.role === 'ADMIN'
+    meQuery.data?.user?.role === 'ADMIN'
       ? 'Admin Portal'
-      : meQuery.data?.role === 'EMPLOYEE'
+      : meQuery.data?.user?.role === 'EMPLOYEE'
         ? 'Employee Portal'
         : 'Sign In';
 

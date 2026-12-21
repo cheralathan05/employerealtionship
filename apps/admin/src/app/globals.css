@@ -11,19 +11,19 @@
   --font-pixel: "Silkscreen", ui-monospace, monospace;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   --font-editorial: "Playfair Display", ui-serif, Georgia, serif;
-  --bg-canvas: #f7f5ee;
-  --bg-surface: #ffffff;
-  --bg-elevated: #efece2;
-  --border-subtle: #d4d0c5;
-  --border-strong: #0a0a0a;
-  --border-ink: #0a0a0a;
-  --shadow-ink: #0a0a0a;
-  --text-primary: #0a0a0a;
-  --text-secondary: #3f3f46;
-  --text-muted: #6b6b76;
-  --accent-cyan: #7546ff;
-  --accent-cyan-dim: #5b21b6;
-  --grid-line: rgba(10, 10, 10, 0.055);
+  --bg-canvas: #0b0b10;
+  --bg-surface: #13131a;
+  --bg-elevated: #1c1c26;
+  --border-subtle: #2a2a38;
+  --border-strong: #52526b;
+  --border-ink: #47475e;
+  --shadow-ink: #000000;
+  --text-primary: #f4f4f8;
+  --text-secondary: #b4b4c4;
+  --text-muted: #84849a;
+  --accent-cyan: #a78bfa;
+  --accent-cyan-dim: #7c3aed;
+  --grid-line: rgba(255, 255, 255, 0.045);
 }
 
 .theme-light {
@@ -191,22 +191,22 @@ body {
   color: #be123c;
 }
 
-/* High-contrast white ink adjustments when Red & White mode (:root) is enabled */
-html:not(.theme-light) .text-rose-400,
+/* High-contrast semantic ink adjustments for Dark Mode (:root) */
 html:not(.theme-light) .text-rose-500,
 html:not(.theme-light) .text-rose-600 {
-  color: #ffffff;
+  color: #fb7185;
 }
 html:not(.theme-light) .text-amber-500,
 html:not(.theme-light) .text-amber-600 {
-  color: #fef08a;
+  color: #fbbf24;
 }
 html:not(.theme-light) .text-emerald-500,
 html:not(.theme-light) .text-emerald-600 {
-  color: #d9f99d;
+  color: #34d399;
 }
-html:not(.theme-light) .text-cyan-500 {
-  color: #cffafe;
+html:not(.theme-light) .text-cyan-500,
+html:not(.theme-light) .text-cyan-600 {
+  color: #22d3ee;
 }
 
 .animate-wordmark-slide {

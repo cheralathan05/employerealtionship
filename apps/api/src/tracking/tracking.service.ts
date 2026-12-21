@@ -15,6 +15,7 @@ import {
 } from '@prisma/client';
 import {
   calculateBreakSeconds,
+  calculateNetWorkingSeconds,
   calculateSessionMetrics,
   classifyLiveEmployeeState,
   splitIntervalByLocalDay,
@@ -1043,9 +1044,29 @@ export class TrackingService {
           totalSeconds += sl.seconds;
         }
 
+        // Merge overlapping breaks clamped to [s.clockInAt, sEnd] so breaks never double-count.
+        const sStartMs = s.clockInAt.getTime();
+        const sEndMs = sEnd.getTime();
+        const rawIntervals: Array<[number, number]> = [];
         for (const b of s.breaks) {
-          const bEnd = b.endedAt ?? sEnd;
-          const bSlices = splitIntervalByLocalDay(b.startedAt, bEnd, timeZone).filter(
+          const bStart = Math.max(sStartMs, b.startedAt.getTime());
+          const bEnd = Math.min(sEndMs, (b.endedAt ?? sEnd).getTime());
+          if (bEnd > bStart) {
+            rawIntervals.push([bStart, bEnd]);
+          }
+        }
+        rawIntervals.sort((a, b) => a[0] - b[0]);
+        const mergedBreaks: Array<[number, number]> = [];
+        for (const iv of rawIntervals) {
+          const prev = mergedBreaks[mergedBreaks.length - 1];
+          if (prev && iv[0] <= prev[1]) {
+            prev[1] = Math.max(prev[1], iv[1]);
+          } else {
+            mergedBreaks.push([iv[0], iv[1]]);
+          }
+        }
+        for (const [bStartMs, bEndMs] of mergedBreaks) {
+          const bSlices = splitIntervalByLocalDay(new Date(bStartMs), new Date(bEndMs), timeZone).filter(
             (sl) => sl.dateKey === dateKey,
           );
           for (const sl of bSlices) {
@@ -1065,9 +1086,18 @@ export class TrackingService {
         }
       }
 
+      const netWorkSeconds = calculateNetWorkingSeconds(totalSeconds, breakSeconds);
+      const totalClassified = activeSeconds + idleSeconds + unclassifiedSeconds;
+      if (totalClassified > netWorkSeconds && totalClassified > 0) {
+        const scale = netWorkSeconds / totalClassified;
+        activeSeconds = Math.floor(activeSeconds * scale);
+        idleSeconds = Math.floor(idleSeconds * scale);
+        unclassifiedSeconds = Math.max(0, netWorkSeconds - activeSeconds - idleSeconds);
+      }
+
       const totalMinutes = Math.floor(totalSeconds / 60);
       const breakMinutes = Math.floor(breakSeconds / 60);
-      const netWorkMinutes = Math.max(0, totalMinutes - breakMinutes);
+      const netWorkMinutes = Math.floor(netWorkSeconds / 60);
       const activeMinutes = Math.floor(activeSeconds / 60);
       const idleMinutes = Math.floor(idleSeconds / 60);
       const unclassifiedMinutes = Math.floor(unclassifiedSeconds / 60);

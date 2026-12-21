@@ -828,9 +828,9 @@ export class RewardsService {
 
     const empMap = new Map(employees.map((e) => [e.id, e]));
     const totalAmountCents = recipients.reduce((s, r) => s + r.amountCents, 0);
-    // Direct bonus mode: always record & send immediately with no external payment gateway.
-    const isDirectConfirm = true;
-    const providerName = 'direct';
+    const providerStatus = this.paymentProvider.getStatus();
+    const isDirectConfirm = !providerStatus.configured;
+    const providerName = providerStatus.configured ? providerStatus.provider : 'direct';
 
     // 1. Create PENDING batch and transactions atomically BEFORE confirmation
     const created = await this.prisma.$transaction(async (tx) => {

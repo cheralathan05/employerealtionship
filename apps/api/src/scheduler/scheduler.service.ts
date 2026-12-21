@@ -1029,20 +1029,22 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
     if (!session) return null;
 
     const closed = await this.prisma.$transaction(async (tx) => {
+      const effectiveNow = now.getTime() < session.clockInAt.getTime() ? session.clockInAt : now;
       const openBreak = session.breaks.find((b) => b.endedAt === null);
       if (openBreak) {
-        const dur = Math.max(0, Math.floor((now.getTime() - openBreak.startedAt.getTime()) / 1000));
+        const dur = Math.max(0, Math.floor((effectiveNow.getTime() - openBreak.startedAt.getTime()) / 1000));
+        const breakEnd = effectiveNow.getTime() < openBreak.startedAt.getTime() ? openBreak.startedAt : effectiveNow;
         await tx.break.update({
           where: { id: openBreak.id },
-          data: { endedAt: now, durationSeconds: dur },
+          data: { endedAt: breakEnd, durationSeconds: dur },
         });
-        openBreak.endedAt = now;
+        openBreak.endedAt = breakEnd;
         openBreak.durationSeconds = dur;
       }
 
       const metrics = calculateSessionMetrics({
         clockInAt: session.clockInAt,
-        clockOutAt: now,
+        clockOutAt: effectiveNow,
         breaks: session.breaks.map((b) => ({
           startedAt: b.startedAt,
           endedAt: b.endedAt,
@@ -1056,7 +1058,7 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
           mouseMovementCount: e.mouseMovementCount,
         })),
         dailyTargetMinutes: session.employee.dailyTargetMinutes,
-        referenceNow: now,
+        referenceNow: effectiveNow,
       });
 
       const keyboardCount = session.activityEvents.reduce((s, e) => s + e.keyboardCount, 0);
@@ -1069,7 +1071,7 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
       const updated = await tx.workSession.update({
         where: { id: session.id },
         data: {
-          clockOutAt: now,
+          clockOutAt: effectiveNow,
           totalSeconds: metrics.elapsedSeconds,
           breakSeconds: metrics.breakSeconds,
           netWorkSeconds: metrics.netWorkSeconds,
@@ -1089,7 +1091,7 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
         session.employeeId,
         session.employee.dailyTargetMinutes,
         session.clockInAt,
-        now,
+        effectiveNow,
         tz,
       );
 

@@ -600,7 +600,10 @@ export function BonusPayoutWorkspace({ isManagement }: { isManagement: boolean }
           <div className="flex flex-wrap items-center gap-3">
             <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-400">
               <CheckCircle2 className="h-3.5 w-3.5" />
-              Bonus Mode: Direct Send (No Payment Gateway)
+              Payment Provider:{' '}
+              {overview.providerStatus.payment.configured
+                ? overview.providerStatus.payment.details
+                : 'Direct Send (No Payment Gateway)'}
             </span>
             <span className="text-zinc-500">|</span>
             <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-zinc-200">
