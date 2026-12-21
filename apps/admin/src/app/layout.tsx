@@ -67,7 +67,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
+        <link id="tekzow-gfonts" rel="stylesheet" href={GOOGLE_FONTS_HREF} media="print" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `var l=document.getElementById('tekzow-gfonts');if(l){l.onload=function(){l.media='all'};if(l.sheet)l.media='all';}`,
+          }}
+        />
+        <noscript>
+          <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
+        </noscript>
         <script
           dangerouslySetInnerHTML={{
             __html: `try{if(localStorage.getItem('tekzow-theme-mode')==='dark'){document.documentElement.classList.remove('theme-light');}}catch(e){}`,

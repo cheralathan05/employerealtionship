@@ -223,6 +223,7 @@ export function PreDashboardLanding() {
   const [tileIdx, setTileIdx] = useState(0);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [showWorkflowDrawer, setShowWorkflowDrawer] = useState(false);
+  const [showMobileDetails, setShowMobileDetails] = useState(false);
 
   const currentCapability = PLATFORM_CAPABILITIES[slideIdx];
   const CapIcon = currentCapability.icon;
@@ -233,18 +234,18 @@ export function PreDashboardLanding() {
       <PublicNavbar />
 
       {/* 1. RETRO PIXEL HERO (VICTOR.DEV + PixelFolio Inspired) */}
-      <section className="tekzow-grid-paper relative overflow-hidden border-b-2 border-[var(--border-ink)] py-16 md:py-24">
-        <div className="mx-auto max-w-6xl px-5 sm:px-8">
+      <section className="relative overflow-hidden border-b-2 border-[var(--border-ink)] py-8 sm:py-14 md:py-24">
+        <div className="mx-auto max-w-6xl px-4 sm:px-8">
           {/* Top Chip Pill */}
           <div className="flex justify-center">
-            <div className="inline-flex items-center gap-2 rounded-md border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] px-4 py-1.5 font-pixel text-[10px] uppercase tracking-[0.16em] text-[var(--text-primary)] shadow-[3px_3px_0_var(--shadow-ink)]">
-              <span className="h-2 w-2 bg-[#7546FF]" />
-              <span>WINDOWS DESKTOP + NEXT.JS PORTALS + POSTGRESQL 17</span>
+            <div className="inline-flex items-center gap-2 rounded-md border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] px-3 py-1 font-pixel text-[9px] sm:text-[10px] uppercase tracking-[0.12em] sm:tracking-[0.16em] text-[var(--text-primary)] shadow-[3px_3px_0_var(--shadow-ink)] text-center">
+              <span className="h-2 w-2 shrink-0 bg-[#7546FF]" />
+              <span>WINDOWS DESKTOP · NEXT.JS · POSTGRESQL 17</span>
             </div>
           </div>
 
           {/* Floating Tilted Sticker Tags (Desktop) */}
-          <div className="relative mx-auto mt-10 max-w-4xl">
+          <div className="relative mx-auto mt-6 md:mt-10 max-w-4xl">
             <div className="hidden md:flex justify-between items-center mb-3 px-4">
               <span className="-rotate-2 inline-flex items-center gap-1.5 rounded-md border-2 border-[#0a0a0a] bg-[#FEF08A] px-3 py-1 font-pixel text-[10px] text-[#0a0a0a] shadow-[3px_3px_0_#0a0a0a]">
                 ★ REAL TELEMETRY
@@ -265,36 +266,36 @@ export function PreDashboardLanding() {
                 TEKZOW WORKFORCE OPERATING SYSTEM
               </div>
 
-              <h1 className="mt-4 font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.08] text-[var(--text-primary)]">
+              <h1 className="mt-3 sm:mt-4 font-display text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.08] text-[var(--text-primary)]">
                 Understand Work.{' '}
                 <span className="text-[#7546FF] drop-shadow-[2px_2px_0_#0a0a0a]">Manage Time.</span>{' '}
                 Build Accountability.
               </h1>
 
-              <p className="mx-auto mt-5 max-w-2xl text-sm sm:text-base leading-relaxed text-[var(--text-secondary)]">
+              <p className="mx-auto mt-4 sm:mt-5 max-w-2xl text-sm sm:text-base leading-relaxed text-[var(--text-secondary)]">
                 Real-time employee attendance, native Windows RawInput interaction aggregates,
                 hardware telemetry, and strict Admin vs Employee portals backed by one authoritative
                 PostgreSQL ledger.
               </p>
 
               {/* Bottom Hero Tilted Chip + Buttons */}
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+              <div className="mt-6 sm:mt-8 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-center gap-2.5 sm:gap-3">
                 <a
                   href="#cartridges"
-                  className="inline-flex h-12 items-center gap-2 rounded-lg border-2 border-[#0a0a0a] bg-[#7546FF] px-6 font-pixel text-[11px] uppercase tracking-wider text-white shadow-[4px_4px_0_#0a0a0a] transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5"
+                  className="inline-flex h-11 sm:h-12 items-center justify-center gap-2 rounded-lg border-2 border-[#0a0a0a] bg-[#7546FF] px-6 font-pixel text-[11px] uppercase tracking-wider text-white shadow-[4px_4px_0_#0a0a0a] transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5"
                 >
                   <span>Browse Portals</span>
                   <ArrowRight className="h-4 w-4" />
                 </a>
                 <Link
                   href="/admin/login"
-                  className="inline-flex h-12 items-center gap-2 rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] px-5 font-pixel text-[10px] uppercase tracking-wider text-[var(--text-primary)] shadow-[4px_4px_0_var(--shadow-ink)] hover:bg-[var(--bg-elevated)]"
+                  className="inline-flex h-11 sm:h-12 items-center justify-center gap-2 rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] px-5 font-pixel text-[10px] uppercase tracking-wider text-[var(--text-primary)] shadow-[4px_4px_0_var(--shadow-ink)] hover:bg-[var(--bg-elevated)]"
                 >
                   <span>Admin Console</span>
                 </Link>
                 <Link
                   href="/employee/login"
-                  className="inline-flex h-12 items-center gap-2 rounded-lg border-2 border-[#0a0a0a] bg-[#FACC15] px-5 font-pixel text-[10px] uppercase tracking-wider text-[#0a0a0a] shadow-[4px_4px_0_#0a0a0a] hover:-translate-x-0.5 hover:-translate-y-0.5 transition-transform"
+                  className="inline-flex h-11 sm:h-12 items-center justify-center gap-2 rounded-lg border-2 border-[#0a0a0a] bg-[#FACC15] px-5 font-pixel text-[10px] uppercase tracking-wider text-[#0a0a0a] shadow-[4px_4px_0_#0a0a0a] hover:-translate-x-0.5 hover:-translate-y-0.5 transition-transform"
                 >
                   <span>Employee Hub</span>
                 </Link>
@@ -314,8 +315,8 @@ export function PreDashboardLanding() {
       </section>
 
       {/* 2. 01 SELECT CARTRIDGE — THREE DISTINCT VISUAL WORLDS (PixelFolio Video 1 Exact Model) */}
-      <section id="cartridges" className="border-b-2 border-[var(--border-ink)] py-16 md:py-20">
-        <div className="mx-auto max-w-6xl px-5 sm:px-8">
+      <section id="cartridges" className="border-b-2 border-[var(--border-ink)] py-10 md:py-20">
+        <div className="mx-auto max-w-6xl px-4 sm:px-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <div className="inline-flex items-center gap-2">
@@ -444,9 +445,22 @@ export function PreDashboardLanding() {
         </div>
       </section>
 
+      {/* Mobile Expand Toggle for Architecture, Telemetry & FAQ */}
+      <div className="md:hidden border-b-2 border-[var(--border-ink)] bg-[var(--bg-surface)] px-4 py-4 text-center">
+        <button
+          type="button"
+          onClick={() => setShowMobileDetails((v) => !v)}
+          className="inline-flex w-full items-center justify-center gap-2 rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-canvas)] px-4 py-2.5 font-pixel text-[10px] uppercase tracking-wider text-[var(--text-primary)] shadow-[3px_3px_0_var(--shadow-ink)] cursor-pointer"
+        >
+          <span>{showMobileDetails ? 'Hide Architecture & FAQ' : 'Explore Architecture, Telemetry & FAQ'}</span>
+          <ChevronDown className={`h-4 w-4 transition-transform ${showMobileDetails ? 'rotate-180' : ''}`} />
+        </button>
+      </div>
+
+      <div className={showMobileDetails ? 'block' : 'hidden md:block'}>
       {/* 3. INTERACTIVE PLATFORM CAPABILITIES WINDOW (Preserves Next/Previous Capability Test Selectors) */}
-      <section className="border-b-2 border-[var(--border-ink)] bg-[var(--bg-surface)] py-16 md:py-20">
-        <div className="mx-auto max-w-6xl px-5 sm:px-8">
+      <section className="border-b-2 border-[var(--border-ink)] bg-[var(--bg-surface)] py-10 md:py-20">
+        <div className="mx-auto max-w-6xl px-4 sm:px-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <div className="inline-flex items-center gap-2">
@@ -526,7 +540,7 @@ export function PreDashboardLanding() {
                 </div>
               </div>
 
-              <div className="lg:col-span-5 grid grid-cols-2 gap-2.5">
+              <div className="hidden sm:grid lg:col-span-5 grid-cols-2 gap-2.5">
                 {PLATFORM_CAPABILITIES.map((cap, idx) => (
                   <button
                     key={cap.code}
@@ -549,8 +563,8 @@ export function PreDashboardLanding() {
       </section>
 
       {/* 4. PICK A POWER-UP / HARDWARE & PRIVACY MATRIX (VICTOR.DEV Controller Section) */}
-      <section className="tekzow-grid-paper border-b-2 border-[var(--border-ink)] py-16 md:py-20">
-        <div className="mx-auto max-w-6xl px-5 sm:px-8">
+      <section className="border-b-2 border-[var(--border-ink)] py-10 md:py-20">
+        <div className="mx-auto max-w-6xl px-4 sm:px-8">
           <div className="text-center max-w-2xl mx-auto">
             <span className="rounded border-2 border-[#0a0a0a] bg-[#FBCFE8] px-3 py-1 font-pixel text-[10px] text-[#0a0a0a] shadow-[2px_2px_0_#0a0a0a]">
               03 · TELEMETRY &amp; PRIVACY POWER-UPS
@@ -627,7 +641,7 @@ export function PreDashboardLanding() {
             </div>
 
             {/* Tile Selector Grid */}
-            <div className="lg:col-span-7 grid gap-3 sm:grid-cols-2">
+            <div className="hidden sm:grid lg:col-span-7 gap-3 sm:grid-cols-2">
               {STACK_PRIVACY_TILES.map((tile, idx) => (
                 <button
                   key={tile.id}
@@ -649,8 +663,8 @@ export function PreDashboardLanding() {
       </section>
 
       {/* 5. EXPLORE ALL INNER PAGES MAP + 10-STEP WORKFLOW */}
-      <section className="border-b-2 border-[var(--border-ink)] bg-[var(--bg-surface)] py-16">
-        <div className="mx-auto max-w-6xl px-5 sm:px-8 space-y-8">
+      <section className="border-b-2 border-[var(--border-ink)] bg-[var(--bg-surface)] py-10 md:py-16">
+        <div className="mx-auto max-w-6xl px-4 sm:px-8 space-y-8">
           <div className="rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-canvas)] p-6 shadow-[5px_5px_0_var(--shadow-ink)]">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
@@ -693,7 +707,7 @@ export function PreDashboardLanding() {
               </div>
             )}
 
-            <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-5 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
               {[
                 ['Features Matrix', '/features'],
                 ['How It Works', '/how-it-works'],
@@ -771,6 +785,7 @@ export function PreDashboardLanding() {
           </div>
         </div>
       </section>
+      </div>
 
       <PublicFooter />
     </div>

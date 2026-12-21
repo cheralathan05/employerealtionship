@@ -26,6 +26,7 @@ import {
   Moon,
   Radio,
   Search,
+  Settings,
   ShieldAlert,
   Sparkles,
   Sun,
@@ -86,6 +87,7 @@ const NAV_ITEMS = [
   { href: '/devices', label: 'Devices', icon: Laptop },
   { href: '/notifications', label: 'Notifications', icon: Bell },
   { href: '/audit-logs', label: 'Audit Logs', icon: ShieldAlert },
+  { href: '/settings', label: 'Settings', icon: Settings },
 ];
 
 function normalizePortalPath(path: string): string {

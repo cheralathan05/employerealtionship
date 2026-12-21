@@ -151,7 +151,7 @@ export function PublicNavbar() {
 
 export function PublicFooter() {
   return (
-    <footer className="tekzow-grid-paper border-t-2 border-[var(--border-ink)] bg-[var(--bg-surface)] pt-14 pb-14 text-[var(--text-primary)]">
+    <footer className="border-t-2 border-[var(--border-ink)] bg-[var(--bg-surface)] pt-8 pb-10 md:pt-14 md:pb-14 text-[var(--text-primary)]">
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         <div className="grid gap-10 lg:grid-cols-12 items-start">
           {/* Retro Pixel Cartridge Overview Card */}
