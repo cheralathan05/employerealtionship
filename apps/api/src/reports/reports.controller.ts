@@ -1,6 +1,7 @@
 import { Controller, Get, Query, Req, Res, UseGuards } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
 import { Response } from 'express';
+import { Readable } from 'stream';
 import { AuthenticatedRequest, JwtAuthGuard, Roles, RolesGuard } from '../auth/auth.guards';
 import { ReportsService, ReportType } from './reports.service';
 
@@ -161,7 +162,7 @@ export class ReportsController {
     res.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`);
     res.setHeader('X-Report-Id', result.reportId);
     res.setHeader('X-Export-Count', String(result.recordCount));
-    res.send(result.content);
+    Readable.from([result.content]).pipe(res);
   }
 
   @Get('export/pdf')
@@ -209,6 +210,6 @@ export class ReportsController {
     res.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`);
     res.setHeader('X-Report-Id', result.reportId);
     res.setHeader('X-Export-Count', String(result.recordCount));
-    res.send(result.content);
+    Readable.from([result.content]).pipe(res);
   }
 }

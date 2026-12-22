@@ -63,6 +63,9 @@ function enumerateDateKeys(startKey: string, endKey: string): string[] {
 
 @Injectable()
 export class SmartRankingService {
+  private readonly recalcInFlight = new Map<string, Promise<unknown>>();
+  private readonly lastBatchRecalcAt = new Map<string, number>();
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly realtimeGateway: RealtimeGateway,
@@ -273,6 +276,20 @@ export class SmartRankingService {
     reason = 'ACTIVITY_UPDATED',
     persistSnapshots = true,
   ) {
+    // Coalesce concurrent recalculations per organization and throttle frequent ACTIVITY_BATCH triggers
+    const existing = this.recalcInFlight.get(organizationId);
+    if (existing) {
+      return existing as Promise<Record<string, { topEmployeeId: string | null; count: number }> | null>;
+    }
+    if (reason === 'ACTIVITY_BATCH') {
+      const lastAt = this.lastBatchRecalcAt.get(organizationId) ?? 0;
+      if (Date.now() - lastAt < 10_000) {
+        return null;
+      }
+      this.lastBatchRecalcAt.set(organizationId, Date.now());
+    }
+
+    const task = (async () => {
     try {
       const periods: SmartRankingPeriodType[] = ['DAILY', 'WEEKLY', 'OVERALL'];
       const summaries: Record<string, { topEmployeeId: string | null; count: number }> = {};
@@ -341,7 +358,13 @@ export class SmartRankingService {
     } catch {
       // Never allow ranking broadcast failures to block clock-in/activity ingestion
       return null;
+    } finally {
+      this.recalcInFlight.delete(organizationId);
     }
+    })();
+
+    this.recalcInFlight.set(organizationId, task);
+    return task;
   }
 
   async computeBoardForOrg(
@@ -431,8 +454,19 @@ export class SmartRankingService {
             },
             orderBy: { clockInAt: 'asc' },
             include: {
-              breaks: true,
-              activityEvents: true,
+              breaks: { select: { startedAt: true, endedAt: true } },
+              activityEvents: {
+                select: {
+                  recordedAt: true,
+                  bucketSeconds: true,
+                  activeSeconds: true,
+                  idleSeconds: true,
+                  unclassifiedSeconds: true,
+                  keyboardCount: true,
+                  mouseClickCount: true,
+                  mouseMovementCount: true,
+                },
+              },
             },
           }),
           this.prisma.employeeGoal.findMany({

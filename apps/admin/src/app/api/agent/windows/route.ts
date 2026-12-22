@@ -115,6 +115,7 @@ export async function GET(req: NextRequest) {
       `reg add "HKCU\\Software\\Classes\\employee-tracker" /ve /d "URL:Tekzow Employee Tracker" /f >nul`,
       `reg add "HKCU\\Software\\Classes\\employee-tracker" /v "URL Protocol" /d "" /f >nul`,
       `reg add "HKCU\\Software\\Classes\\employee-tracker\\shell\\open\\command" /ve /d "\\"%LAUNCHER_CMD%\\" \\"%1\\"" /f >nul`,
+      `reg add "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run" /v "TekzowWorkforceTracker" /t REG_SZ /d "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \\"%AGENT_PS1%\\" -BackendHealthUrl \\"${healthUrl}\\"" /f >nul`,
       `powershell -NoProfile -ExecutionPolicy Bypass -Command "$ws = New-Object -ComObject WScript.Shell; foreach ($dir in @([Environment]::GetFolderPath('Programs'), [Environment]::GetFolderPath('Desktop'))) { $sc = $ws.CreateShortcut((Join-Path $dir 'Tekzow Workforce.lnk')); $sc.TargetPath = '%LAUNCHER_CMD%'; $sc.WorkingDirectory = '%AGENT_DIR%'; $sc.Description = 'Tekzow Employee Workforce Desktop'; $sc.Save() }"`,
       'echo Launching Tekzow Workforce Desktop...',
       'call "%LAUNCHER_CMD%"',

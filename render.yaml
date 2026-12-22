@@ -18,12 +18,17 @@ services:
       pnpm --filter @tekzow/api prisma:generate &&
       pnpm --filter @tekzow/api build
     startCommand: >-
+      NODE_OPTIONS=--max-old-space-size=384
       pnpm --filter @tekzow/api exec prisma migrate deploy &&
+      NODE_OPTIONS=--max-old-space-size=384
       pnpm --filter @tekzow/api prisma:seed:prod &&
+      NODE_OPTIONS=--max-old-space-size=384
       pnpm --filter @tekzow/api start
     envVars:
       - key: NODE_ENV
         value: production
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=384
       - key: DATABASE_URL
         fromDatabase:
           name: tekzow-db
@@ -84,10 +89,12 @@ services:
       pnpm install --frozen-lockfile --prod=false &&
       pnpm --filter @tekzow/shared build &&
       pnpm --filter @tekzow/admin build
-    startCommand: pnpm --filter @tekzow/admin start
+    startCommand: NODE_OPTIONS=--max-old-space-size=384 pnpm --filter @tekzow/admin start
     envVars:
       - key: NODE_ENV
         value: production
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=384
       - key: API_INTERNAL_URL
         fromService:
           type: web

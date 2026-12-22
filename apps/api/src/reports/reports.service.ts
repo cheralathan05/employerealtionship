@@ -151,6 +151,7 @@ export class ReportsService {
           },
         },
         orderBy: [{ summaryDate: 'desc' }, { employee: { fullName: 'asc' } }],
+        take: 5000,
       }),
       this.prisma.workSession.findMany({
         where: {
@@ -172,6 +173,7 @@ export class ReportsService {
           breaks: { orderBy: { startedAt: 'asc' } },
         },
         orderBy: { clockInAt: 'desc' },
+        take: 5000,
       }),
       this.prisma.employeeGoal.findMany({
         where: {
@@ -183,6 +185,7 @@ export class ReportsService {
           employee: { select: { id: true, employeeCode: true, fullName: true } },
         },
         orderBy: { createdAt: 'desc' },
+        take: 2000,
       }),
       this.prisma.team.findMany({
         where: {
@@ -220,6 +223,7 @@ export class ReportsService {
           employee: { select: { id: true, employeeCode: true, fullName: true } },
         },
         orderBy: { createdAt: 'desc' },
+        take: 2000,
       }),
       this.prisma.dataQualityIssue.findMany({
         where: {

@@ -55,6 +55,7 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(SchedulerService.name);
   private readonly syncingScheduleIds = new Set<string>();
   private sweepTimer: NodeJS.Timeout | null = null;
+  private isSweeping = false;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -147,10 +148,13 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
   }
 
   async sweepEnabledSchedules() {
+    if (this.isSweeping) return;
+    this.isSweeping = true;
     try {
       const active = await this.prisma.workSchedule.findMany({
         where: { isEnabled: true },
         select: { id: true },
+        take: 500,
       });
       for (const s of active) {
         await this.syncScheduleById(s.id);
@@ -159,6 +163,8 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
       this.logger.warn(
         `Scheduler sweep warning: ${err instanceof Error ? err.message : 'unknown error'}`,
       );
+    } finally {
+      this.isSweeping = false;
     }
   }
 
