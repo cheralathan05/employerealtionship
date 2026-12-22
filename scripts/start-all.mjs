@@ -168,26 +168,33 @@ function proxyUpgrade(req, socket, head, targetPort) {
   socket.on('error', destroyBoth);
 }
 
-// 1. Start NestJS API on internal loopback port (clear PORT so it never collides with gateway)
+// 1. Start NestJS API directly via node (avoid keeping extra pnpm parent processes in 512 MB containers)
 const apiEnv = {
   ...process.env,
   API_PORT: String(apiPort),
+  NODE_OPTIONS: process.env.API_NODE_OPTIONS || '--max-old-space-size=200',
 };
 delete apiEnv.PORT;
 
 console.log(`[start-all] Starting @tekzow/api on 127.0.0.1:${apiPort}...`);
-launch('api', 'pnpm', ['--filter', '@tekzow/api', 'start'], apiEnv);
+launch('api', process.execPath, ['apps/api/dist/src/main.js'], apiEnv);
 
-// 2. Start Next.js Admin/Employee portal on internal loopback port
+// 2. Start Next.js Admin/Employee portal directly via Next CLI
 const adminEnv = {
   ...process.env,
   HOSTNAME: '127.0.0.1',
   PORT: String(adminPort),
   API_INTERNAL_URL: apiInternalUrl,
+  NODE_OPTIONS: process.env.ADMIN_NODE_OPTIONS || '--max-old-space-size=200',
 };
 
 console.log(`[start-all] Starting @tekzow/admin on 127.0.0.1:${adminPort}...`);
-launch('admin', 'pnpm', ['--filter', '@tekzow/admin', 'start'], adminEnv);
+launch(
+  'admin',
+  process.execPath,
+  ['apps/admin/node_modules/next/dist/bin/next', 'start', 'apps/admin', '-H', '127.0.0.1', '-p', String(adminPort)],
+  adminEnv,
+);
 
 // 3. Public HTTP + WebSocket reverse proxy on Render's $PORT
 gatewayServer = http.createServer((req, res) => {
