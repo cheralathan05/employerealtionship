@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Tekzow Workforce — Employee Desktop",
+        "title": "Tekzow Workforce",
         "width": 1180,
         "height": 780,
         "minWidth": 940,

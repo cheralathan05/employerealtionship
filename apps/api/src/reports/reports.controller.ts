@@ -187,4 +187,28 @@ export class ReportsController {
     res.setHeader('X-Export-Count', String(result.recordCount));
     res.send(result.buffer);
   }
+
+  @Get('export/excel')
+  async exportExcel(
+    @Req() req: AuthenticatedRequest,
+    @Res() res: Response,
+    @Query('type') type: ReportType = 'daily',
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('department') department?: string,
+    @Query('employeeId') employeeId?: string,
+  ) {
+    const result = await this.reportsService.exportExcel(
+      req.user,
+      type,
+      { from, to, department, employeeId },
+      { ipAddress: req.ip, userAgent: req.headers['user-agent'] ?? null },
+    );
+
+    res.setHeader('Content-Type', 'application/vnd.ms-excel; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`);
+    res.setHeader('X-Report-Id', result.reportId);
+    res.setHeader('X-Export-Count', String(result.recordCount));
+    res.send(result.content);
+  }
 }

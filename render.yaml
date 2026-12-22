@@ -98,3 +98,8 @@ services:
           type: web
           name: tekzow-api
           envVarKey: RENDER_EXTERNAL_URL
+      # Optional: point Download for Windows to your published GitHub Release .exe/.msi installer:
+      # - key: WINDOWS_INSTALLER_URL
+      #   value: https://github.com/cheralathan05/employerealtionship/releases/latest/download/Tekzow.Workforce_1.0.0_x64-setup.exe
+      # - key: NEXT_PUBLIC_WINDOWS_INSTALLER_URL
+      #   value: https://github.com/cheralathan05/employerealtionship/releases/latest/download/Tekzow.Workforce_1.0.0_x64-setup.exe

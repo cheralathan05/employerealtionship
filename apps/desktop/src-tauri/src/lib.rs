@@ -1,4 +1,5 @@
 mod activity;
+mod agent_server;
 mod crypto_store;
 mod hardware;
 
@@ -19,7 +20,12 @@ use crypto_store::{
     QueuedActivityBatch, SecureAuthVault,
 };
 use serde::Serialize;
-use tauri::Manager;
+use tauri::{
+    image::Image,
+    menu::{Menu, MenuItem},
+    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+    Manager, WindowEvent,
+};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -143,9 +149,108 @@ fn acknowledge_offline_batches(
     acknowledge_batches(&dir, &batch_ids)
 }
 
+#[tauri::command]
+fn save_portal_url(app: tauri::AppHandle, url: String) -> Result<(), String> {
+    let dir = app_data_path(&app)?;
+    std::fs::create_dir_all(&dir).map_err(|e| format!("Failed to create app data dir: {e}"))?;
+    std::fs::write(dir.join("portal_url.txt"), url.trim())
+        .map_err(|e| format!("Failed to save portal URL: {e}"))
+}
+
+#[tauri::command]
+fn load_portal_url(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    let dir = app_data_path(&app)?;
+    let path = dir.join("portal_url.txt");
+    if !path.exists() {
+        return Ok(None);
+    }
+    let content = std::fs::read_to_string(path)
+        .map_err(|e| format!("Failed to read portal URL: {e}"))?;
+    let trimmed = content.trim().to_string();
+    Ok(if trimmed.is_empty() { None } else { Some(trimmed) })
+}
+
+fn build_tray_icon() -> Image<'static> {
+    // 32x32 Tekzow olive/emerald badge with dark border
+    let mut rgba = vec![0u8; 32 * 32 * 4];
+    for y in 0..32 {
+        for x in 0..32 {
+            let idx = (y * 32 + x) * 4;
+            let is_border = x < 2 || x >= 30 || y < 2 || y >= 30;
+            if is_border {
+                rgba[idx] = 10;
+                rgba[idx + 1] = 10;
+                rgba[idx + 2] = 10;
+                rgba[idx + 3] = 255;
+            } else {
+                rgba[idx] = 139;
+                rgba[idx + 1] = 172;
+                rgba[idx + 2] = 15;
+                rgba[idx + 3] = 255;
+            }
+        }
+    }
+    Image::new_owned(rgba, 32, 32)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .setup(|app| {
+            agent_server::spawn_agent_server();
+
+            let open_item = MenuItem::with_id(app, "open", "Open Tekzow Portal", true, None::<&str>)?;
+            let quit_item = MenuItem::with_id(app, "quit", "Quit Tekzow", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&open_item, &quit_item])?;
+
+            let icon = app
+                .default_window_icon()
+                .cloned()
+                .unwrap_or_else(build_tray_icon);
+
+            TrayIconBuilder::new()
+                .icon(icon)
+                .menu(&menu)
+                .tooltip("Tekzow Workforce — Native Tracker")
+                .on_menu_event(|app, event| match event.id.as_ref() {
+                    "open" => {
+                        if let Some(win) = app.get_webview_window("main") {
+                            let _ = win.unminimize();
+                            let _ = win.show();
+                            let _ = win.set_focus();
+                        }
+                    }
+                    "quit" => {
+                        stop_collection();
+                        app.exit(0);
+                    }
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, event| {
+                    if let TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    } = event
+                    {
+                        let app = tray.app_handle();
+                        if let Some(win) = app.get_webview_window("main") {
+                            let _ = win.unminimize();
+                            let _ = win.show();
+                            let _ = win.set_focus();
+                        }
+                    }
+                })
+                .build(app)?;
+
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                let _ = window.hide();
+                api.prevent_close();
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             get_machine_info,
             save_secure_session,
@@ -163,7 +268,9 @@ pub fn run() {
             drain_system_events,
             enqueue_offline_batch,
             get_offline_queue,
-            acknowledge_offline_batches
+            acknowledge_offline_batches,
+            save_portal_url,
+            load_portal_url
         ])
         .run(tauri::generate_context!())
         .expect("error while running Tekzow Desktop application");

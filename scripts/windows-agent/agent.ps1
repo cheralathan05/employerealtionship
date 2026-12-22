@@ -599,14 +599,26 @@ namespace Tekzow.WinNative {
           CheckPowerTransition();
           SampleCpuPctInternal();
 
-          if (_collecting && !_onBreak && !locked && !_displaySleeping) {
-            // Secondary UIPI check via GetLastInputInfo (catches elevated windows where RawInput isn't delivered)
-            var lii = new LASTINPUTINFO { cbSize = (uint)Marshal.SizeOf(typeof(LASTINPUTINFO)) };
-            if (Api.GetLastInputInfo(ref lii) && lii.dwTime != _lastInputDwTime) {
-              _lastInputDwTime = lii.dwTime;
-              Interlocked.Exchange(ref _lastInputUtcMs, nowWall);
-              Interlocked.Increment(ref _osFallbackActivityCount);
+          if (_collecting && !_onBreak) {
+            if (!RawInputRegistered || locked || _displaySleeping) {
+              Interlocked.Increment(ref _bucketUnclassifiedSec);
+            } else {
+              // Secondary UIPI check via GetLastInputInfo (catches elevated windows where RawInput isn't delivered)
+              var lii = new LASTINPUTINFO { cbSize = (uint)Marshal.SizeOf(typeof(LASTINPUTINFO)) };
+              if (Api.GetLastInputInfo(ref lii) && lii.dwTime != _lastInputDwTime) {
+                _lastInputDwTime = lii.dwTime;
+                Interlocked.Exchange(ref _lastInputUtcMs, nowWall);
+                Interlocked.Increment(ref _osFallbackActivityCount);
+              }
+              if (GetOsIdleSeconds() >= _idleThresholdSeconds) {
+                Interlocked.Increment(ref _bucketIdleSec);
+              } else {
+                Interlocked.Increment(ref _bucketActiveSec);
+              }
             }
+          }
+
+          if (_collecting && !_onBreak && !locked && !_displaySleeping) {
 
             // Sample foreground process & window title cleanly (1Hz)
             IntPtr fg = Api.GetForegroundWindow();
@@ -813,6 +825,16 @@ namespace Tekzow.WinNative {
     }
 
     private static string _activeSessionId = null;
+    private static int _idleThresholdSeconds = 300;
+    private static int _bucketActiveSec = 0;
+    private static int _bucketIdleSec = 0;
+    private static int _bucketUnclassifiedSec = 0;
+
+    public static void SetIdleThreshold(int seconds) {
+      if (seconds >= 1 && seconds <= 86400) {
+        _idleThresholdSeconds = seconds;
+      }
+    }
 
     public static void StartCollection(string sessionId = null) {
       long now = NowUtcMs();
@@ -827,6 +849,9 @@ namespace Tekzow.WinNative {
       Interlocked.Exchange(ref _mouseScrollCount, 0);
       Interlocked.Exchange(ref _mouseMoveCount, 0);
       Interlocked.Exchange(ref _osFallbackActivityCount, 0);
+      Interlocked.Exchange(ref _bucketActiveSec, 0);
+      Interlocked.Exchange(ref _bucketIdleSec, 0);
+      Interlocked.Exchange(ref _bucketUnclassifiedSec, 0);
       _lastClockDriftMs = 0;
       _systemSuspended = false;
       _sessionStartMs = now;
@@ -847,6 +872,9 @@ namespace Tekzow.WinNative {
       Interlocked.Exchange(ref _mouseScrollCount, 0);
       Interlocked.Exchange(ref _mouseMoveCount, 0);
       Interlocked.Exchange(ref _osFallbackActivityCount, 0);
+      Interlocked.Exchange(ref _bucketActiveSec, 0);
+      Interlocked.Exchange(ref _bucketIdleSec, 0);
+      Interlocked.Exchange(ref _bucketUnclassifiedSec, 0);
       lock (_appLock) { _appUsages.Clear(); }
       LifecycleState = "STOPPED";
       PushEvent("MONITORING_STOPPED", "tekzow_agent");
@@ -863,6 +891,20 @@ namespace Tekzow.WinNative {
       }
     }
 
+    public static long GetOsIdleSeconds() {
+      long now = NowUtcMs();
+      long lastIn = Interlocked.Read(ref _lastInputUtcMs);
+      long rawIdleSec = lastIn > 0 && now >= lastIn ? (now - lastIn) / 1000 : 0;
+      var lii = new LASTINPUTINFO { cbSize = (uint)Marshal.SizeOf(typeof(LASTINPUTINFO)) };
+      long osIdleSec = rawIdleSec;
+      if (Api.GetLastInputInfo(ref lii)) {
+        uint nowTick = Api.GetTickCount();
+        uint diff = nowTick >= lii.dwTime ? (nowTick - lii.dwTime) : 0;
+        osIdleSec = Math.Min(rawIdleSec, (long)(diff / 1000));
+      }
+      return osIdleSec;
+    }
+
     public static Dictionary<string, object> PeekLiveCounters() {
       return new Dictionary<string, object> {
         { "keyboardCount", Thread.VolatileRead(ref _kbCount) },
@@ -871,6 +913,10 @@ namespace Tekzow.WinNative {
         { "mouseMovementCount", Thread.VolatileRead(ref _mouseMoveCount) },
         { "lastKeyboardAtMs", Interlocked.Read(ref _lastKbAtMs) },
         { "lastMouseAtMs", Interlocked.Read(ref _lastMouseAtMs) },
+        { "secondsSinceLastInput", GetOsIdleSeconds() },
+        { "activeSeconds", Thread.VolatileRead(ref _bucketActiveSec) },
+        { "idleSeconds", Thread.VolatileRead(ref _bucketIdleSec) },
+        { "unclassifiedSeconds", Thread.VolatileRead(ref _bucketUnclassifiedSec) },
         { "isCollecting", _collecting },
         { "isOnBreak", _onBreak },
         { "isScreenLocked", TestScreenLockedRaw() },
@@ -913,6 +959,10 @@ namespace Tekzow.WinNative {
         osIdleSec = Math.Min(rawIdleSec, (long)(diff / 1000));
       }
 
+      int actSec = Interlocked.Exchange(ref _bucketActiveSec, 0);
+      int idlSec = Interlocked.Exchange(ref _bucketIdleSec, 0);
+      int uncSec = Interlocked.Exchange(ref _bucketUnclassifiedSec, 0);
+
       return new Dictionary<string, object> {
         { "rawInputActive", RawInputRegistered },
         { "keyboardCount", kb },
@@ -920,6 +970,9 @@ namespace Tekzow.WinNative {
         { "mouseScrollCount", scrolls },
         { "mouseMovementCount", moves },
         { "osInputEvents", osFallback + kb + clicks + scrolls },
+        { "activeSeconds", actSec },
+        { "idleSeconds", idlSec },
+        { "unclassifiedSeconds", uncSec },
         { "lastKeyboardAtMs", Interlocked.Read(ref _lastKbAtMs) },
         { "lastMouseAtMs", Interlocked.Read(ref _lastMouseAtMs) },
         { "secondsSinceLastInput", osIdleSec },
@@ -1137,6 +1190,10 @@ function Get-TelemetrySnapshot {
     mouseMovementCount = $liveMoves
     lastKeyboardAtMs = [long]$live['lastKeyboardAtMs']
     lastMouseAtMs = [long]$live['lastMouseAtMs']
+    activeSeconds = [int]$live['activeSeconds']
+    idleSeconds = [int]$live['idleSeconds']
+    unclassifiedSeconds = [int]$live['unclassifiedSeconds']
+    secondsSinceLastInput = [long]$live['secondsSinceLastInput']
     collectorState = $diag.lifecycleState
     rawInputActive = $diag.rawInputRegistered
     status = if ($live['isCollecting']) { 'collecting' } elseif ($diag.lifecycleState -eq 'ERROR') { 'error' } else { 'available' }
@@ -1145,9 +1202,39 @@ function Get-TelemetrySnapshot {
   }
 }
 
+# Single-instance check: if another Tekzow tracker is already listening on $Port, reuse it cleanly
+$mutexCreated = $false
+$singletonMutex = New-Object System.Threading.Mutex($true, "Local\TekzowWindowsTracker_$Port", [ref]$mutexCreated)
+if (-not $mutexCreated) {
+  try {
+    $existing = Invoke-RestMethod -Uri "http://127.0.0.1:$Port/health" -TimeoutSec 2 -ErrorAction Stop
+    if ($existing.ok) {
+      Write-Host "[tekzow-windows-agent] Tekzow tracker is already running on http://127.0.0.1:$Port (reusing active instance)."
+      exit 0
+    }
+  } catch {
+    # Previous instance may be exiting; wait briefly before binding
+    Start-Sleep -Milliseconds 600
+  }
+}
+
 $listener = New-Object System.Net.HttpListener
 $listener.Prefixes.Add("http://127.0.0.1:$Port/")
-$listener.Start()
+try {
+  $listener.Start()
+} catch [System.Net.HttpListenerException] {
+  try {
+    $existing = Invoke-RestMethod -Uri "http://127.0.0.1:$Port/health" -TimeoutSec 2 -ErrorAction Stop
+    if ($existing.ok) {
+      Write-Host "[tekzow-windows-agent] Existing Tekzow tracker detected on http://127.0.0.1:$Port. No duplicate listener started."
+      exit 0
+    }
+  } catch {
+    # Port is occupied by another application
+  }
+  Write-Warning "[tekzow-windows-agent] Port $Port is already in use by another process ($($_.Exception.Message)). Close conflicting listeners or pass -Port <free_port>."
+  exit 1
+}
 Write-Host "[tekzow-windows-agent] Listening on http://127.0.0.1:$Port (RawInput=$($([Tekzow.WinNative.MonitorEngine]::RawInputRegistered)))"
 
 $pendingTask = $listener.GetContextAsync()
@@ -1189,6 +1276,10 @@ while ($listener.IsListening) {
         version = '2.0.0'
         collecting = [bool]$live['isCollecting']
         onBreak = [bool]$live['isOnBreak']
+        activeSeconds = [int]$live['activeSeconds']
+    idleSeconds = [int]$live['idleSeconds']
+    unclassifiedSeconds = [int]$live['unclassifiedSeconds']
+    secondsSinceLastInput = [long]$live['secondsSinceLastInput']
         hooksActive = $diag.rawInputRegistered
         lifecycleState = $diag.lifecycleState
       }
@@ -1260,6 +1351,7 @@ while ($listener.IsListening) {
           $parsed = ($reader.ReadToEnd()) | ConvertFrom-Json
           if ($parsed.sessionId) { $sessId = [string]$parsed.sessionId }
           if ($parsed.backendHealthUrl) { [Tekzow.WinNative.MonitorEngine]::SetBackendHealthUrl([string]$parsed.backendHealthUrl) }
+          if ($parsed.idleThresholdSeconds) { [Tekzow.WinNative.MonitorEngine]::SetIdleThreshold([int]$parsed.idleThresholdSeconds) }
         }
       } catch {}
       [Tekzow.WinNative.MonitorEngine]::StartCollection($sessId)
@@ -1278,6 +1370,13 @@ while ($listener.IsListening) {
       $payload = @{ ok = $true; onBreak = [bool]$parsed.onBreak }
     }
     elseif ($path -eq '/collector/sample') {
+      try {
+        if ($ctx.Request.ContentLength64 -gt 0) {
+          $reader = New-Object System.IO.StreamReader($ctx.Request.InputStream, [System.Text.Encoding]::UTF8)
+          $parsed = ($reader.ReadToEnd()) | ConvertFrom-Json
+          if ($parsed.idleThresholdSeconds) { [Tekzow.WinNative.MonitorEngine]::SetIdleThreshold([int]$parsed.idleThresholdSeconds) }
+        }
+      } catch {}
       $tel = Get-TelemetrySnapshot
       $sampled = [Tekzow.WinNative.MonitorEngine]::TakeSampleAndReset()
       $tel['rawInputActive'] = [bool]$sampled['rawInputActive']
@@ -1286,6 +1385,9 @@ while ($listener.IsListening) {
       $tel['mouseScrollCount'] = [int]$sampled['mouseScrollCount']
       $tel['mouseMovementCount'] = [int]$sampled['mouseMovementCount']
       $tel['osInputEvents'] = [int]$sampled['osInputEvents']
+      $tel['activeSeconds'] = [int]$sampled['activeSeconds']
+      $tel['idleSeconds'] = [int]$sampled['idleSeconds']
+      $tel['unclassifiedSeconds'] = [int]$sampled['unclassifiedSeconds']
       $tel['lastKeyboardAtMs'] = [long]$sampled['lastKeyboardAtMs']
       $tel['lastMouseAtMs'] = [long]$sampled['lastMouseAtMs']
       $tel['secondsSinceLastInput'] = [long]$sampled['secondsSinceLastInput']

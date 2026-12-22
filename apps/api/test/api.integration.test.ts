@@ -405,6 +405,14 @@ describe('Tekzow Backend Integration & Security Suite (PostgreSQL)', () => {
     expect(csvRes.status).toBe(200);
     expect(csvRes.text).toContain('TZ-101');
 
+    const excelRes = await request(app.getHttpServer())
+      .get('/api/reports/export/excel?type=daily')
+      .set('Cookie', adminCookie);
+    expect(excelRes.status).toBe(200);
+    expect(excelRes.headers['content-type']).toContain('application/vnd.ms-excel');
+    expect(excelRes.text).toContain('<Workbook');
+    expect(excelRes.text).toContain('TZ-101');
+
     const zipRes = await request(app.getHttpServer())
       .get('/api/reports/export/csv?type=daily&bundle=zip')
       .set('Cookie', adminCookie)

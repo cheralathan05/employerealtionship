@@ -41,6 +41,7 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { DesktopTrackerBanner } from '@/components/DesktopTrackerBanner';
 import { useThemeMode } from '@/components/providers';
 import { Badge, Button, Input, Modal } from '@/components/ui/primitives';
 import { apiFetch, ApiError } from '@/lib/api';
@@ -673,6 +674,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 : 'flex-1 p-5 md:p-6 max-w-[1600px] w-full mx-auto'
             }
           >
+            <DesktopTrackerBanner
+              compact={isCommRoute}
+              onOpenDevices={() => router.push('/devices')}
+            />
             {children}
           </main>
         </div>

@@ -297,7 +297,7 @@ export default function ReportsPage() {
   );
   const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
 
-  const exportUrl = (format: 'csv' | 'pdf', bundleZip = false) => {
+  const exportUrl = (format: 'csv' | 'pdf' | 'excel', bundleZip = false) => {
     const p = new URLSearchParams({ type: reportType, from, to });
     if (department) p.set('department', department);
     if (employeeId) p.set('employeeId', employeeId);
@@ -305,8 +305,15 @@ export default function ReportsPage() {
     return `/api/reports/export/${format}?${p.toString()}`;
   };
 
-  const triggerDownload = async (mode: 'csv' | 'zip' | 'pdf') => {
-    const label = mode === 'pdf' ? 'Corporate PDF' : mode === 'zip' ? 'Complete CSV ZIP' : 'CSV';
+  const triggerDownload = async (mode: 'csv' | 'zip' | 'pdf' | 'excel') => {
+    const label =
+      mode === 'pdf'
+        ? 'Corporate PDF'
+        : mode === 'excel'
+          ? 'Excel Workbook'
+          : mode === 'zip'
+            ? 'Complete CSV ZIP'
+            : 'CSV';
     setExportState((s) => ({ ...s, busy: true, formatLabel: label, progressPct: 25 }));
     try {
       const url = mode === 'zip' ? exportUrl('csv', true) : exportUrl(mode, false);
@@ -326,7 +333,7 @@ export default function ReportsPage() {
       const blob = await res.blob();
       const disp = res.headers.get('content-disposition') ?? '';
       const fnameMatch = /filename="?([^"]+)"?/.exec(disp);
-      const fallbackExt = mode === 'zip' ? 'zip' : mode;
+      const fallbackExt = mode === 'zip' ? 'zip' : mode === 'excel' ? 'xls' : mode;
       const filename =
         fnameMatch?.[1] ?? `tekzow-${reportType}-report-${from}-to-${to}.${fallbackExt}`;
       const reportId = res.headers.get('x-report-id') ?? report?.reportId ?? 'RPT';
@@ -414,6 +421,14 @@ export default function ReportsPage() {
             onClick={() => triggerDownload('csv')}
           >
             <Download className="h-3.5 w-3.5" /> Export CSV
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={exportState.busy}
+            onClick={() => triggerDownload('excel')}
+          >
+            <Download className="h-3.5 w-3.5" /> Export Excel
           </Button>
           <Button
             variant="secondary"

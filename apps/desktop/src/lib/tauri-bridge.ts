@@ -177,6 +177,24 @@ export function isTauriRuntime(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 }
 
+export async function loadPortalUrl(): Promise<string | null> {
+  if (!isTauriRuntime()) return null;
+  try {
+    return await invoke<string | null>('load_portal_url');
+  } catch {
+    return null;
+  }
+}
+
+export async function savePortalUrl(url: string): Promise<void> {
+  if (!isTauriRuntime()) return;
+  try {
+    await invoke('save_portal_url', { url });
+  } catch {
+    // non-fatal
+  }
+}
+
 const AGENT_BASE = 'http://127.0.0.1:43111';
 
 async function agentFetch<T>(path: string, init?: RequestInit): Promise<T | null> {

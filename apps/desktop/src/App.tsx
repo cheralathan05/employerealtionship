@@ -58,12 +58,15 @@ import {
   getSystemTelemetry,
   HardwareInventorySnapshot,
   HardwareTelemetrySample,
+  isTauriRuntime,
+  loadPortalUrl,
   loadSecureSession,
   MonitoringCapabilityReport,
   MonitoringDiagnosticsSnapshot,
   QueuedActivityBatch,
   sampleActivitySnapshot,
   sampleHardwareTelemetry,
+  savePortalUrl,
   saveSecureSession,
   SecureAuthVault,
   setCollectorBreakState,
@@ -200,6 +203,43 @@ export default function App() {
     return () => {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
+  // Tauri Desktop Portal Parity: when running inside the native Tauri shell,
+  // load the full Tekzow Web Portal (Admin & Employee) while keeping the native
+  // Win32 tracker & system tray active in the background.
+  useEffect(() => {
+    if (!isTauriRuntime() || typeof window === 'undefined') return;
+    if (window.location.search.includes('standalone=1')) return;
+    let cancelled = false;
+    (async () => {
+      const saved = await loadPortalUrl();
+      const candidates = saved
+        ? [saved]
+        : ['https://tekzow-admin.onrender.com', 'http://localhost:3000'];
+      for (const base of candidates) {
+        const clean = base.replace(/\/+$/, '');
+        try {
+          const controller = new AbortController();
+          const tid = window.setTimeout(() => controller.abort(), 3500);
+          const res = await fetch(`${clean}/api/health`, {
+            method: 'GET',
+            signal: controller.signal,
+          });
+          window.clearTimeout(tid);
+          if (res.ok && !cancelled) {
+            await savePortalUrl(clean);
+            window.location.replace(clean);
+            return;
+          }
+        } catch {
+          // Try next candidate or stay in offline-capable Desktop shell
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
     };
   }, []);
 
@@ -766,9 +806,14 @@ export default function App() {
           snap.keyboardCount + snap.mouseClickCount + snap.mouseMovementCount + snap.mouseScrollCount > 0 ||
           snap.secondsSinceLastInput < idleThreshold;
         const unavailable = snap.permissionLost || snap.isDeviceLocked || snap.isDisplaySleeping;
-        const activeSecs = unavailable ? 0 : hasActivity ? Math.min(60, Math.max(10, liveTimers.net || 10)) : 0;
-        const idleSecs = !unavailable && !hasActivity ? 10 : 0;
-        const unclSecs = unavailable ? 10 : 0;
+        const alreadyRecorded =
+          openSession.activeSeconds +
+          openSession.idleSeconds +
+          openSession.unclassifiedSeconds;
+        const remainingSec = Math.min(60, Math.max(0, liveTimers.net - alreadyRecorded));
+        const activeSecs = !unavailable && hasActivity ? remainingSec : 0;
+        const idleSecs = !unavailable && !hasActivity ? remainingSec : 0;
+        const unclSecs = unavailable ? remainingSec : 0;
         const batch: QueuedActivityBatch = {
           batchId: createBatchId(),
           sessionId: openSession.id,

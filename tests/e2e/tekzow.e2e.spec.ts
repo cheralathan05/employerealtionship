@@ -489,15 +489,15 @@ test.describe.serial('Tekzow End-to-End Business Workflows', () => {
     await empPage.getByRole('button', { name: 'Sign in' }).click();
     await empPage.waitForURL('**/employee');
 
-    // Verify full 10-tab web Employee Portal renders on /employee
+    // Verify full web Employee Portal renders on /employee
     const webNav = empPage.getByRole('complementary', { name: 'Employee Navigation' });
-    await expect(webNav.getByRole('button', { name: 'My Attendance' })).toBeVisible();
-    await expect(webNav.getByRole('button', { name: 'My Devices & Hardware' })).toBeVisible();
+    await expect(webNav.getByRole('button', { name: /My Attendance/i })).toBeVisible();
+    await expect(webNav.getByRole('button', { name: /My Devices & Hardware/i })).toBeVisible();
     await empPage.screenshot({ path: 'tests/e2e/screenshots/05-web-employee-portal.png' });
 
-    await webNav.getByRole('button', { name: 'My Attendance' }).click();
+    await webNav.getByRole('button', { name: /My Attendance/i }).click();
     await expect(empPage.getByText('My Attendance & Calendar')).toBeVisible();
-    await webNav.getByRole('button', { name: 'Overview' }).click();
+    await webNav.getByRole('button', { name: /Overview/i }).first().click();
 
     // Verify Web Clock-In -> Real Keyboard/Click/Scroll Activity Flush -> Clock Out -> DB Session Detail
     await empPage.getByRole('button', { name: 'Enable Web Clock-In on This Device' }).click();

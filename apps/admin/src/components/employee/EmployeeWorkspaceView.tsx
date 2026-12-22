@@ -498,7 +498,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
   const queryAgent = async <T,>(path: string, init?: RequestInit): Promise<T | null> => {
     try {
       const controller = new AbortController();
-      const tid = setTimeout(() => controller.abort(), 1200);
+      const tid = setTimeout(() => controller.abort(), 2500);
       const res = await fetch(`http://127.0.0.1:43111${path}`, {
         ...init,
         signal: controller.signal,
@@ -531,6 +531,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
           body: JSON.stringify({
             sessionId: openSession.id,
             backendHealthUrl: `${resolveWsOrigin()}/api/health`,
+            idleThresholdSeconds: dashboardQuery.data?.settings?.idleThresholdSeconds ?? 300,
           }),
         });
         await queryAgent('/collector/break', {
@@ -540,10 +541,29 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
       }
     };
     void syncLifecycle();
+    const onAgentStatus = (ev: Event) => {
+      const online = Boolean((ev as CustomEvent<{ online?: boolean }>).detail?.online);
+      setAgentOnline((prev) => {
+        if (!prev && online) {
+          void syncLifecycle();
+        }
+        return online;
+      });
+    };
+    window.addEventListener('tekzow:agent-status', onAgentStatus);
+    // If clocked in and agent is not yet online, re-check /health every 5s so late-starting
+    // or reconnected desktop agents are detected immediately without page refresh.
+    const retryId = !agentOnline && openSession
+      ? window.setInterval(() => {
+          void syncLifecycle();
+        }, 5000)
+      : null;
     return () => {
       active = false;
+      window.removeEventListener('tekzow:agent-status', onAgentStatus);
+      if (retryId) window.clearInterval(retryId);
     };
-  }, [openSession?.id, openSession?.status]);
+  }, [openSession?.id, openSession?.status, agentOnline]);
 
   const persistBufferToStorage = useCallback((sessionId: string) => {
     if (typeof window === 'undefined') return;
@@ -845,6 +865,9 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
         mouseScrollCount?: number;
         mouseMovementCount?: number;
         osInputEvents?: number;
+        activeSeconds?: number;
+        idleSeconds?: number;
+        unclassifiedSeconds?: number;
         secondsSinceLastInput?: number;
         permissionLost?: boolean;
         batteryPercent?: number | null;
@@ -856,7 +879,12 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
         isSystemSuspended?: boolean;
         clockDriftMs?: number;
         appUsages?: Array<{ appName: string; windowTitle?: string | null; seconds: number }>;
-      }>('/collector/sample', { method: 'POST' });
+      }>('/collector/sample', {
+          method: 'POST',
+          body: JSON.stringify({
+            idleThresholdSeconds: dashboardQuery.data?.settings?.idleThresholdSeconds ?? 300,
+          }),
+        });
       if (agentSample) {
         setAgentOnline(true);
         setAgentTelemetry((prev) =>
@@ -905,11 +933,39 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
       let unclSecs = 0;
 
       if (useNativeRaw) {
-        const hasInputThisBucket = finalKeys + finalClicks + finalMoves + finalScrolls > 0 || osEvents > 0;
-        const isIdleState = !hasInputThisBucket && osIdleSec >= idleThreshold;
-        activeSecs = unclReason || isIdleState ? 0 : targetDuration;
-        idleSecs = !unclReason && isIdleState ? targetDuration : 0;
-        unclSecs = unclReason ? targetDuration : 0;
+        if (unclReason) {
+          unclSecs = targetDuration;
+        } else if (
+          typeof agentSample?.activeSeconds === 'number' &&
+          typeof agentSample?.idleSeconds === 'number' &&
+          (agentSample.activeSeconds + agentSample.idleSeconds + (agentSample.unclassifiedSeconds ?? 0)) > 0
+        ) {
+          // Use the unthrottled 1Hz native Windows agent counts directly!
+          const natAct = Math.max(0, Math.floor(agentSample.activeSeconds));
+          const natIdl = Math.max(0, Math.floor(agentSample.idleSeconds));
+          const natUnc = Math.max(0, Math.floor(agentSample.unclassifiedSeconds ?? 0));
+          const natSum = natAct + natIdl + natUnc;
+          if (natSum > bucketSeconds) {
+            const scale = bucketSeconds / natSum;
+            activeSecs = Math.floor(natAct * scale);
+            idleSecs = Math.floor(natIdl * scale);
+            unclSecs = Math.max(0, bucketSeconds - activeSecs - idleSecs);
+          } else {
+            activeSecs = natAct;
+            idleSecs = natIdl;
+            unclSecs = natUnc;
+          }
+        } else if (osIdleSec >= idleThreshold) {
+          // Exact timestamp split fallback: idle began at (lastInput + idleThreshold)
+          const idleInBucket = Math.min(targetDuration, Math.max(1, osIdleSec - idleThreshold));
+          idleSecs = Math.max(idleInBucket, Math.min(targetDuration, segSnap.idle));
+          activeSecs = Math.max(0, targetDuration - idleSecs);
+        } else if (segSnap.idle > 0 && segSnap.active + segSnap.idle <= targetDuration) {
+          idleSecs = segSnap.idle;
+          activeSecs = Math.max(0, targetDuration - idleSecs);
+        } else {
+          activeSecs = targetDuration;
+        }
       } else {
         const segTotal = segSnap.active + segSnap.idle + segSnap.unverified;
         if (segTotal > 0) {
@@ -1052,13 +1108,21 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
 
     const sampleAndHeartbeat = async () => {
       if (openSession && !isLeaderTabRef.current) return;
-      const [tel, diag] = await Promise.all([
-        queryAgent<Record<string, unknown>>('/telemetry'),
-        queryAgent<Record<string, unknown>>('/diagnostics'),
-      ]);
+      const shouldQueryLocalAgent =
+        agentOnline ||
+        (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window);
+      const [tel, diag] = shouldQueryLocalAgent
+        ? await Promise.all([
+            queryAgent<Record<string, unknown>>('/telemetry'),
+            queryAgent<Record<string, unknown>>('/diagnostics'),
+          ])
+        : [null, null];
       if (tel) {
         setAgentOnline(true);
         setAgentTelemetry(tel);
+        if (typeof tel.secondsSinceLastInput === 'number' && Number.isFinite(tel.secondsSinceLastInput)) {
+          lastInputAtRef.current = Date.now() - Math.max(0, tel.secondsSinceLastInput) * 1000;
+        }
         await apiFetch(`/devices/${webDeviceCred.deviceId}/telemetry`, {
           method: 'POST',
           headers: { 'X-Device-Credential': webDeviceCred.deviceCredential },
@@ -1072,7 +1136,9 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
       }
       if (diag) setAgentDiagnostics(diag);
 
-      const events = await queryAgent<Array<{ eventType: string; source: string; occurredAtMs: number }>>('/events');
+      const events = shouldQueryLocalAgent
+        ? await queryAgent<Array<{ eventType: string; source: string; occurredAtMs: number }>>('/events')
+        : null;
       if (events && events.length > 0) {
         await apiFetch(`/devices/${webDeviceCred.deviceId}/system-events`, {
           method: 'POST',
@@ -1201,11 +1267,20 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
     }
     setActionBusy(true);
     try {
+      const nowMs = Date.now();
       countsRef.current = { keys: 0, clicks: 0, moves: 0, scrolls: 0 };
       setLiveInputCounters({ keys: 0, clicks: 0, scrolls: 0, moves: 0 });
+      liveSegmentRef.current = { active: 0, idle: 0, unverified: 0, lastTickMs: nowMs };
+      setLiveSegmentState({ active: 0, idle: 0, unverified: 0 });
       setAgentTelemetry(null);
-      lastFlushAtRef.current = Date.now();
-      await queryAgent('/collector/start', { method: 'POST' });
+      lastFlushAtRef.current = nowMs;
+      lastInputAtRef.current = nowMs;
+      void queryAgent('/collector/start', {
+        method: 'POST',
+        body: JSON.stringify({
+          idleThresholdSeconds: dashboardQuery.data?.settings?.idleThresholdSeconds ?? 300,
+        }),
+      });
       await apiFetch('/tracking/clock-in', {
         method: 'POST',
         headers: { 'X-Device-Credential': webDeviceCred.deviceCredential },
@@ -1396,15 +1471,49 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
     return { elapsed, breakTotal, net: Math.max(0, elapsed - breakTotal), currentBreak };
   }, [tick, openSession]);
 
+  // Fast 2-second local loopback telemetry sync while clocked in and desktop agent is connected
+  useEffect(() => {
+    if (!openSession || openSession.status !== 'WORKING' || !agentOnline) return;
+    let active = true;
+    const pollFast = async () => {
+      const tel = await queryAgent<Record<string, unknown>>('/telemetry');
+      if (!active) return;
+      if (tel) {
+        setAgentTelemetry(tel);
+        if (typeof tel.secondsSinceLastInput === 'number' && Number.isFinite(tel.secondsSinceLastInput)) {
+          lastInputAtRef.current = Date.now() - Math.max(0, tel.secondsSinceLastInput) * 1000;
+        }
+        if (
+          typeof tel.activeSeconds === 'number' &&
+          typeof tel.idleSeconds === 'number' &&
+          typeof tel.unclassifiedSeconds === 'number'
+        ) {
+          liveSegmentRef.current.active = Math.max(0, Math.floor(tel.activeSeconds));
+          liveSegmentRef.current.idle = Math.max(0, Math.floor(tel.idleSeconds));
+          liveSegmentRef.current.unverified = Math.max(0, Math.floor(tel.unclassifiedSeconds));
+          setLiveSegmentState({
+            active: liveSegmentRef.current.active,
+            idle: liveSegmentRef.current.idle,
+            unverified: liveSegmentRef.current.unverified,
+          });
+        }
+      } else {
+        setAgentOnline(false);
+      }
+    };
+    const id = window.setInterval(() => void pollFast(), 2000);
+    return () => {
+      active = false;
+      window.clearInterval(id);
+    };
+  }, [openSession?.id, openSession?.status, agentOnline]);
+
   const idleThresholdSec = dashboardQuery.data?.settings?.idleThresholdSeconds ?? 300;
   const liveIdleAgeSec = useMemo(() => {
     void tick;
     if (!openSession || openSession.status !== 'WORKING') return 0;
-    if (typeof agentTelemetry?.secondsSinceLastInput === 'number') {
-      return Math.max(0, Math.floor(agentTelemetry.secondsSinceLastInput as number));
-    }
     return Math.max(0, Math.floor((Date.now() - lastInputAtRef.current) / 1000));
-  }, [tick, openSession, agentTelemetry?.secondsSinceLastInput]);
+  }, [tick, openSession]);
 
   const isCurrentlyIdle = Boolean(
     openSession && openSession.status === 'WORKING' && liveIdleAgeSec >= idleThresholdSec,

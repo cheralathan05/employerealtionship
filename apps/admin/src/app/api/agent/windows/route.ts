@@ -65,6 +65,13 @@ function resolveHealthUrl(req: NextRequest): string {
 }
 
 export async function GET(req: NextRequest) {
+  const configuredInstallerUrl =
+    process.env.WINDOWS_INSTALLER_URL?.trim() ||
+    process.env.NEXT_PUBLIC_WINDOWS_INSTALLER_URL?.trim();
+  if (configuredInstallerUrl && /^https?:\/\//i.test(configuredInstallerUrl)) {
+    return NextResponse.redirect(configuredInstallerUrl, 302);
+  }
+
   const format = req.nextUrl.searchParams.get('format') ?? 'ps1';
   const scriptPath = resolveAgentScriptPath();
   if (!scriptPath) {
@@ -83,17 +90,35 @@ export async function GET(req: NextRequest) {
       'setlocal',
       'set "AGENT_DIR=%LOCALAPPDATA%\\Tekzow"',
       'set "AGENT_PS1=%AGENT_DIR%\\tekzow-agent.ps1"',
+      'set "LAUNCHER_CMD=%AGENT_DIR%\\TekzowDesktop.cmd"',
       'if not exist "%AGENT_DIR%" mkdir "%AGENT_DIR%"',
-      `echo Downloading Tekzow Windows Telemetry Agent from ${portalOrigin}...`,
+      `echo Installing Tekzow Windows Desktop App from ${portalOrigin}...`,
       `powershell -NoProfile -ExecutionPolicy Bypass -Command "Invoke-WebRequest -UseBasicParsing -Uri '${portalOrigin}/api/agent/windows?format=ps1' -OutFile '%AGENT_PS1%'"`,
       'if errorlevel 1 (',
-      '  echo Failed to download tekzow-agent.ps1. Check your internet connection.',
+      '  echo Failed to download Tekzow Desktop Tracker. Check your internet connection.',
       '  pause',
       '  exit /b 1',
       ')',
-      'echo Starting Tekzow Windows Telemetry Agent on http://127.0.0.1:43111 ...',
-      `powershell -NoProfile -ExecutionPolicy Bypass -File "%AGENT_PS1%" -BackendHealthUrl "${healthUrl}"`,
-      'pause',
+      `> "%LAUNCHER_CMD%" echo @echo off`,
+      `>> "%LAUNCHER_CMD%" echo setlocal`,
+      `>> "%LAUNCHER_CMD%" echo set "AGENT_DIR=%%LOCALAPPDATA%%\\Tekzow"`,
+      `>> "%LAUNCHER_CMD%" echo set "AGENT_PS1=%%AGENT_DIR%%\\tekzow-agent.ps1"`,
+      `>> "%LAUNCHER_CMD%" echo powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "Start-Process powershell -WindowStyle Hidden -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','%%AGENT_PS1%%','-BackendHealthUrl','${healthUrl}'; for ($i=0; $i -lt 12; $i++) { try { $r = Invoke-RestMethod -Uri 'http://127.0.0.1:43111/health' -TimeoutSec 1 -ErrorAction Stop; if ($r.ok) { break } } catch {}; Start-Sleep -Milliseconds 500 }"`,
+      `>> "%LAUNCHER_CMD%" echo set "APP_URL=${portalOrigin}/employee"`,
+      `>> "%LAUNCHER_CMD%" echo set "EDGE_EXE=%%ProgramFiles(x86)%%\\Microsoft\\Edge\\Application\\msedge.exe"`,
+      `>> "%LAUNCHER_CMD%" echo if not exist "%%EDGE_EXE%%" set "EDGE_EXE=%%ProgramFiles%%\\Microsoft\\Edge\\Application\\msedge.exe"`,
+      `>> "%LAUNCHER_CMD%" echo set "CHROME_EXE=%%ProgramFiles%%\\Google\\Chrome\\Application\\chrome.exe"`,
+      `>> "%LAUNCHER_CMD%" echo if exist "%%EDGE_EXE%%" start "" "%%EDGE_EXE%%" --app="%%APP_URL%%" ^& exit /b 0`,
+      `>> "%LAUNCHER_CMD%" echo if exist "%%CHROME_EXE%%" start "" "%%CHROME_EXE%%" --app="%%APP_URL%%" ^& exit /b 0`,
+      `>> "%LAUNCHER_CMD%" echo start "" "%%APP_URL%%"`,
+      'echo Registering employee-tracker:// launch protocol and shortcuts...',
+      `reg add "HKCU\\Software\\Classes\\employee-tracker" /ve /d "URL:Tekzow Employee Tracker" /f >nul`,
+      `reg add "HKCU\\Software\\Classes\\employee-tracker" /v "URL Protocol" /d "" /f >nul`,
+      `reg add "HKCU\\Software\\Classes\\employee-tracker\\shell\\open\\command" /ve /d "\\"%LAUNCHER_CMD%\\" \\"%1\\"" /f >nul`,
+      `powershell -NoProfile -ExecutionPolicy Bypass -Command "$ws = New-Object -ComObject WScript.Shell; foreach ($dir in @([Environment]::GetFolderPath('Programs'), [Environment]::GetFolderPath('Desktop'))) { $sc = $ws.CreateShortcut((Join-Path $dir 'Tekzow Workforce.lnk')); $sc.TargetPath = '%LAUNCHER_CMD%'; $sc.WorkingDirectory = '%AGENT_DIR%'; $sc.Description = 'Tekzow Employee Workforce Desktop'; $sc.Save() }"`,
+      'echo Launching Tekzow Workforce Desktop...',
+      'call "%LAUNCHER_CMD%"',
+      'exit /b 0',
       '',
     ].join('\r\n');
 
@@ -101,7 +126,7 @@ export async function GET(req: NextRequest) {
       status: 200,
       headers: {
         'Content-Type': 'text/plain; charset=utf-8',
-        'Content-Disposition': 'attachment; filename="Start-Tekzow-Agent.cmd"',
+        'Content-Disposition': 'attachment; filename="Tekzow-Windows-Installer.cmd"',
         'Cache-Control': 'no-store',
       },
     });

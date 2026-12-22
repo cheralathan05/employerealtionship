@@ -808,6 +808,148 @@ export class ReportsService {
     };
   }
 
+  async exportExcel(
+    actor: AuthenticatedUserContext,
+    type: ReportType,
+    filters: { from?: string; to?: string; department?: string; employeeId?: string },
+    meta: { ipAddress?: string | null; userAgent?: string | null },
+  ): Promise<{ filename: string; content: string; recordCount: number; reportId: string }> {
+    const scope = actor.role === UserRole.EMPLOYEE ? 'EMPLOYEE' : 'ADMIN';
+    const report = await this.generateComprehensiveReport(actor.organizationId, type, filters, {
+      name: actor.fullName,
+      email: actor.email,
+      scope,
+    });
+
+    const xmlEscape = (v: string | number | boolean | null | undefined) =>
+      String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
+    const buildSheet = (
+      name: string,
+      headers: string[],
+      rows: Array<Array<string | number | boolean | null | undefined>>,
+    ) => {
+      const headerXml = `<Row>${headers
+        .map((h) => `<Cell ss:StyleID="hdr"><Data ss:Type="String">${xmlEscape(h)}</Data></Cell>`)
+        .join('')}</Row>`;
+      const rowsXml = rows
+        .map(
+          (r) =>
+            `<Row>${r
+              .map((cell) => {
+                const isNum = typeof cell === 'number' && Number.isFinite(cell);
+                return `<Cell><Data ss:Type="${isNum ? 'Number' : 'String'}">${xmlEscape(cell)}</Data></Cell>`;
+              })
+              .join('')}</Row>`,
+        )
+        .join('');
+      return `<Worksheet ss:Name="${xmlEscape(name)}"><Table>${headerXml}${rowsXml}</Table></Worksheet>`;
+    };
+
+    const es = report.executiveSummary;
+    const summarySheet = buildSheet(
+      'Summary',
+      ['Metric', 'Value'],
+      [
+        ['Report ID', report.reportId],
+        ['Organization', report.organizationName],
+        ['Category', report.categoryLabel],
+        ['Date Range', `${report.range.from} to ${report.range.to} (${report.timezone})`],
+        ['Total Employees', es.totalEmployees],
+        ['Total Working (min)', es.totalWorkingMinutes],
+        ['Total Active (min)', es.totalActiveMinutes],
+        ['Total Idle (min)', es.totalIdleMinutes],
+        ['Total Break (min)', es.totalBreakMinutes],
+        ['Avg Productivity (%)', es.avgProductivityPct],
+        ['Attendance (%)', es.attendancePct],
+      ],
+    );
+
+    const dailySheet = buildSheet(
+      'Daily Records',
+      [
+        'Date',
+        'Employee Code',
+        'Employee Name',
+        'Department',
+        'Total (min)',
+        'Break (min)',
+        'Net Work (min)',
+        'Active (min)',
+        'Idle (min)',
+        'Target (min)',
+        'Completion %',
+      ],
+      report.rows.map((r) => [
+        r.date,
+        r.employeeCode,
+        r.fullName,
+        r.department,
+        r.totalMinutes,
+        r.breakMinutes,
+        r.netWorkMinutes,
+        r.activeMinutes,
+        r.idleMinutes,
+        r.targetMinutes,
+        r.completionPct,
+      ]),
+    );
+
+    const empSheet = buildSheet(
+      'Employees',
+      [
+        'Employee Code',
+        'Full Name',
+        'Department',
+        'Days Attended',
+        'Net Work (min)',
+        'Active (min)',
+        'Idle (min)',
+        'Break (min)',
+        'Target Completion %',
+        'Attendance %',
+      ],
+      report.employeeDetails.map((e) => [
+        e.employeeCode,
+        e.fullName,
+        e.department,
+        e.daysAttended,
+        e.netWorkMinutes,
+        e.activeMinutes,
+        e.idleMinutes,
+        e.breakMinutes,
+        e.targetCompletionPct,
+        e.attendancePct,
+      ]),
+    );
+
+    const workbook = `<?xml version="1.0"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+ <Styles>
+  <Style ss:ID="hdr"><Font ss:Bold="1"/></Style>
+ </Styles>
+ ${summarySheet}
+ ${dailySheet}
+ ${empSheet}
+</Workbook>`;
+
+    const recordCount = report.rows.length || report.employeeDetails.length;
+    await this.recordExportAudit(actor, type, 'EXCEL', report.reportId, report.range, recordCount, meta);
+
+    return {
+      filename: `tekzow-${type}-report-${report.range.from}-to-${report.range.to}.xls`,
+      content: workbook,
+      recordCount,
+      reportId: report.reportId,
+    };
+  }
+
   async exportCsvZipBundle(
     actor: AuthenticatedUserContext,
     type: ReportType,
@@ -964,7 +1106,7 @@ export class ReportsService {
   private async recordExportAudit(
     actor: AuthenticatedUserContext,
     type: ReportType,
-    format: 'CSV' | 'CSV_ZIP' | 'PDF',
+    format: 'CSV' | 'CSV_ZIP' | 'PDF' | 'EXCEL',
     reportId: string,
     range: { from: string; to: string },
     rowCount: number,
