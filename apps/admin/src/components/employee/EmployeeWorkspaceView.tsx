@@ -2176,19 +2176,49 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                     {(() => {
                       const primarySessionId = openSession?.id ?? data.recentSessions?.[0]?.id ?? null;
                       const sessionHref = primarySessionId ? `/employee/sessions/${primarySessionId}` : undefined;
-                      const baseActiveMin = data.todaySummary?.activeMinutes ?? 0;
-                      const baseIdleMin = data.todaySummary?.idleMinutes ?? 0;
-                      const baseUnclMin = data.todaySummary?.unclassifiedMinutes ?? 0;
-                      const baseBreakMin = data.todaySummary?.breakMinutes ?? 0;
-                      const pendingActMin = Math.floor(liveSegmentState.active / 60);
-                      const pendingIdleMin = Math.floor(liveSegmentState.idle / 60);
-                      const pendingUnclMin = Math.floor(liveSegmentState.unverified / 60);
-                      const liveActiveMin = baseActiveMin + pendingActMin;
-                      const liveIdleMin = baseIdleMin + pendingIdleMin;
-                      const liveUnclMin = baseUnclMin + pendingUnclMin;
-                      const liveBreakMin = Math.max(baseBreakMin, Math.floor(liveTimers.breakTotal / 60));
+                      const pendingAct = openSession
+                        ? pendingBatchesRef.current.reduce((s, b) => s + (Number(b.activeSeconds) || 0), 0)
+                        : 0;
+                      const pendingIdl = openSession
+                        ? pendingBatchesRef.current.reduce((s, b) => s + (Number(b.idleSeconds) || 0), 0)
+                        : 0;
+                      const pendingUnc = openSession
+                        ? pendingBatchesRef.current.reduce(
+                            (s, b) => s + (Number(b.unclassifiedSeconds) || 0),
+                            0,
+                          )
+                        : 0;
+                      const liveSessionActive = openSession
+                        ? openSession.activeSeconds + pendingAct + liveSegmentState.active
+                        : 0;
+                      const liveSessionIdle = openSession
+                        ? openSession.idleSeconds + pendingIdl + liveSegmentState.idle
+                        : 0;
+                      const liveSessionUncl = openSession
+                        ? Math.max(
+                            openSession.unclassifiedSeconds + pendingUnc + liveSegmentState.unverified,
+                            Math.max(0, liveTimers.net - liveSessionActive - liveSessionIdle),
+                          )
+                        : 0;
+                      const liveActiveMin = Math.max(
+                        data.todaySummary?.activeMinutes ?? 0,
+                        Math.floor(liveSessionActive / 60),
+                      );
+                      const liveIdleMin = Math.max(
+                        data.todaySummary?.idleMinutes ?? 0,
+                        Math.floor(liveSessionIdle / 60),
+                      );
+                      const liveUnclMin = Math.max(
+                        data.todaySummary?.unclassifiedMinutes ?? 0,
+                        Math.floor(liveSessionUncl / 60),
+                      );
+                      const liveBreakMin = Math.max(
+                        data.todaySummary?.breakMinutes ?? 0,
+                        Math.floor(liveTimers.breakTotal / 60),
+                      );
                       const liveNetMin = Math.max(
                         data.todaySummary?.netWorkMinutes ?? 0,
+                        Math.floor(liveTimers.net / 60),
                         liveActiveMin + liveIdleMin + liveUnclMin,
                       );
                       const totalTrackedMin = liveActiveMin + liveIdleMin + liveUnclMin;
