@@ -172,6 +172,7 @@ export class EmployeePortalService {
     });
     const tz = settings?.timezone ?? 'Asia/Kolkata';
     const todayKey = toLocalDateKey(new Date(), tz);
+    const todayBounds = getLocalDayBoundsUtc(todayKey, tz);
     const weekStartKey = toLocalDateKey(new Date(Date.now() - 6 * 24 * 3600 * 1000), tz);
 
     const [
@@ -183,6 +184,7 @@ export class EmployeePortalService {
       recentCorrections,
       devices,
       unreadNotificationsCount,
+      todayScrollAgg,
     ] = await this.prisma.$transaction([
       this.prisma.employee.findUnique({ where: { id: employeeId } }),
       this.prisma.workSession.findFirst({
@@ -251,12 +253,25 @@ export class EmployeePortalService {
           isRead: false,
         },
       }),
+      this.prisma.activityEvent.aggregate({
+        where: {
+          session: { employeeId },
+          recordedAt: { gte: todayBounds.startUtc, lte: todayBounds.endUtc },
+        },
+        _sum: { mouseScrollCount: true },
+      }),
     ]);
 
     if (!employee) throw new NotFoundException('Employee not found');
 
-    const todaySummary =
+    const rawTodaySummary =
       weeklySummaries.find((s) => s.summaryDate.toISOString().slice(0, 10) === todayKey) ?? null;
+    const todaySummary = rawTodaySummary
+      ? {
+          ...rawTodaySummary,
+          mouseScrollCount: todayScrollAgg._sum.mouseScrollCount ?? 0,
+        }
+      : null;
 
     const weeklyNetMinutes = weeklySummaries.reduce((s, d) => s + d.netWorkMinutes, 0);
     const weeklyActiveMinutes = weeklySummaries.reduce((s, d) => s + d.activeMinutes, 0);

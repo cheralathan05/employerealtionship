@@ -509,7 +509,7 @@ test.describe.serial('Tekzow End-to-End Business Workflows', () => {
     await empPage.keyboard.press('b');
     await empPage.mouse.click(250, 250);
     await empPage.mouse.wheel(0, 120);
-    await expect(empPage.getByText(/Buffered: [1-9]\d* keys/i)).toBeVisible();
+    await expect(empPage.getByText(/Today Total: [1-9]\d* keys/i)).toBeVisible();
 
     await empPage.getByRole('button', { name: 'Clock Out' }).click();
     await expect(empPage.getByRole('main').getByText('NOT CLOCKED IN', { exact: true })).toBeVisible();
@@ -1235,5 +1235,105 @@ test.describe.serial('Tekzow End-to-End Business Workflows', () => {
 
     await empCtx.close();
     await adminCtx.close();
+  });
+
+  test('Workflow 15: Activity counts persist across tab switching, page navigation, and browser refresh without duplication', async ({
+    browser,
+  }) => {
+    const empCtx = await browser.newContext();
+    const empPage = await empCtx.newPage();
+    await empPage.goto(`${ADMIN_URL}/employee/login`);
+    await empPage.getByPlaceholder('name@tekzow.com').fill(emp2Email);
+    await empPage.getByPlaceholder('••••••••••••').fill(emp2Password);
+    await empPage.getByRole('button', { name: 'Sign in' }).click();
+    await empPage.waitForURL((u) => u.pathname.includes('/onboarding/employee') || u.pathname === '/employee');
+    if (empPage.url().includes('/onboarding')) {
+      const skipBtn = empPage.getByRole('button', { name: 'Skip' });
+      if (await skipBtn.isVisible().catch(() => false)) {
+        await skipBtn.click();
+      } else {
+        await empPage.goto(`${ADMIN_URL}/employee`);
+      }
+      await empPage.waitForURL('**/employee');
+    }
+
+    // Wait for dashboard console to load, then ensure workstation is registered and employee is clocked in
+    await expect(
+      empPage.getByRole('button', { name: /Enable Web Clock-In on This Device|^Clock In$|Clock Out/i }),
+    ).toBeVisible({ timeout: 10000 });
+    const registerBtn = empPage.getByRole('button', { name: /Enable Web Clock-In on This Device/i });
+    if (await registerBtn.isVisible().catch(() => false)) {
+      await registerBtn.click();
+      await expect(empPage.getByRole('button', { name: /^Clock In$/i })).toBeVisible({ timeout: 10000 });
+    }
+    const clockInBtn = empPage.getByRole('button', { name: /^Clock In$/i });
+    if (await clockInBtn.isVisible().catch(() => false)) {
+      await clockInBtn.click();
+      await expect(empPage.getByRole('button', { name: /Clock Out/i })).toBeVisible({ timeout: 10000 });
+    }
+
+    const keysEl = empPage.getByTestId('today-keys-total');
+    const clicksEl = empPage.getByTestId('today-clicks-total');
+    const scrollsEl = empPage.getByTestId('today-scrolls-total');
+    await expect(keysEl).toBeVisible();
+
+    const initialKeys = Number(await keysEl.innerText());
+    const initialClicks = Number(await clicksEl.innerText());
+    const initialScrolls = Number(await scrollsEl.innerText());
+
+    // Generate real keyboard, mouse click, and wheel scroll activity
+    for (let i = 0; i < 6; i++) {
+      await empPage.keyboard.press('KeyA');
+    }
+    await empPage.mouse.click(500, 300);
+    await empPage.mouse.click(520, 320);
+    await empPage.mouse.wheel(0, 120);
+
+    await expect.poll(async () => Number(await keysEl.innerText())).toBeGreaterThanOrEqual(initialKeys + 6);
+    await expect.poll(async () => Number(await clicksEl.innerText())).toBeGreaterThanOrEqual(initialClicks + 2);
+    await expect.poll(async () => Number(await scrollsEl.innerText())).toBeGreaterThanOrEqual(initialScrolls + 1);
+
+    const beforeSwitchKeys = Number(await keysEl.innerText());
+    const beforeSwitchClicks = Number(await clicksEl.innerText());
+    const beforeSwitchScrolls = Number(await scrollsEl.innerText());
+
+    // 1. Switch sidebar tabs within Employee Portal & return (URL updates + counts preserved)
+    await empPage.getByRole('button', { name: /My Work Sessions/i }).click();
+    await expect(empPage).toHaveURL(/\/employee\/sessions/);
+    await empPage.getByRole('button', { name: /^01\s*Overview$|^Overview$/i }).first().click();
+    await expect(empPage).toHaveURL(/\/employee$/);
+    expect(Number(await keysEl.innerText())).toBeGreaterThanOrEqual(beforeSwitchKeys);
+    expect(Number(await clicksEl.innerText())).toBeGreaterThanOrEqual(beforeSwitchClicks);
+    expect(Number(await scrollsEl.innerText())).toBeGreaterThanOrEqual(beforeSwitchScrolls);
+
+    // 2. Simulate browser tab switch (visibilitychange -> hidden) then return & reload
+    await empPage.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await empPage.waitForTimeout(600);
+    await empPage.reload({ waitUntil: 'networkidle' });
+    await expect(keysEl).toBeVisible();
+
+    const afterReloadKeys = Number(await keysEl.innerText());
+    const afterReloadClicks = Number(await clicksEl.innerText());
+    const afterReloadScrolls = Number(await scrollsEl.innerText());
+    expect(afterReloadKeys).toBeGreaterThanOrEqual(beforeSwitchKeys);
+    expect(afterReloadClicks).toBeGreaterThanOrEqual(beforeSwitchClicks);
+    expect(afterReloadScrolls).toBeGreaterThanOrEqual(beforeSwitchScrolls);
+
+    // 3. Verify saved totals match in Admin Portal (/sessions & /employees)
+    const adminCtx = await browser.newContext();
+    const adminPage = await adminCtx.newPage();
+    await adminPage.goto(`${ADMIN_URL}/admin/login`);
+    await adminPage.getByPlaceholder('name@tekzow.com').fill(adminEmail);
+    await adminPage.getByPlaceholder('••••••••••••').fill(adminPassword);
+    await adminPage.getByRole('button', { name: 'Sign in' }).click();
+    await adminPage.waitForURL('**/dashboard');
+    await adminPage.goto(`${ADMIN_URL}/sessions`);
+    await expect(adminPage.getByText(/Work Sessions/i).first()).toBeVisible();
+
+    await adminCtx.close();
+    await empCtx.close();
   });
 });

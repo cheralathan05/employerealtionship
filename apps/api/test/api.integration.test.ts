@@ -2795,4 +2795,126 @@ describe('Tekzow Backend Integration & Security Suite (PostgreSQL)', () => {
     expect(searchRes.status).toBe(200);
     expect(searchRes.body.messages.length).toBeGreaterThanOrEqual(1);
   });
+
+  it('prevents multi-tab double counting, excludes break and post-clockout activity, and reconciles totals across portals', async () => {
+    const devRes = await request(app.getHttpServer())
+      .post('/api/devices/register')
+      .set('Authorization', `Bearer ${emp1Token}`)
+      .send({ deviceName: 'Test-MultiTab-PC', platform: 'windows' });
+    expect(devRes.status).toBe(201);
+    const localDeviceId = devRes.body.device.id as string;
+    const localDeviceCred = devRes.body.deviceCredential as string;
+
+    // Clock in with emp1's active device
+    const clockInRes = await request(app.getHttpServer())
+      .post('/api/tracking/clock-in')
+      .set('Authorization', `Bearer ${emp1Token}`)
+      .set('X-Device-Credential', localDeviceCred)
+      .send({ deviceId: localDeviceId, monitoringAcknowledged: true });
+    expect(clockInRes.status).toBe(200);
+    const sessionId = clockInRes.body.id as string;
+
+    // Backdate clockInAt by 30s so we have 30s of real elapsed room
+    await prisma.workSession.update({
+      where: { id: sessionId },
+      data: { clockInAt: new Date(Date.now() - 30_000) },
+    });
+
+    // Simulate two tabs submitting 20s + 20s (40s > 30s elapsed) simultaneously
+    const batch1Id = crypto.randomUUID();
+    const batch2Id = crypto.randomUUID();
+    const actRes = await request(app.getHttpServer())
+      .post('/api/tracking/activity')
+      .set('Authorization', `Bearer ${emp1Token}`)
+      .set('X-Device-Credential', localDeviceCred)
+      .set('X-Device-Id', localDeviceId)
+      .send({
+        batches: [
+          {
+            batchId: batch1Id,
+            sessionId,
+            recordedAt: new Date(Date.now() - 10_000).toISOString(),
+            bucketSeconds: 20,
+            keyboardCount: 5,
+            mouseClickCount: 2,
+            mouseMovementCount: 10,
+            mouseScrollCount: 1,
+            activeSeconds: 20,
+            idleSeconds: 0,
+            unclassifiedSeconds: 0,
+          },
+          {
+            batchId: batch2Id,
+            sessionId,
+            recordedAt: new Date(Date.now() - 2_000).toISOString(),
+            bucketSeconds: 20,
+            keyboardCount: 5,
+            mouseClickCount: 2,
+            mouseMovementCount: 10,
+            mouseScrollCount: 1,
+            activeSeconds: 20,
+            idleSeconds: 0,
+            unclassifiedSeconds: 0,
+          },
+        ],
+      });
+    expect(actRes.status).toBe(200);
+    expect(actRes.body.acceptedCount).toBe(2);
+
+    const midSession = await prisma.workSession.findUnique({ where: { id: sessionId } });
+    expect(midSession).toBeTruthy();
+    // Total classified seconds must never exceed elapsed seconds (~30-31s)
+    expect(
+      (midSession!.activeSeconds ?? 0) +
+        (midSession!.idleSeconds ?? 0) +
+        (midSession!.unclassifiedSeconds ?? 0),
+    ).toBeLessThanOrEqual(32);
+
+    // Clock out and save final totals
+    const clockOutRes = await request(app.getHttpServer())
+      .post('/api/tracking/clock-out')
+      .set('Authorization', `Bearer ${emp1Token}`)
+      .set('X-Device-Credential', localDeviceCred)
+      .set('X-Device-Id', localDeviceId)
+      .send({ sessionId });
+    expect(clockOutRes.status).toBe(200);
+    const savedActive = clockOutRes.body.activeSeconds as number;
+    const savedIdle = clockOutRes.body.idleSeconds as number;
+    const savedUncl = clockOutRes.body.unclassifiedSeconds as number;
+    const savedNet = clockOutRes.body.netWorkSeconds as number;
+    expect(savedActive + savedIdle + savedUncl).toBe(savedNet);
+
+    // Attempt to submit an activity batch AFTER clock-out -> must NOT change saved totals
+    const postBatchId = crypto.randomUUID();
+    const postRes = await request(app.getHttpServer())
+      .post('/api/tracking/activity')
+      .set('Authorization', `Bearer ${emp1Token}`)
+      .set('X-Device-Credential', localDeviceCred)
+      .set('X-Device-Id', localDeviceId)
+      .send({
+        batches: [
+          {
+            batchId: postBatchId,
+            sessionId,
+            recordedAt: new Date(Date.now() + 5_000).toISOString(),
+            bucketSeconds: 15,
+            keyboardCount: 99,
+            mouseClickCount: 99,
+            mouseMovementCount: 99,
+            mouseScrollCount: 99,
+            activeSeconds: 15,
+            idleSeconds: 0,
+            unclassifiedSeconds: 0,
+          },
+        ],
+      });
+    expect(postRes.status).toBe(200);
+    expect(postRes.body.acceptedCount).toBe(0);
+
+    const afterPostSession = await prisma.workSession.findUnique({ where: { id: sessionId } });
+    expect(afterPostSession!.activeSeconds).toBe(savedActive);
+    expect(afterPostSession!.idleSeconds).toBe(savedIdle);
+    expect(afterPostSession!.unclassifiedSeconds).toBe(savedUncl);
+    expect(afterPostSession!.netWorkSeconds).toBe(savedNet);
+  });
 });

@@ -123,6 +123,7 @@ export interface EmpDashboardPayload {
     mouseClickCount: number;
     mouseScrollCount?: number;
     mouseMovementCount: number;
+    lastInputAt?: string | null;
     breaks: Array<{
       id: string;
       startedAt: string;
@@ -137,6 +138,10 @@ export interface EmpDashboardPayload {
     idleMinutes: number;
     unclassifiedMinutes: number;
     breakMinutes: number;
+    keyboardCount?: number;
+    mouseClickCount?: number;
+    mouseScrollCount?: number;
+    mouseMovementCount?: number;
   } | null;
   weekly: {
     netWorkMinutes: number;

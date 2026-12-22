@@ -213,5 +213,44 @@ describe('Centralized Time & Activity Calculation Engine', () => {
         referenceNow: refNow,
       }).status,
     ).toBe('NOT_CLOCKED_IN');
+
+    // Honors configurable 10s idle threshold without clamping to 15s
+    expect(
+      classifyLiveEmployeeState({
+        hasOpenSession: true,
+        sessionStatus: 'WORKING',
+        lastInputAt: '2026-12-18T09:59:50.000Z',
+        idleThresholdSeconds: 10,
+        referenceNow: refNow,
+      }).status,
+    ).toBe('IDLE');
+  });
+
+  it('reconciles unverified gaps into unclassifiedSeconds so active + idle + unclassified === netWorkSeconds', () => {
+    const result = calculateSessionMetrics({
+      clockInAt: '2026-12-18T09:00:00.000Z',
+      clockOutAt: '2026-12-18T10:00:00.000Z', // 3600s
+      breaks: [
+        { startedAt: '2026-12-18T09:30:00.000Z', endedAt: '2026-12-18T09:40:00.000Z' }, // 600s
+      ],
+      buckets: [
+        {
+          activeSeconds: 2000,
+          idleSeconds: 500,
+          unclassifiedSeconds: 0,
+          keyboardCount: 100,
+          mouseClickCount: 50,
+          mouseMovementCount: 200,
+        },
+      ],
+      dailyTargetMinutes: 480,
+    });
+    expect(result.netWorkSeconds).toBe(3000);
+    expect(result.activeSeconds).toBe(2000);
+    expect(result.idleSeconds).toBe(500);
+    expect(result.unclassifiedSeconds).toBe(500);
+    expect(result.activeSeconds + result.idleSeconds + result.unclassifiedSeconds).toBe(
+      result.netWorkSeconds,
+    );
   });
 });

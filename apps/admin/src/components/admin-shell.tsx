@@ -523,51 +523,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 <span>Story Tour</span>
               </button>
 
-              {/* Date Range Preset Selector */}
-              <div className="hidden lg:flex items-center gap-1 rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-canvas)] p-0.5 text-xs">
-                {(
-                  [
-                    ['today', 'Today'],
-                    ['yesterday', 'Yesterday'],
-                    ['7d', '7D'],
-                    ['30d', '30D'],
-                    ['custom', 'Custom'],
-                  ] as Array<[DatePreset, string]>
-                ).map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setPreset(key)}
-                    className={cn(
-                      'rounded-md px-2.5 py-1 transition-all cursor-pointer font-mono text-[11px]',
-                      preset === key
-                        ? 'bg-[#0a0a0a] text-[#FEF08A] font-bold'
-                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
-                    )}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-
-              {preset === 'custom' && (
-                <div className="hidden xl:flex items-center gap-1.5 text-xs">
-                  <input
-                    type="date"
-                    value={customFrom}
-                    onChange={(e) => setCustomRange(e.target.value, customTo)}
-                    className="h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 text-xs"
-                  />
-                  <span className="text-[var(--text-muted)]">to</span>
-                  <input
-                    type="date"
-                    value={customTo}
-                    onChange={(e) => setCustomRange(customFrom, e.target.value)}
-                    className="h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 text-xs"
-                  />
-                </div>
-              )}
-
               <button
                 type="button"
                 onClick={toggleTheme}

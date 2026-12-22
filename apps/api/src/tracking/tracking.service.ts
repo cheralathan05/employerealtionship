@@ -15,6 +15,7 @@ import {
 } from '@prisma/client';
 import {
   calculateBreakSeconds,
+  calculateElapsedSeconds,
   calculateNetWorkingSeconds,
   calculateSessionMetrics,
   classifyLiveEmployeeState,
@@ -513,6 +514,7 @@ export class TrackingService {
     const acceptedIds: string[] = [];
     const duplicateIds: string[] = [];
     const touchedSessionIds = new Set<string>();
+    const sessionAddedSec = new Map<string, number>();
 
     for (const item of batches) {
       const existing = await this.prisma.activityEvent.findUnique({
@@ -525,6 +527,7 @@ export class TrackingService {
 
       const session = await this.prisma.workSession.findFirst({
         where: { id: item.sessionId, employeeId: user.employeeId },
+        include: { breaks: { orderBy: { startedAt: 'asc' } } },
       });
       if (!session) {
         await this.prisma.synchronizationBatch.upsert({
@@ -543,21 +546,72 @@ export class TrackingService {
         throw new ForbiddenException('Activity batch references an invalid or unauthorized session');
       }
 
+      const recordedAtDate = new Date(item.recordedAt);
+      // 1. Prevent post-clockout activity from being counted after a session ends.
+      if (session.clockOutAt && recordedAtDate.getTime() > session.clockOutAt.getTime()) {
+        duplicateIds.push(item.batchId);
+        continue;
+      }
+
+      // 2. Prevent break time from being counted as active or idle, and prevent
+      //    multiple tabs/devices from double-counting the same elapsed time.
+      const effectiveNow = session.clockOutAt ?? now;
+      const elapsedSec = calculateElapsedSeconds(session.clockInAt, effectiveNow, effectiveNow);
+      const breakSec = calculateBreakSeconds(session.breaks, session.clockInAt, effectiveNow, effectiveNow);
+      const maxNetSec = calculateNetWorkingSeconds(elapsedSec, breakSec);
+      const alreadyCounted =
+        session.activeSeconds +
+        session.idleSeconds +
+        session.unclassifiedSeconds +
+        (sessionAddedSec.get(item.sessionId) ?? 0);
+      const roomSec = Math.max(0, maxNetSec - alreadyCounted);
+
+      let effActive = item.activeSeconds;
+      let effIdle = item.idleSeconds;
+      let effUncl = item.unclassifiedSeconds;
+
+      // If the batch was recorded while on break, do not accumulate active/idle time.
+      const recordedMs = recordedAtDate.getTime();
+      const insideBreak = session.breaks.some((b) => {
+        const bStart = b.startedAt.getTime();
+        const bEnd = (b.endedAt ?? effectiveNow).getTime();
+        return recordedMs >= bStart && recordedMs <= bEnd && session.status === SessionStatus.ON_BREAK;
+      });
+      if (insideBreak) {
+        effActive = 0;
+        effIdle = 0;
+        effUncl = 0;
+      } else {
+        const incomingSum = effActive + effIdle + effUncl;
+        if (incomingSum > roomSec) {
+          if (roomSec <= 0) {
+            effActive = 0;
+            effIdle = 0;
+            effUncl = 0;
+          } else {
+            const scale = roomSec / incomingSum;
+            effActive = Math.floor(effActive * scale);
+            effIdle = Math.floor(effIdle * scale);
+            effUncl = Math.max(0, roomSec - effActive - effIdle);
+          }
+        }
+      }
+
       await this.prisma.$transaction(async (tx) => {
         await tx.activityEvent.create({
           data: {
             sessionId: item.sessionId,
             deviceId: targetDeviceId,
             batchId: item.batchId,
-            recordedAt: new Date(item.recordedAt),
+            recordedAt: recordedAtDate,
             bucketSeconds: item.bucketSeconds,
             keyboardCount: item.keyboardCount,
             mouseClickCount: item.mouseClickCount,
             mouseMovementCount: item.mouseMovementCount,
             mouseScrollCount: item.mouseScrollCount ?? 0,
-            activeSeconds: item.activeSeconds,
-            idleSeconds: item.idleSeconds,
-            unclassifiedSeconds: item.unclassifiedSeconds,
+            activeSeconds: effActive,
+            idleSeconds: effIdle,
+            unclassifiedSeconds: effUncl,
             isDeviceLocked: Boolean(item.isDeviceLocked),
             permissionLost: Boolean(item.permissionLost),
             batteryPercent: item.batteryPercent ?? null,
@@ -590,7 +644,7 @@ export class TrackingService {
         if (item.batteryPercent !== null && item.batteryPercent !== undefined && item.batteryPercent <= 15 && item.isCharging === false) {
           flagUpdate.push('LOW_BATTERY');
         }
-        if (item.unclassifiedSeconds > 0) flagUpdate.push('UNCLASSIFIED_INTERVAL');
+        if (effUncl > 0) flagUpdate.push('UNCLASSIFIED_INTERVAL');
 
         const mergedFlags = Array.from(new Set([...session.dataQualityFlags, ...flagUpdate]));
 
@@ -598,19 +652,19 @@ export class TrackingService {
           where: { id: item.sessionId },
           data: {
             lastHeartbeatAt: now,
-            ...(item.activeSeconds > 0
+            ...(effActive > 0
               ? {
                   lastInputAt: new Date(
                     Math.min(
                       now.getTime(),
-                      new Date(item.recordedAt).getTime() + item.bucketSeconds * 1000,
+                      recordedAtDate.getTime(),
                     ),
                   ),
                 }
               : {}),
-            activeSeconds: { increment: item.activeSeconds },
-            idleSeconds: { increment: item.idleSeconds },
-            unclassifiedSeconds: { increment: item.unclassifiedSeconds },
+            activeSeconds: { increment: effActive },
+            idleSeconds: { increment: effIdle },
+            unclassifiedSeconds: { increment: effUncl },
             keyboardCount: { increment: item.keyboardCount },
             mouseClickCount: { increment: item.mouseClickCount },
             mouseMovementCount: { increment: item.mouseMovementCount },
@@ -623,6 +677,10 @@ export class TrackingService {
 
       acceptedIds.push(item.batchId);
       touchedSessionIds.add(item.sessionId);
+      sessionAddedSec.set(
+        item.sessionId,
+        (sessionAddedSec.get(item.sessionId) ?? 0) + effActive + effIdle + effUncl,
+      );
     }
 
     const lastBatch = batches[batches.length - 1];
@@ -1093,6 +1151,8 @@ export class TrackingService {
         activeSeconds = Math.floor(activeSeconds * scale);
         idleSeconds = Math.floor(idleSeconds * scale);
         unclassifiedSeconds = Math.max(0, netWorkSeconds - activeSeconds - idleSeconds);
+      } else if (totalClassified < netWorkSeconds) {
+        unclassifiedSeconds += netWorkSeconds - totalClassified;
       }
 
       const totalMinutes = Math.floor(totalSeconds / 60);

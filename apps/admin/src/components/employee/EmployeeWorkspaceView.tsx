@@ -171,7 +171,15 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
   const [tick, setTick] = useState(0);
 
   // Refs for accurate low-overhead interaction aggregation & flush
+  const tabIdRef = useRef<string>(
+    typeof crypto !== 'undefined' && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `tab-${Math.random().toString(36).slice(2)}-${Date.now()}`,
+  );
+  const isLeaderTabRef = useRef<boolean>(true);
   const countsRef = useRef({ keys: 0, clicks: 0, moves: 0, scrolls: 0 });
+  const liveSegmentRef = useRef({ active: 0, idle: 0, unverified: 0, lastTickMs: 0 });
+  const [liveSegmentState, setLiveSegmentState] = useState({ active: 0, idle: 0, unverified: 0 });
   const pendingBatchesRef = useRef<Array<Record<string, unknown>>>([]);
   const [agentTelemetry, setAgentTelemetry] = useState<Record<string, any> | null>(null);
   const [agentDiagnostics, setAgentDiagnostics] = useState<Record<string, any> | null>(null);
@@ -407,14 +415,18 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
     if (!uid || typeof window === 'undefined') return;
     if (!webDeviceCred) {
       try {
-        const raw = window.sessionStorage.getItem(`tekzow_web_dev_${uid}`);
+        const raw =
+          window.localStorage.getItem(`tekzow_web_dev_${uid}`) ??
+          window.sessionStorage.getItem(`tekzow_web_dev_${uid}`);
         if (raw) {
           const parsed = JSON.parse(raw) as { deviceId: string; deviceCredential: string };
           if (parsed?.deviceId && parsed?.deviceCredential) {
             const devList = dashboardQuery.data?.devices;
             if (!devList || devList.some((d) => d.id === parsed.deviceId && d.isActive && !d.revokedAt)) {
               setWebDeviceCred(parsed);
+              window.localStorage.setItem(`tekzow_web_dev_${uid}`, raw);
             } else {
+              window.localStorage.removeItem(`tekzow_web_dev_${uid}`);
               window.sessionStorage.removeItem(`tekzow_web_dev_${uid}`);
             }
           }
@@ -428,6 +440,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
       if (explicitlyRevoked) {
         setWebDeviceCred(null);
         try {
+          window.localStorage.removeItem(`tekzow_web_dev_${uid}`);
           window.sessionStorage.removeItem(`tekzow_web_dev_${uid}`);
         } catch {}
       }
@@ -532,16 +545,245 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
     };
   }, [openSession?.id, openSession?.status]);
 
+  const persistBufferToStorage = useCallback((sessionId: string) => {
+    if (typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem(
+        `tekzow_act_buf_${sessionId}`,
+        JSON.stringify({
+          ...countsRef.current,
+          lastFlushAt: lastFlushAtRef.current,
+          lastInputAt: lastInputAtRef.current,
+        }),
+      );
+      window.localStorage.setItem(
+        `tekzow_act_pending_${sessionId}`,
+        JSON.stringify(pendingBatchesRef.current),
+      );
+    } catch {
+      // ignore storage quota errors
+    }
+  }, []);
+
+  // Hydrate persisted activity buffer & pending batches when session loads
+  useEffect(() => {
+    if (!openSession?.id || typeof window === 'undefined') return;
+    const sessionId = openSession.id;
+    try {
+      const rawBuf = window.localStorage.getItem(`tekzow_act_buf_${sessionId}`);
+      if (rawBuf) {
+        const parsed = JSON.parse(rawBuf) as Partial<{
+          keys: number;
+          clicks: number;
+          moves: number;
+          scrolls: number;
+          lastFlushAt: number;
+          lastInputAt: number;
+        }>;
+        countsRef.current = {
+          keys: Math.max(0, Number(parsed.keys) || 0),
+          clicks: Math.max(0, Number(parsed.clicks) || 0),
+          moves: Math.max(0, Number(parsed.moves) || 0),
+          scrolls: Math.max(0, Number(parsed.scrolls) || 0),
+        };
+        setLiveInputCounters({ ...countsRef.current });
+        if (typeof parsed.lastFlushAt === 'number' && parsed.lastFlushAt > 0) {
+          lastFlushAtRef.current = Math.min(Date.now(), parsed.lastFlushAt);
+        }
+        if (typeof parsed.lastInputAt === 'number' && parsed.lastInputAt > 0) {
+          lastInputAtRef.current = Math.min(Date.now(), parsed.lastInputAt);
+        }
+      } else if (openSession.lastInputAt) {
+        const serverLastInput = new Date(openSession.lastInputAt).getTime();
+        if (Number.isFinite(serverLastInput)) {
+          lastInputAtRef.current = Math.min(Date.now(), serverLastInput);
+        }
+      }
+      const rawPending = window.localStorage.getItem(`tekzow_act_pending_${sessionId}`);
+      if (rawPending) {
+        const parsedPending = JSON.parse(rawPending);
+        if (Array.isArray(parsedPending)) {
+          pendingBatchesRef.current = parsedPending.slice(-50);
+        }
+      }
+    } catch {
+      // ignore malformed storage
+    }
+
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === `tekzow_act_buf_${sessionId}` && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue);
+          countsRef.current = {
+            keys: Math.max(0, Number(parsed.keys) || 0),
+            clicks: Math.max(0, Number(parsed.clicks) || 0),
+            moves: Math.max(0, Number(parsed.moves) || 0),
+            scrolls: Math.max(0, Number(parsed.scrolls) || 0),
+          };
+          setLiveInputCounters({ ...countsRef.current });
+          if (typeof parsed.lastFlushAt === 'number' && parsed.lastFlushAt > 0) {
+            lastFlushAtRef.current = Math.max(lastFlushAtRef.current, Math.min(Date.now(), parsed.lastFlushAt));
+          }
+          if (typeof parsed.lastInputAt === 'number' && parsed.lastInputAt > 0) {
+            lastInputAtRef.current = Math.max(lastInputAtRef.current, Math.min(Date.now(), parsed.lastInputAt));
+          }
+        } catch {
+          // ignore
+        }
+      }
+      if (e.key === `tekzow_act_pending_${sessionId}` && e.newValue) {
+        try {
+          const parsedPending = JSON.parse(e.newValue);
+          if (Array.isArray(parsedPending)) {
+            pendingBatchesRef.current = parsedPending.slice(-50);
+            if (parsedPending.length === 0) {
+              void queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
+              void queryClient.invalidateQueries({ queryKey: ['web-emp-sessions'] });
+            }
+          }
+        } catch {
+          // ignore
+        }
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [openSession?.id, openSession?.lastInputAt, queryClient]);
+
+  // Multi-tab leader election so only one browser tab tracks & flushes per session
+  useEffect(() => {
+    if (!openSession?.id || typeof window === 'undefined') {
+      isLeaderTabRef.current = true;
+      return;
+    }
+    const lockKey = `tekzow_tracker_leader_${openSession.id}`;
+    const myId = tabIdRef.current;
+
+    const tryAcquireOrRenew = () => {
+      try {
+        const now = Date.now();
+        const raw = window.localStorage.getItem(lockKey);
+        if (raw) {
+          const parsed = JSON.parse(raw) as { tabId: string; updatedAt: number; visible?: boolean };
+          const isStale = now - (parsed.updatedAt || 0) > 10_000;
+          const otherHiddenAndWeVisible =
+            parsed.tabId !== myId &&
+            parsed.visible === false &&
+            document.visibilityState === 'visible';
+          if (parsed.tabId !== myId && !isStale && !otherHiddenAndWeVisible) {
+            isLeaderTabRef.current = false;
+            return;
+          }
+        }
+        window.localStorage.setItem(
+          lockKey,
+          JSON.stringify({
+            tabId: myId,
+            updatedAt: now,
+            visible: document.visibilityState === 'visible',
+          }),
+        );
+        isLeaderTabRef.current = true;
+      } catch {
+        isLeaderTabRef.current = true;
+      }
+    };
+
+    tryAcquireOrRenew();
+    const id = window.setInterval(tryAcquireOrRenew, 3000);
+    const release = () => {
+      try {
+        const raw = window.localStorage.getItem(lockKey);
+        if (raw) {
+          const parsed = JSON.parse(raw) as { tabId: string };
+          if (parsed.tabId === myId) {
+            window.localStorage.removeItem(lockKey);
+          }
+        }
+      } catch {}
+    };
+    window.addEventListener('beforeunload', release);
+    window.addEventListener('pagehide', release);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener('beforeunload', release);
+      window.removeEventListener('pagehide', release);
+      release();
+    };
+  }, [openSession?.id]);
+
+  // 1-second exact active/idle/unverified accumulator while WORKING (paused during BREAK)
+  useEffect(() => {
+    if (!openSession || openSession.status !== 'WORKING') {
+      liveSegmentRef.current = { active: 0, idle: 0, unverified: 0, lastTickMs: Date.now() };
+      setLiveSegmentState({ active: 0, idle: 0, unverified: 0 });
+      return;
+    }
+    const threshold = dashboardQuery.data?.settings?.idleThresholdSeconds ?? 300;
+    if (!liveSegmentRef.current.lastTickMs) {
+      liveSegmentRef.current.lastTickMs = Date.now();
+    }
+
+    const step = () => {
+      const nowMs = Date.now();
+      const prevMs = liveSegmentRef.current.lastTickMs || nowMs;
+      const deltaSec = Math.max(0, Math.floor((nowMs - prevMs) / 1000));
+      if (deltaSec === 0) return;
+      liveSegmentRef.current.lastTickMs = prevMs + deltaSec * 1000;
+
+      if (!isLeaderTabRef.current) return;
+
+      const isHiddenWithoutAgent =
+        !agentOnline && typeof document !== 'undefined' && document.visibilityState === 'hidden';
+      const isHwUnavailable = Boolean(
+        agentTelemetry?.isScreenLocked || agentTelemetry?.isDisplaySleeping,
+      );
+
+      if (isHiddenWithoutAgent || isHwUnavailable) {
+        liveSegmentRef.current.unverified += deltaSec;
+      } else {
+        const idleAgeSec =
+          agentOnline && typeof agentTelemetry?.secondsSinceLastInput === 'number'
+            ? Math.max(0, Math.floor(agentTelemetry.secondsSinceLastInput as number))
+            : Math.max(0, Math.floor((nowMs - lastInputAtRef.current) / 1000));
+        if (idleAgeSec >= threshold) {
+          liveSegmentRef.current.idle += deltaSec;
+        } else {
+          liveSegmentRef.current.active += deltaSec;
+        }
+      }
+
+      setLiveSegmentState({
+        active: liveSegmentRef.current.active,
+        idle: liveSegmentRef.current.idle,
+        unverified: liveSegmentRef.current.unverified,
+      });
+    };
+
+    const id = window.setInterval(step, 1000);
+    return () => window.clearInterval(id);
+  }, [
+    openSession?.id,
+    openSession?.status,
+    agentOnline,
+    agentTelemetry?.isScreenLocked,
+    agentTelemetry?.isDisplaySleeping,
+    agentTelemetry?.secondsSinceLastInput,
+    dashboardQuery.data?.settings?.idleThresholdSeconds,
+  ]);
+
   // Attach DOM interaction listeners while session is WORKING
   useEffect(() => {
     if (!openSession || openSession.status !== 'WORKING') return;
-    lastFlushAtRef.current = Date.now();
-    lastInputAtRef.current = Date.now();
+    if (!lastFlushAtRef.current || lastFlushAtRef.current > Date.now()) {
+      lastFlushAtRef.current = Date.now();
+    }
 
     const bump = (field: 'keys' | 'clicks' | 'moves' | 'scrolls') => {
       countsRef.current[field] += 1;
       lastInputAtRef.current = Date.now();
       setLiveInputCounters({ ...countsRef.current });
+      persistBufferToStorage(openSession.id);
     };
     const onKey = () => bump('keys');
     const onClick = () => bump('clicks');
@@ -558,23 +800,45 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('wheel', onScroll);
     };
-  }, [openSession?.id, openSession?.status]);
+  }, [openSession?.id, openSession?.status, persistBufferToStorage]);
 
-  const flushActivityBucket = useCallback(async () => {
+  const flushActivityBucket = useCallback(async (opts?: { keepalive?: boolean; force?: boolean }) => {
     if (!openSession || openSession.status !== 'WORKING' || !webDeviceCred || flushingRef.current) {
+      return;
+    }
+    if (!opts?.force && !isLeaderTabRef.current) {
+      return;
+    }
+    const nowMs = Date.now();
+    const elapsedSec = Math.max(1, Math.round((nowMs - lastFlushAtRef.current) / 1000));
+    const hasBufferedInput =
+      countsRef.current.keys +
+        countsRef.current.clicks +
+        countsRef.current.moves +
+        countsRef.current.scrolls >
+      0;
+    if (opts?.keepalive && !hasBufferedInput && pendingBatchesRef.current.length === 0 && elapsedSec < 5) {
       return;
     }
     flushingRef.current = true;
     try {
-      const nowMs = Date.now();
-      const elapsedSec = Math.max(1, Math.round((nowMs - lastFlushAtRef.current) / 1000));
       lastFlushAtRef.current = nowMs;
 
       const snapshotCounts = { ...countsRef.current };
       countsRef.current = { keys: 0, clicks: 0, moves: 0, scrolls: 0 };
       setLiveInputCounters({ keys: 0, clicks: 0, scrolls: 0, moves: 0 });
+      const segSnap = {
+        active: liveSegmentRef.current.active,
+        idle: liveSegmentRef.current.idle,
+        unverified: liveSegmentRef.current.unverified,
+      };
+      liveSegmentRef.current = { active: 0, idle: 0, unverified: 0, lastTickMs: nowMs };
+      setLiveSegmentState({ active: 0, idle: 0, unverified: 0 });
+      persistBufferToStorage(openSession.id);
 
-      const agentSample = await queryAgent<{
+      const agentSample = opts?.keepalive
+        ? null
+        : await queryAgent<{
         rawInputActive?: boolean;
         keyboardCount?: number;
         mouseClickCount?: number;
@@ -593,7 +857,20 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
         clockDriftMs?: number;
         appUsages?: Array<{ appName: string; windowTitle?: string | null; seconds: number }>;
       }>('/collector/sample', { method: 'POST' });
-      if (agentSample) setAgentOnline(true);
+      if (agentSample) {
+        setAgentOnline(true);
+        setAgentTelemetry((prev) =>
+          prev
+            ? {
+                ...prev,
+                keyboardCount: 0,
+                mouseClickCount: 0,
+                mouseScrollCount: 0,
+                mouseMovementCount: 0,
+              }
+            : null,
+        );
+      }
 
       const useNativeRaw = Boolean(agentSample?.rawInputActive);
       const finalKeys = useNativeRaw
@@ -609,22 +886,51 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
         ? Math.max(agentSample?.mouseScrollCount ?? 0, snapshotCounts.scrolls)
         : snapshotCounts.scrolls;
 
-      const idleThreshold = dashboardQuery.data?.settings?.idleThresholdSeconds ?? 10;
+      const idleThreshold = dashboardQuery.data?.settings?.idleThresholdSeconds ?? 300;
       const domIdleSec = Math.floor((nowMs - lastInputAtRef.current) / 1000);
       const osEvents = agentSample?.osInputEvents ?? 0;
       const osIdleSec =
         typeof agentSample?.secondsSinceLastInput === 'number'
           ? agentSample.secondsSinceLastInput
           : domIdleSec;
-      const hasInputThisBucket = finalKeys + finalClicks + finalMoves + finalScrolls > 0 || osEvents > 0;
-      const isIdleState = !hasInputThisBucket && osIdleSec >= idleThreshold;
 
       const bucketSeconds = Math.min(3600, Math.max(10, elapsedSec));
+      const targetDuration = Math.min(bucketSeconds, elapsedSec);
       const unclReason =
-        agentSample?.isScreenLocked || agentSample?.isDisplaySleeping || agentSample?.permissionLost;
-      const activeSecs = unclReason || isIdleState ? 0 : Math.min(bucketSeconds, elapsedSec);
-      const idleSecs = !unclReason && isIdleState ? Math.min(bucketSeconds, elapsedSec) : 0;
-      const unclSecs = unclReason ? Math.min(bucketSeconds, elapsedSec) : 0;
+        Boolean(agentSample?.isScreenLocked || agentSample?.isDisplaySleeping || agentSample?.permissionLost) ||
+        (!useNativeRaw && !agentOnline && typeof document !== 'undefined' && document.visibilityState === 'hidden');
+
+      let activeSecs = 0;
+      let idleSecs = 0;
+      let unclSecs = 0;
+
+      if (useNativeRaw) {
+        const hasInputThisBucket = finalKeys + finalClicks + finalMoves + finalScrolls > 0 || osEvents > 0;
+        const isIdleState = !hasInputThisBucket && osIdleSec >= idleThreshold;
+        activeSecs = unclReason || isIdleState ? 0 : targetDuration;
+        idleSecs = !unclReason && isIdleState ? targetDuration : 0;
+        unclSecs = unclReason ? targetDuration : 0;
+      } else {
+        const segTotal = segSnap.active + segSnap.idle + segSnap.unverified;
+        if (segTotal > 0) {
+          if (segTotal > targetDuration) {
+            const scale = targetDuration / segTotal;
+            activeSecs = Math.floor(segSnap.active * scale);
+            idleSecs = Math.floor(segSnap.idle * scale);
+            unclSecs = Math.max(0, targetDuration - activeSecs - idleSecs);
+          } else {
+            activeSecs = segSnap.active;
+            idleSecs = segSnap.idle;
+            unclSecs = segSnap.unverified;
+          }
+        } else if (unclReason) {
+          unclSecs = targetDuration;
+        } else if (domIdleSec >= idleThreshold && finalKeys + finalClicks + finalMoves + finalScrolls === 0) {
+          idleSecs = targetDuration;
+        } else {
+          activeSecs = targetDuration;
+        }
+      }
 
       const batchId =
         typeof crypto !== 'undefined' && crypto.randomUUID
@@ -665,27 +971,58 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
       };
 
       const batchesToSend = [...pendingBatchesRef.current, nextBatch];
+      pendingBatchesRef.current = batchesToSend.slice(-50);
+      persistBufferToStorage(openSession.id);
       try {
         await apiFetch('/tracking/activity', {
           method: 'POST',
+          keepalive: Boolean(opts?.keepalive),
           headers: {
             'X-Device-Credential': webDeviceCred.deviceCredential,
             'X-Device-Id': webDeviceCred.deviceId,
           },
           body: JSON.stringify({ batches: batchesToSend }),
         });
+        await Promise.all([
+          queryClient.refetchQueries({ queryKey: ['web-emp-dashboard'] }),
+          queryClient.invalidateQueries({ queryKey: ['web-emp-sessions'] }),
+        ]);
         pendingBatchesRef.current = [];
-        await queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
-        await queryClient.invalidateQueries({ queryKey: ['web-emp-sessions'] });
+        persistBufferToStorage(openSession.id);
       } catch {
         pendingBatchesRef.current = batchesToSend.slice(-50);
+        persistBufferToStorage(openSession.id);
       }
     } catch {
       // Preserve unsent local counts if sampling fails
     } finally {
       flushingRef.current = false;
     }
-  }, [openSession, webDeviceCred, dashboardQuery.data?.settings?.idleThresholdSeconds, queryClient]);
+  }, [openSession, webDeviceCred, agentOnline, dashboardQuery.data?.settings?.idleThresholdSeconds, queryClient, persistBufferToStorage]);
+
+  // Flush pending activity immediately before tab hides, navigates away, or closes
+  useEffect(() => {
+    if (!openSession || openSession.status !== 'WORKING' || !webDeviceCred) return;
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        void flushActivityBucket({ keepalive: true });
+      } else if (document.visibilityState === 'visible') {
+        void flushActivityBucket();
+        void queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
+      }
+    };
+    const onPageHide = () => {
+      void flushActivityBucket({ keepalive: true });
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('beforeunload', onPageHide);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('pagehide', onPageHide);
+      window.removeEventListener('beforeunload', onPageHide);
+    };
+  }, [openSession?.id, openSession?.status, webDeviceCred, flushActivityBucket, queryClient]);
 
   // Periodic 15s hardware telemetry + activity flush & 30s heartbeat while registered on Web
   useEffect(() => {
@@ -714,6 +1051,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
     };
 
     const sampleAndHeartbeat = async () => {
+      if (openSession && !isLeaderTabRef.current) return;
       const [tel, diag] = await Promise.all([
         queryAgent<Record<string, unknown>>('/telemetry'),
         queryAgent<Record<string, unknown>>('/diagnostics'),
@@ -750,7 +1088,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
         }).catch(() => undefined);
       }
 
-      const curThreshold = dashboardQuery.data?.settings?.idleThresholdSeconds ?? 10;
+      const curThreshold = dashboardQuery.data?.settings?.idleThresholdSeconds ?? 300;
       const curIdleAge =
         typeof tel?.secondsSinceLastInput === 'number'
           ? (tel.secondsSinceLastInput as number)
@@ -838,6 +1176,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
       setWebDeviceCred(bound);
       if (meQuery.data?.id && typeof window !== 'undefined') {
         try {
+          window.localStorage.setItem(`tekzow_web_dev_${meQuery.data.id}`, JSON.stringify(bound));
           window.sessionStorage.setItem(`tekzow_web_dev_${meQuery.data.id}`, JSON.stringify(bound));
         } catch {}
       }
@@ -864,8 +1203,9 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
     try {
       countsRef.current = { keys: 0, clicks: 0, moves: 0, scrolls: 0 };
       setLiveInputCounters({ keys: 0, clicks: 0, scrolls: 0, moves: 0 });
+      setAgentTelemetry(null);
       lastFlushAtRef.current = Date.now();
-      void queryAgent('/collector/start', { method: 'POST' });
+      await queryAgent('/collector/start', { method: 'POST' });
       await apiFetch('/tracking/clock-in', {
         method: 'POST',
         headers: { 'X-Device-Credential': webDeviceCred.deviceCredential },
@@ -911,7 +1251,9 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
         method: 'POST',
         body: JSON.stringify({ onBreak: true }),
       });
-      void flushActivityBucket();
+      await flushActivityBucket({ force: true });
+      liveSegmentRef.current = { active: 0, idle: 0, unverified: 0, lastTickMs: Date.now() };
+      setLiveSegmentState({ active: 0, idle: 0, unverified: 0 });
       await apiFetch('/tracking/break/start', {
         method: 'POST',
         headers: {
@@ -985,8 +1327,12 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
     setActionBusy(true);
     try {
       void queryAgent('/collector/stop', { method: 'POST' });
-      // Kick off flush and clock-out in parallel so UI responds much faster
-      void flushActivityBucket();
+      // Flush final buffered activity before closing the session so totals reconcile cleanly
+      await flushActivityBucket({ force: true });
+      liveSegmentRef.current = { active: 0, idle: 0, unverified: 0, lastTickMs: 0 };
+      setLiveSegmentState({ active: 0, idle: 0, unverified: 0 });
+      countsRef.current = { keys: 0, clicks: 0, moves: 0, scrolls: 0 };
+      setLiveInputCounters({ keys: 0, clicks: 0, scrolls: 0, moves: 0 });
       queryClient.setQueryData<EmpDashboardPayload>(['web-emp-dashboard'], (old) =>
         old ? { ...old, openSession: null } : old,
       );
@@ -998,6 +1344,12 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
         },
         body: JSON.stringify({ sessionId }),
       });
+      try {
+        window.localStorage.removeItem(`tekzow_act_buf_${sessionId}`);
+        window.localStorage.removeItem(`tekzow_act_pending_${sessionId}`);
+      } catch {
+        // ignore
+      }
       void queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
       void queryClient.invalidateQueries({ queryKey: ['web-emp-sessions'] });
       toast.success('Clocked out — session saved');
@@ -1044,7 +1396,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
     return { elapsed, breakTotal, net: Math.max(0, elapsed - breakTotal), currentBreak };
   }, [tick, openSession]);
 
-  const idleThresholdSec = dashboardQuery.data?.settings?.idleThresholdSeconds ?? 10;
+  const idleThresholdSec = dashboardQuery.data?.settings?.idleThresholdSeconds ?? 300;
   const liveIdleAgeSec = useMemo(() => {
     void tick;
     if (!openSession || openSession.status !== 'WORKING') return 0;
@@ -1427,11 +1779,22 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                                 Clocked in at {formatIstTimestamp(openSession.clockInAt)}
                               </button>
                             )}
-                            <Badge className="rotate-1" tone={agentOnline ? 'cyan' : 'neutral'}>
-                              {agentOnline
-                                ? 'Windows Agent Connected (All Apps & Tabs)'
-                                : 'Browser Tab Only'}
-                            </Badge>
+                            {agentOnline ? (
+                              <Badge className="rotate-1" tone="cyan">
+                                Windows Agent Connected (All Apps &amp; Tabs)
+                              </Badge>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => navigateTab('devices')}
+                                title="Browsers block reading keystrokes in other tabs. Click to download & run the local Windows Agent for all-tab & all-app detection."
+                                className="cursor-pointer"
+                              >
+                                <Badge className="rotate-1 hover:bg-[#FEF08A]" tone="neutral">
+                                  Browser Tab Only · Enable All-Tab Agent →
+                                </Badge>
+                              </button>
+                            )}
                           </div>
 
                           <div className="inline-block rounded-xl border-2 border-[#0a0a0a] bg-[#DCE8B2] px-5 py-2.5 shadow-[3px_3px_0_var(--shadow-ink)]">
@@ -1455,45 +1818,114 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                             Today net work:{' '}
                             <strong className="text-[var(--text-primary)]">
                               {formatMinutesAsHoursMinutes(
-                                (data.todaySummary?.netWorkMinutes ?? 0) + Math.floor(liveTimers.net / 60),
+                                Math.max(data.todaySummary?.netWorkMinutes ?? 0, Math.floor(liveTimers.net / 60)),
                               )}
                             </strong>{' '}
                             · Daily target: {formatMinutesAsHoursMinutes(data.employee.dailyTargetMinutes)}
-                            {openSession && (
-                              <span className="ml-2 font-mono text-[11px] font-semibold text-[#5b21b6]">
-                                · Buffered:{' '}
-                                {Math.max(liveInputCounters.keys, (agentTelemetry?.keyboardCount as number) ?? 0)}{' '}
-                                keys ·{' '}
-                                {Math.max(liveInputCounters.clicks, (agentTelemetry?.mouseClickCount as number) ?? 0)}{' '}
-                                clicks ·{' '}
-                                {Math.max(liveInputCounters.scrolls, (agentTelemetry?.mouseScrollCount as number) ?? 0)}{' '}
-                                scrolls
-                              </span>
-                            )}
+                            {(openSession || data.todaySummary) && (() => {
+                              const pendingKeys = openSession
+                                ? pendingBatchesRef.current.reduce(
+                                    (s, b) => s + (Number(b.keyboardCount) || 0),
+                                    0,
+                                  )
+                                : 0;
+                              const pendingClicks = openSession
+                                ? pendingBatchesRef.current.reduce(
+                                    (s, b) => s + (Number(b.mouseClickCount) || 0),
+                                    0,
+                                  )
+                                : 0;
+                              const pendingScrolls = openSession
+                                ? pendingBatchesRef.current.reduce(
+                                    (s, b) => s + (Number(b.mouseScrollCount) || 0),
+                                    0,
+                                  )
+                                : 0;
+                              const bufKeys = openSession
+                                ? Math.max(liveInputCounters.keys, (agentTelemetry?.keyboardCount as number) ?? 0)
+                                : 0;
+                              const bufClicks = openSession
+                                ? Math.max(liveInputCounters.clicks, (agentTelemetry?.mouseClickCount as number) ?? 0)
+                                : 0;
+                              const bufScrolls = openSession
+                                ? Math.max(liveInputCounters.scrolls, (agentTelemetry?.mouseScrollCount as number) ?? 0)
+                                : 0;
+                              const sessionKeys = (openSession?.keyboardCount ?? 0) + pendingKeys + bufKeys;
+                              const sessionClicks = (openSession?.mouseClickCount ?? 0) + pendingClicks + bufClicks;
+                              const sessionScrolls = (openSession?.mouseScrollCount ?? 0) + pendingScrolls + bufScrolls;
+                              const totalKeys =
+                                Math.max(data.todaySummary?.keyboardCount ?? 0, openSession?.keyboardCount ?? 0) +
+                                pendingKeys +
+                                bufKeys;
+                              const totalClicks =
+                                Math.max(data.todaySummary?.mouseClickCount ?? 0, openSession?.mouseClickCount ?? 0) +
+                                pendingClicks +
+                                bufClicks;
+                              const totalScrolls =
+                                Math.max(data.todaySummary?.mouseScrollCount ?? 0, openSession?.mouseScrollCount ?? 0) +
+                                pendingScrolls +
+                                bufScrolls;
+                              return (
+                                <span className="ml-2 font-mono text-[11px] font-semibold text-[#5b21b6] dark:text-[#a78bfa]">
+                                  {openSession && (
+                                    <>
+                                      · Session: <strong>{sessionKeys}</strong> keys ·{' '}
+                                      <strong>{sessionClicks}</strong> clicks ·{' '}
+                                      <strong>{sessionScrolls}</strong> scrolls{' '}
+                                    </>
+                                  )}
+                                  · Today Total:{' '}
+                                  <strong data-testid="today-keys-total">{totalKeys}</strong> keys ·{' '}
+                                  <strong data-testid="today-clicks-total">{totalClicks}</strong> clicks ·{' '}
+                                  <strong data-testid="today-scrolls-total">{totalScrolls}</strong> scrolls
+                                </span>
+                              );
+                            })()}
                           </p>
                           <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
                             <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5">
                               Idle Threshold: <strong>{idleThresholdSec}s</strong>
                             </span>
-                            {openSession && (
-                              <>
-                                <span
-                                  className={`rounded border px-2 py-0.5 ${
-                                    isCurrentlyIdle
-                                      ? 'border-amber-500/60 bg-amber-500/10 text-amber-500'
-                                      : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'
-                                  }`}
-                                >
-                                  Inactivity: <strong>{liveIdleAgeSec}s</strong> / {idleThresholdSec}s
-                                </span>
-                                <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5 text-emerald-500">
-                                  Session Active: <strong>{formatSecondsAsClock(openSession.activeSeconds)}</strong>
-                                </span>
-                                <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5 text-amber-500">
-                                  Session Idle: <strong>{formatSecondsAsClock(openSession.idleSeconds)}</strong>
-                                </span>
-                              </>
-                            )}
+                            {openSession && (() => {
+                              const pendingAct = pendingBatchesRef.current.reduce(
+                                (s, b) => s + (Number(b.activeSeconds) || 0),
+                                0,
+                              );
+                              const pendingIdl = pendingBatchesRef.current.reduce(
+                                (s, b) => s + (Number(b.idleSeconds) || 0),
+                                0,
+                              );
+                              const liveSessionActive =
+                                openSession.activeSeconds + pendingAct + liveSegmentState.active;
+                              const liveSessionIdle =
+                                openSession.idleSeconds + pendingIdl + liveSegmentState.idle;
+                              const liveSessionUnverified = Math.max(
+                                openSession.unclassifiedSeconds + liveSegmentState.unverified,
+                                Math.max(0, liveTimers.net - liveSessionActive - liveSessionIdle),
+                              );
+                              return (
+                                <>
+                                  <span
+                                    className={`rounded border px-2 py-0.5 ${
+                                      isCurrentlyIdle
+                                        ? 'border-amber-500/60 bg-amber-500/10 text-amber-500'
+                                        : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'
+                                    }`}
+                                  >
+                                    Inactivity: <strong>{liveIdleAgeSec}s</strong> / {idleThresholdSec}s
+                                  </span>
+                                  <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5 text-emerald-500">
+                                    Session Active: <strong>{formatSecondsAsClock(liveSessionActive)}</strong>
+                                  </span>
+                                  <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5 text-amber-500">
+                                    Session Idle: <strong>{formatSecondsAsClock(liveSessionIdle)}</strong>
+                                  </span>
+                                  <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5 text-cyan-500">
+                                    Session Unverified: <strong>{formatSecondsAsClock(liveSessionUnverified)}</strong>
+                                  </span>
+                                </>
+                              );
+                            })()}
                           </div>
                         </div>
 
@@ -1637,31 +2069,34 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                       const sessionHref = primarySessionId ? `/employee/sessions/${primarySessionId}` : undefined;
                       const baseActiveMin = data.todaySummary?.activeMinutes ?? 0;
                       const baseIdleMin = data.todaySummary?.idleMinutes ?? 0;
+                      const baseUnclMin = data.todaySummary?.unclassifiedMinutes ?? 0;
                       const baseBreakMin = data.todaySummary?.breakMinutes ?? 0;
-                      const liveIdleOverflowSec = isCurrentlyIdle
-                        ? Math.max(0, liveIdleAgeSec - idleThresholdSec)
-                        : 0;
-                      const liveIdleMin = baseIdleMin + Math.floor(liveIdleOverflowSec / 60);
+                      const pendingActMin = Math.floor(liveSegmentState.active / 60);
+                      const pendingIdleMin = Math.floor(liveSegmentState.idle / 60);
+                      const pendingUnclMin = Math.floor(liveSegmentState.unverified / 60);
+                      const liveActiveMin = baseActiveMin + pendingActMin;
+                      const liveIdleMin = baseIdleMin + pendingIdleMin;
+                      const liveUnclMin = baseUnclMin + pendingUnclMin;
                       const liveBreakMin = Math.max(baseBreakMin, Math.floor(liveTimers.breakTotal / 60));
                       const liveNetMin = Math.max(
                         data.todaySummary?.netWorkMinutes ?? 0,
-                        baseActiveMin + liveIdleMin,
+                        liveActiveMin + liveIdleMin + liveUnclMin,
                       );
-                      const totalTrackedMin = baseActiveMin + liveIdleMin;
+                      const totalTrackedMin = liveActiveMin + liveIdleMin + liveUnclMin;
                       const idlePct = totalTrackedMin > 0 ? Math.round((liveIdleMin / totalTrackedMin) * 100) : 0;
                       return (
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
                           <StatCard
                             label="Today Net Work"
                             value={formatMinutesAsHoursMinutes(liveNetMin)}
-                            sublabel={`Daily target: ${formatMinutesAsHoursMinutes(data.employee.dailyTargetMinutes)}`}
+                            sublabel={`Daily target: ${formatMinutesAsHoursMinutes(data.employee.dailyTargetMinutes)}${liveUnclMin > 0 ? ` · ${formatMinutesAsHoursMinutes(liveUnclMin)} unverified` : ''}`}
                             icon={<Clock className="h-4 w-4 text-cyan-400" />}
                             accent="cyan"
                             href={sessionHref}
                           />
                           <StatCard
                             label="Today Active"
-                            value={formatMinutesAsHoursMinutes(baseActiveMin)}
+                            value={formatMinutesAsHoursMinutes(liveActiveMin)}
                             sublabel={
                               totalTrackedMin > 0
                                 ? `${100 - idlePct}% of tracked time`
@@ -1678,7 +2113,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                             value={formatMinutesAsHoursMinutes(liveIdleMin)}
                             sublabel={
                               isCurrentlyIdle
-                                ? `Idle now: ${formatSecondsAsClock(liveIdleOverflowSec)}`
+                                ? `Idle now: ${formatSecondsAsClock(liveSegmentState.idle)}`
                                 : `Threshold: ${idleThresholdSec}s${totalTrackedMin > 0 ? ` · ${idlePct}% idle` : ''}`
                             }
                             icon={<Clock className="h-4 w-4 text-rose-500" />}

@@ -162,18 +162,22 @@ export function calculateSessionMetrics(params: {
     unclassifiedSeconds += Math.max(0, Math.floor(b.unclassifiedSeconds));
   }
 
-  // Ensure classified work intervals never exceed net working seconds.
+  // Ensure classified work intervals never exceed net working seconds,
+  // and any unrecorded/disconnected gap within netWorkSeconds is accounted as unclassifiedSeconds
+  // so that active + idle + unclassified === netWorkSeconds.
   const totalClassified = activeSeconds + idleSeconds + unclassifiedSeconds;
   if (totalClassified > netWorkSeconds && totalClassified > 0) {
     const scale = netWorkSeconds / totalClassified;
     activeSeconds = Math.floor(activeSeconds * scale);
     idleSeconds = Math.floor(idleSeconds * scale);
     unclassifiedSeconds = Math.max(0, netWorkSeconds - activeSeconds - idleSeconds);
+  } else if (totalClassified < netWorkSeconds) {
+    unclassifiedSeconds += netWorkSeconds - totalClassified;
   }
 
   const elapsedMinutes = Math.floor(elapsedSeconds / 60);
   const breakMinutes = Math.floor(breakSeconds / 60);
-  const netWorkMinutes = Math.max(0, elapsedMinutes - breakMinutes);
+  const netWorkMinutes = Math.floor(netWorkSeconds / 60);
   const activeMinutes = Math.floor(activeSeconds / 60);
   const idleMinutes = Math.floor(idleSeconds / 60);
   const unclassifiedMinutes = Math.floor(unclassifiedSeconds / 60);
@@ -351,7 +355,7 @@ export function classifyLiveEmployeeState(params: {
   }
 
   const nowMs = (params.referenceNow ?? new Date()).getTime();
-  const threshold = Math.max(15, Math.floor(params.idleThresholdSeconds || 300));
+  const threshold = Math.max(1, Math.floor(params.idleThresholdSeconds || 300));
   const bucketRecMs = params.latestBucketRecordedAt ? toDate(params.latestBucketRecordedAt).getTime() : null;
   const lastInputMs = params.lastInputAt ? toDate(params.lastInputAt).getTime() : null;
   const clockInMs = params.clockInAt ? toDate(params.clockInAt).getTime() : nowMs;
