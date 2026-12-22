@@ -11,7 +11,7 @@ export class AttendanceController {
   constructor(private readonly attendanceService: AttendanceService) {}
 
   @Get()
-  @Roles(UserRole.ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.HR_MANAGER, UserRole.TEAM_MANAGER)
   async list(
     @Req() req: AuthenticatedRequest,
     @Query('from') from?: string,
@@ -28,7 +28,7 @@ export class AttendanceController {
   }
 
   @Get('live')
-  @Roles(UserRole.ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.HR_MANAGER, UserRole.TEAM_MANAGER)
   async live(
     @Req() req: AuthenticatedRequest,
     @Query('date') date?: string,
@@ -47,7 +47,7 @@ export class AttendanceController {
   }
 
   @Get('calendar')
-  @Roles(UserRole.ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.HR_MANAGER, UserRole.TEAM_MANAGER)
   async calendar(
     @Req() req: AuthenticatedRequest,
     @Query('month') month?: string,
@@ -64,7 +64,7 @@ export class AttendanceController {
   }
 
   @Get('timeline/:employeeId/:date')
-  @Roles(UserRole.ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.HR_MANAGER, UserRole.TEAM_MANAGER)
   async timeline(
     @Req() req: AuthenticatedRequest,
     @Param('employeeId') employeeId: string,
@@ -78,13 +78,13 @@ export class AttendanceController {
   }
 
   @Get('review-queue')
-  @Roles(UserRole.ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.HR_MANAGER, UserRole.TEAM_MANAGER)
   async reviewQueue(@Req() req: AuthenticatedRequest) {
     return this.attendanceService.getReviewQueue(req.user.organizationId);
   }
 
   @Post('review-queue/:correctionId/decision')
-  @Roles(UserRole.ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.HR_MANAGER)
   async decideCorrection(
     @Req() req: AuthenticatedRequest,
     @Param('correctionId') correctionId: string,
@@ -97,7 +97,7 @@ export class AttendanceController {
   }
 
   @Post('review-queue/issues/:issueId/resolve')
-  @Roles(UserRole.ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.HR_MANAGER)
   async resolveIssue(
     @Req() req: AuthenticatedRequest,
     @Param('issueId') issueId: string,
@@ -110,13 +110,13 @@ export class AttendanceController {
   }
 
   @Get('settings')
-  @Roles(UserRole.ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.HR_MANAGER)
   async getSettings(@Req() req: AuthenticatedRequest) {
     return this.attendanceService.getSettings(req.user.organizationId);
   }
 
   @Patch('settings')
-  @Roles(UserRole.ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.HR_MANAGER)
   async updateSettings(
     @Req() req: AuthenticatedRequest,
     @Body() body: Partial<AttendanceConfig>,
@@ -128,7 +128,7 @@ export class AttendanceController {
   }
 
   @Get('export')
-  @Roles(UserRole.ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.HR_MANAGER, UserRole.TEAM_MANAGER)
   async export(
     @Req() req: AuthenticatedRequest,
     @Res() res: Response,
