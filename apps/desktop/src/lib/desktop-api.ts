@@ -13,9 +13,14 @@ export class DesktopApiError extends Error {
   }
 }
 
+const metaEnv = (import.meta as { env?: { PROD?: boolean; VITE_API_URL?: string } }).env;
+const PRODUCTION_API_BASE = 'https://employerealtionship-2.onrender.com/api';
+
 export function normalizeDesktopApiBase(raw: string): string {
   const trimmed = raw.trim().replace(/\/+$/, '');
-  if (!trimmed) return 'http://localhost:4000/api';
+  if (!trimmed) {
+    return metaEnv?.PROD ? PRODUCTION_API_BASE : 'http://localhost:4000/api';
+  }
   const withProtocol =
     trimmed.startsWith('http://') || trimmed.startsWith('https://')
       ? trimmed
@@ -23,10 +28,12 @@ export function normalizeDesktopApiBase(raw: string): string {
   return withProtocol.endsWith('/api') ? withProtocol : `${withProtocol}/api`;
 }
 
-const envApiBase = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_API_URL;
+const envApiBase = metaEnv?.VITE_API_URL;
 export const DEFAULT_API_BASE = envApiBase
   ? normalizeDesktopApiBase(envApiBase)
-  : 'http://localhost:4000/api';
+  : metaEnv?.PROD
+    ? PRODUCTION_API_BASE
+    : 'http://localhost:4000/api';
 
 async function refreshDesktopTokens(vault: SecureAuthVault): Promise<SecureAuthVault | null> {
   try {

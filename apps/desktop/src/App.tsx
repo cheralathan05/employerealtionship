@@ -214,10 +214,20 @@ export default function App() {
     if (window.location.search.includes('standalone=1')) return;
     let cancelled = false;
     (async () => {
+      const envMeta = (import.meta as { env?: { DEV?: boolean; VITE_PORTAL_URL?: string } }).env;
+      const prodPortalUrl = (
+        envMeta?.VITE_PORTAL_URL?.trim() || 'https://employerealtionship-2.onrender.com'
+      ).replace(/\/+$/, '');
       const saved = await loadPortalUrl();
-      const candidates = saved
-        ? [saved]
-        : ['https://tekzow-admin.onrender.com', 'http://localhost:3000'];
+      const isSavedLocal = Boolean(
+        saved && (saved.includes('localhost') || saved.includes('127.0.0.1')),
+      );
+      const candidates =
+        saved && (envMeta?.DEV || !isSavedLocal)
+          ? [saved]
+          : envMeta?.DEV
+            ? ['http://localhost:3000', prodPortalUrl]
+            : [prodPortalUrl];
       for (const base of candidates) {
         const clean = base.replace(/\/+$/, '');
         try {
