@@ -108,7 +108,6 @@ const NAV_ITEMS: Array<{
   { id: 'analytics', label: 'My Analytics', icon: BarChart3 },
   { id: 'rankings', label: 'My Ranking', icon: Trophy },
   { id: 'rewards', label: 'My Bonuses', icon: Banknote },
-  { id: 'goals', label: 'My Goals', icon: Target },
   { id: 'learning', label: 'My Learning', icon: GraduationCap },
   { id: 'team', label: 'My Team & Manager', icon: GitBranch },
   { id: 'reports', label: 'My Reports', icon: FileBarChart2 },
