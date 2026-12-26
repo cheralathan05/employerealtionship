@@ -620,42 +620,35 @@ export default function AttendancePage() {
       {/* 1. LIVE ATTENDANCE OVERVIEW + TABLE */}
       {activeTab === 'live' && (
         <>
-          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
             {[
               {
                 key: 'PRESENT_TODAY',
-                label: 'Present Today',
+                label: 'Present',
                 val: summary?.presentToday ?? 0,
                 tone: 'emerald' as const,
                 icon: <UserCheck className="h-4 w-4 text-emerald-500" />,
               },
               {
-                key: 'NOT_CLOCKED_IN',
-                label: 'Not Yet Clocked In',
-                val: summary?.notYetClockedIn ?? 0,
-                tone: 'amber' as const,
-                icon: <Clock className="h-4 w-4 text-amber-500" />,
-              },
-              {
-                key: 'ON_BREAK',
-                label: 'On Break',
-                val: summary?.onBreak ?? 0,
-                tone: 'cyan' as const,
-                icon: <Coffee className="h-4 w-4 text-cyan-500" />,
-              },
-              {
-                key: 'CLOCKED_OUT',
-                label: 'Clocked Out',
-                val: summary?.clockedOut ?? 0,
-                tone: 'emerald' as const,
-                icon: <CheckCircle2 className="h-4 w-4 text-emerald-500" />,
+                key: 'ABSENT',
+                label: 'Absent',
+                val: (liveQuery.data?.rows ?? []).filter((r) => r.attendanceStatus === 'ABSENT').length,
+                tone: 'rose' as const,
+                icon: <UserX className="h-4 w-4 text-rose-500" />,
               },
               {
                 key: 'ON_LEAVE',
-                label: 'On Approved Leave',
+                label: 'Leave',
                 val: summary?.onApprovedLeave ?? 0,
                 tone: 'cyan' as const,
                 icon: <CalendarDays className="h-4 w-4 text-cyan-500" />,
+              },
+              {
+                key: 'HOLIDAY',
+                label: 'Holiday',
+                val: liveQuery.data?.holiday ? (liveQuery.data?.rows?.length ?? 0) : 0,
+                tone: 'amber' as const,
+                icon: <CheckCircle2 className="h-4 w-4 text-violet-500" />,
               },
             ].map((c) => {
               const selected = statusFilter === c.key;
