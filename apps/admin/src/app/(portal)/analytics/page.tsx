@@ -108,11 +108,6 @@ export default function AnalyticsPage() {
       apiFetch<AnalyticsResponse>(`/analytics/${period}?from=${from}&to=${to}`),
   });
 
-  const qualityQuery = useQuery({
-    queryKey: ['data-quality-center'],
-    queryFn: () => apiFetch<DataQualityResponse>('/dashboard/data-quality'),
-  });
-
   const data = analyticsQuery.data;
 
   return (
@@ -291,70 +286,6 @@ export default function AnalyticsPage() {
         </>
       )}
 
-      {/* Intelligent Data-Quality Center */}
-      <Card className="p-5 space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-sm font-semibold flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 text-amber-400" />
-              Intelligent Data-Quality Center
-            </h2>
-            <p className="text-xs text-[var(--text-secondary)]">
-              Flags missing heartbeats, open-break recoveries, unclassified intervals, and sync
-              failures without fabricating data
-            </p>
-          </div>
-          {qualityQuery.data && (
-            <div className="flex gap-2">
-              <Badge tone="amber">
-                {qualityQuery.data.summary.flaggedSessionsCount} flagged sessions
-              </Badge>
-              <Badge tone={qualityQuery.data.summary.failedBatchesCount > 0 ? 'rose' : 'neutral'}>
-                {qualityQuery.data.summary.failedBatchesCount} failed batches
-              </Badge>
-            </div>
-          )}
-        </div>
-
-        {qualityQuery.data &&
-        qualityQuery.data.flaggedSessions.length === 0 &&
-        qualityQuery.data.failedBatches.length === 0 &&
-        qualityQuery.data.openStaleSessions.length === 0 ? (
-          <EmptyState
-            title="All tracking telemetry is clean"
-            description="No incomplete sessions, heartbeat gaps, or synchronization errors detected."
-          />
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-            {(qualityQuery.data?.flaggedSessions ?? []).slice(0, 10).map((s) => (
-              <div
-                key={s.id}
-                className="rounded-lg border border-amber-500/25 bg-amber-500/5 p-3 text-xs"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-medium">
-                    {s.employee.fullName} ({s.employee.employeeCode})
-                  </span>
-                  <Badge tone="amber">{s.status}</Badge>
-                </div>
-                <div className="mt-1 text-[11px] text-[var(--text-secondary)]">
-                  Started: {formatIstTimestamp(s.clockInAt)}
-                </div>
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {s.dataQualityFlags.map((flag) => (
-                    <span
-                      key={flag}
-                      className="rounded bg-[var(--bg-canvas)] px-1.5 py-0.5 font-mono text-[10px] text-amber-300"
-                    >
-                      {flag}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
     </div>
   );
 }
