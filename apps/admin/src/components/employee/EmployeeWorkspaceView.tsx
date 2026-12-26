@@ -2292,7 +2292,10 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                         liveActiveMin + liveIdleMin + liveUnclMin,
                       );
                       const totalTrackedMin = liveActiveMin + liveIdleMin + liveUnclMin;
-                      const idlePct = totalTrackedMin > 0 ? Math.round((liveIdleMin / totalTrackedMin) * 100) : 0;
+                      const activePct =
+                        totalTrackedMin > 0 ? Math.round((liveActiveMin / totalTrackedMin) * 100) : 0;
+                      const idlePct =
+                        totalTrackedMin > 0 ? Math.round((liveIdleMin / totalTrackedMin) * 100) : 0;
                       return (
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
                           <StatCard
@@ -2308,9 +2311,9 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                             value={formatMinutesAsHoursMinutes(liveActiveMin)}
                             sublabel={
                               totalTrackedMin > 0
-                                ? `${100 - idlePct}% of tracked time`
+                                ? `${activePct}% of tracked time${openSession ? ` · ${formatSecondsAsClock(liveSessionActive)}` : ''}`
                                 : openSession && !isCurrentlyIdle && openSession.status === 'WORKING'
-                                  ? 'Active now'
+                                  ? `Active now · ${formatSecondsAsClock(liveSessionActive)}`
                                   : 'Keyboard / mouse activity'
                             }
                             icon={<Activity className="h-4 w-4 text-emerald-500" />}
@@ -2322,7 +2325,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                             value={formatMinutesAsHoursMinutes(liveIdleMin)}
                             sublabel={
                               isCurrentlyIdle
-                                ? `Idle now: ${formatSecondsAsClock(liveSegmentState.idle)}`
+                                ? `Idle now: ${formatSecondsAsClock(liveIdleAgeSec)} · Total: ${formatSecondsAsClock(liveSessionIdle)}`
                                 : `Threshold: ${idleThresholdSec}s${totalTrackedMin > 0 ? ` · ${idlePct}% idle` : ''}`
                             }
                             icon={<Clock className="h-4 w-4 text-rose-500" />}
