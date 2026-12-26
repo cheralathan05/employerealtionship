@@ -3,6 +3,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { TekzowLogo } from '@/components/brand/TekzowLogo';
 import {
+  ApprovedLeaveTodayBanner,
+  EmployeeLeavesPanel,
+  MyLeavesResponse,
+} from '@/components/employee/EmployeeLeavesPanel';
+import {
   AuthUser,
   formatMinutesAsHoursMinutes,
   formatSecondsAsClock,
@@ -94,6 +99,7 @@ const NAV_ITEMS: Array<{
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'scheduler', label: 'Smart Scheduler', icon: CalendarClock },
   { id: 'attendance', label: 'My Attendance', icon: Calendar },
+  { id: 'leaves', label: 'My Leaves', icon: CalendarClock },
   { id: 'sessions', label: 'My Work Sessions', icon: Clock },
   { id: 'analytics', label: 'My Analytics', icon: BarChart3 },
   { id: 'rankings', label: 'My Ranking', icon: Trophy },
@@ -300,6 +306,13 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
     queryFn: () => apiFetch<{ totalUnreadMessages: number }>('/chat/unread-summary'),
     enabled: Boolean(meQuery.data && meQuery.data.role === 'EMPLOYEE'),
     refetchInterval: 20000,
+  });
+
+  const myLeavesQuery = useQuery({
+    queryKey: ['employee-my-leaves'],
+    queryFn: () => apiFetch<MyLeavesResponse>('/leave/my'),
+    enabled: Boolean(meQuery.data && meQuery.data.role === 'EMPLOYEE'),
+    refetchInterval: 30000,
   });
   const totalUnreadChat = chatUnreadQuery.data?.totalUnreadMessages ?? 0;
 
@@ -2121,6 +2134,11 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
               <>
                 {tab === 'overview' && data && (
                   <>
+                    {/* Approved Leave Banner (shown automatically when today is an approved/assigned leave day) */}
+                    {myLeavesQuery.data?.todayLeave && (
+                      <ApprovedLeaveTodayBanner leave={myLeavesQuery.data.todayLeave} />
+                    )}
+
                     {/* Contextual Employee Onboarding Checklist (persisted DB state + interactive Web Setup) */}
                     {(!data.employee.monitoringAcknowledgedAt ||
                       data.devices.length === 0 ||
@@ -2780,6 +2798,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                   />
                 )}
                 {tab === 'attendance' && <WebAttendanceTab />}
+                {tab === 'leaves' && <EmployeeLeavesPanel />}
                 {tab === 'sessions' && (
                   <WebSessionsTab onRequestCorrection={(id) => setRequestSessionId(id)} />
                 )}

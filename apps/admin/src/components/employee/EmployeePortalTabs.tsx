@@ -75,6 +75,7 @@ export type EmpPortalTab =
   | 'overview'
   | 'scheduler'
   | 'attendance'
+  | 'leaves'
   | 'sessions'
   | 'analytics'
   | 'devices'

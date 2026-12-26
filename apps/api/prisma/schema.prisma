@@ -82,6 +82,10 @@ enum NotificationType {
   SCHEDULE_SESSION_COMPLETED
   CHAT_MESSAGE
   CHAT_GROUP_ADDED
+  LEAVE_REQUESTED
+  LEAVE_APPROVED
+  LEAVE_REJECTED
+  LEAVE_ASSIGNED
 }
 
 enum ScheduleRecurrence {
@@ -1940,4 +1944,85 @@ model ChatMessageReceipt {
   @@unique([messageId, userId])
   @@index([userId, readAt])
   @@map("chat_message_receipts")
+}
+
+// ---------------------------------------------------------------------------
+// Leave & Manual Attendance Management
+// ---------------------------------------------------------------------------
+
+enum LeaveType {
+  PERSONAL
+  SICK
+  CASUAL
+  EARNED
+  EMERGENCY
+  COMPANY_GRANTED
+  UNPAID
+  OTHER
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum LeaveSource {
+  EMPLOYEE_REQUEST
+  ADMIN_ASSIGNED
+}
+
+enum AttendanceOverrideStatus {
+  PRESENT
+  ABSENT
+  LEAVE
+  HALF_DAY
+  HOLIDAY
+}
+
+model LeaveRequest {
+  id               String      @id @default(uuid()) @db.Uuid
+  organizationId   String      @map("organization_id") @db.Uuid
+  employeeId       String      @map("employee_id") @db.Uuid
+  leaveType        LeaveType   @default(PERSONAL) @map("leave_type")
+  status           LeaveStatus @default(PENDING)
+  source           LeaveSource @default(EMPLOYEE_REQUEST)
+  startDate        DateTime    @map("start_date") @db.Date
+  endDate          DateTime    @map("end_date") @db.Date
+  daysCount        Int         @map("days_count")
+  reason           String      @db.Text
+  adminRemarks     String?     @map("admin_remarks") @db.Text
+  rejectionReason  String?     @map("rejection_reason") @db.Text
+  attachmentUrl    String?     @map("attachment_url") @db.VarChar(1000)
+  reviewedByUserId String?     @map("reviewed_by_user_id") @db.Uuid
+  reviewedAt       DateTime?   @map("reviewed_at") @db.Timestamptz(6)
+  assignedByUserId String?     @map("assigned_by_user_id") @db.Uuid
+  createdAt        DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  attendanceOverrides AttendanceOverride[]
+
+  @@index([organizationId, status, createdAt])
+  @@index([employeeId, startDate, endDate])
+  @@map("leave_requests")
+}
+
+model AttendanceOverride {
+  id             String                   @id @default(uuid()) @db.Uuid
+  organizationId String                   @map("organization_id") @db.Uuid
+  employeeId     String                   @map("employee_id") @db.Uuid
+  date           DateTime                 @db.Date
+  status         AttendanceOverrideStatus
+  remarks        String?                  @db.Text
+  leaveRequestId String?                  @map("leave_request_id") @db.Uuid
+  markedByUserId String?                  @map("marked_by_user_id") @db.Uuid
+  createdAt      DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  leaveRequest LeaveRequest? @relation(fields: [leaveRequestId], references: [id], onDelete: SetNull)
+
+  @@unique([employeeId, date])
+  @@index([organizationId, date])
+  @@map("attendance_overrides")
 }

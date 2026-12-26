@@ -36,6 +36,7 @@ import {
 } from 'recharts';
 import { toast } from 'sonner';
 import { useDateRange } from '@/components/admin-shell';
+import { AdminLeaveAndManualPanel } from '@/components/workforce/AdminLeaveAndManualPanel';
 import {
   CHART_AXIS_TICK,
   CHART_CURSOR_STYLE,
@@ -57,7 +58,7 @@ import {
 import { apiFetch, ApiError } from '@/lib/api';
 import { formatIstTimeOnly, formatIstTimestamp, formatMinutes, formatSeconds } from '@/lib/format';
 
-type AttendanceTab = 'live' | 'calendar' | 'review' | 'reports' | 'settings';
+type AttendanceTab = 'live' | 'calendar' | 'leaves' | 'review' | 'reports' | 'settings';
 
 interface ShiftDef {
   id: string;
@@ -590,6 +591,7 @@ export default function AttendancePage() {
                   label: `Review Queue${pendingReviewCount > 0 ? ` (${pendingReviewCount})` : ''}`,
                   icon: ShieldAlert,
                 },
+                { id: 'leaves', label: 'Leave & Manual Attendance', icon: UserCheck },
                 { id: 'reports', label: 'Reports', icon: FileSpreadsheet },
                 { id: 'settings', label: 'Shifts & Rules', icon: Settings },
               ] as const
@@ -1243,6 +1245,8 @@ export default function AttendancePage() {
       )}
 
       {/* 5. SHIFTS, GRACE PERIODS, WEEKLY OFF & HOLIDAYS */}
+      {activeTab === 'leaves' && <AdminLeaveAndManualPanel />}
+
       {activeTab === 'settings' && draftConfig && (
         <div className="space-y-4">
           <Card className="p-4 space-y-4">

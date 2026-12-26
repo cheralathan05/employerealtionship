@@ -12,6 +12,7 @@ import { EmailModule } from './email/email.module';
 import { EmployeePortalModule } from './employee-portal/employee-portal.module';
 import { EmployeesModule } from './employees/employees.module';
 import { InvitationsModule } from './invitations/invitations.module';
+import { LeaveModule } from './leave/leave.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { OrganizationModule } from './organization/organization.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -43,6 +44,7 @@ import { HealthController } from './health.controller';
     PublicModule,
     EmployeesModule,
     InvitationsModule,
+    LeaveModule,
     DevicesModule,
     EmployeePortalModule,
     TrackingModule,

@@ -56,6 +56,7 @@ const VALID_EMPLOYEE_TABS = new Set<string>([
   'overview',
   'scheduler',
   'attendance',
+  'leaves',
   'sessions',
   'analytics',
   'rankings',
