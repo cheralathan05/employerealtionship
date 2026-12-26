@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { TekzowLogo } from '@/components/brand/TekzowLogo';
 import { DesktopTrackerBanner } from '@/components/DesktopTrackerBanner';
+import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
 import { EmployeeLearningPanel } from '@/components/employee/EmployeeLearningPanel';
 import {
   ApprovedLeaveTodayBanner,
@@ -2105,7 +2106,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
           className={
             isMessagesTab
               ? 'flex-1 min-h-0 overflow-hidden p-2 md:p-3 flex flex-col'
-              : 'flex-1 overflow-y-auto p-4 md:p-6'
+              : 'flex-1 overflow-y-auto p-3.5 pb-24 md:p-6 md:pb-6'
           }
         >
           <div
@@ -2845,6 +2846,48 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
           </div>
         </main>
       </div>
+
+      {/* Mobile Bottom Navigation Bar (phones only) */}
+      <MobileBottomNav
+        items={[
+          {
+            id: 'overview',
+            label: 'Home',
+            icon: LayoutDashboard,
+            active: tab === 'overview',
+            onClick: () => navigateTab('overview'),
+          },
+          {
+            id: 'attendance',
+            label: 'Attendance',
+            icon: Calendar,
+            active: tab === 'attendance' || tab === 'leaves',
+            onClick: () => navigateTab('attendance'),
+          },
+          {
+            id: 'messages',
+            label: 'Messages',
+            icon: MessageSquare,
+            active: tab === 'messages',
+            badge: totalUnreadChat,
+            onClick: () => navigateTab('messages'),
+          },
+          {
+            id: 'reports',
+            label: 'Reports',
+            icon: FileBarChart2,
+            active: tab === 'reports' || tab === 'analytics',
+            onClick: () => navigateTab('reports'),
+          },
+          {
+            id: 'more',
+            label: 'More',
+            icon: Menu,
+            active: mobileMenuOpen,
+            onClick: () => setMobileMenuOpen((o) => !o),
+          },
+        ]}
+      />
 
       {/* Preserved Time Correction Request Modal */}
       <Modal

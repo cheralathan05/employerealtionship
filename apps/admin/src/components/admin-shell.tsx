@@ -2,6 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { TekzowLogo } from '@/components/brand/TekzowLogo';
+import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AuthUser, changePasswordSchema } from '@tekzow/shared';
 import {
@@ -682,8 +683,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <main
             className={
               isCommRoute
-                ? 'flex-1 min-h-0 p-2 md:p-3 w-full max-w-none flex flex-col overflow-hidden'
-                : 'flex-1 p-5 md:p-6 max-w-[1600px] w-full mx-auto'
+                ? 'flex-1 min-h-0 p-2 pb-20 md:p-3 md:pb-3 w-full max-w-none flex flex-col overflow-hidden'
+                : 'flex-1 p-3.5 pb-24 md:p-6 md:pb-6 max-w-[1600px] w-full mx-auto'
             }
           >
             <DesktopTrackerBanner
@@ -694,6 +695,47 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </main>
         </div>
       </div>
+
+      {/* Mobile Bottom Navigation Bar (phones only) */}
+      <MobileBottomNav
+        items={[
+          {
+            id: 'dashboard',
+            label: 'Dashboard',
+            icon: LayoutDashboard,
+            active: pathname === '/dashboard' || pathname === '/admin',
+            onClick: () => router.push('/dashboard'),
+          },
+          {
+            id: 'employees',
+            label: 'Employees',
+            icon: Users,
+            active: pathname?.startsWith('/employees') ?? false,
+            onClick: () => router.push('/employees'),
+          },
+          {
+            id: 'attendance',
+            label: 'Attendance',
+            icon: CalendarDays,
+            active: pathname?.startsWith('/attendance') ?? false,
+            onClick: () => router.push('/attendance'),
+          },
+          {
+            id: 'messages',
+            label: 'Messages',
+            icon: MessageSquare,
+            active: pathname?.startsWith('/admin/communication') ?? false,
+            onClick: () => router.push('/admin/communication'),
+          },
+          {
+            id: 'more',
+            label: 'More',
+            icon: Menu,
+            active: mobileMenuOpen,
+            onClick: () => setMobileMenuOpen((o) => !o),
+          },
+        ]}
+      />
 
       {/* Change Password Modal */}
       <Modal
