@@ -6,6 +6,7 @@ import {
   calculateNetWorkingSeconds,
   calculateTargetCompletionPct,
   classifyLiveEmployeeState,
+  computeLiveOpenIntervalMetrics,
   ConnectionState,
   LiveEmployeeStatusDto,
   toLocalDateKey,
@@ -408,6 +409,22 @@ export class DashboardService {
         openSession.breaks.some((b) => b.endedAt === null);
 
       const latestBucket = openSession.activityEvents[0];
+      const liveMetrics = computeLiveOpenIntervalMetrics({
+        clockInAt: openSession.clockInAt,
+        clockOutAt: openSession.clockOutAt,
+        breaks: openSession.breaks,
+        sessionStatus: openSession.status,
+        persistedActiveSeconds: openSession.activeSeconds,
+        persistedIdleSeconds: openSession.idleSeconds,
+        persistedUnclassifiedSeconds: openSession.unclassifiedSeconds,
+        lastInputAt: openSession.lastInputAt,
+        lastHeartbeatAt: openSession.lastHeartbeatAt,
+        latestBucketRecordedAt: latestBucket?.recordedAt ?? null,
+        idleThresholdSeconds: idleThreshold,
+        isScreenLocked: activeDevice?.isScreenLocked ?? false,
+        isDisplaySleeping: activeDevice?.isDisplaySleeping ?? false,
+        referenceNow: now,
+      });
       const liveState = classifyLiveEmployeeState({
         hasOpenSession: true,
         sessionStatus: openSession.status,
@@ -422,7 +439,12 @@ export class DashboardService {
         idleThresholdSeconds: idleThreshold,
         referenceNow: now,
       });
-      const activeClassification: LiveEmployeeStatusDto['activeClassification'] = liveState.status;
+      const activeClassification: LiveEmployeeStatusDto['activeClassification'] =
+        breakActive
+          ? 'BREAK'
+          : liveMetrics.currentState === 'IDLE'
+            ? 'IDLE'
+            : liveState.status;
 
       return {
         employeeId: emp.id,
@@ -434,12 +456,12 @@ export class DashboardService {
         sessionId: openSession.id,
         sessionStatus: openSession.status,
         clockInAt: openSession.clockInAt.toISOString(),
-        elapsedSeconds,
-        breakSeconds,
-        netWorkSeconds,
-        activeSeconds: openSession.activeSeconds,
-        idleSeconds: openSession.idleSeconds,
-        unclassifiedSeconds: openSession.unclassifiedSeconds,
+        elapsedSeconds: liveMetrics.elapsedSeconds,
+        breakSeconds: liveMetrics.breakSeconds,
+        netWorkSeconds: liveMetrics.netWorkSeconds,
+        activeSeconds: liveMetrics.activeSeconds,
+        idleSeconds: liveMetrics.idleSeconds,
+        unclassifiedSeconds: liveMetrics.unclassifiedSeconds,
         breakActive,
         activeClassification,
         latestHeartbeatAt: latestHeartbeat?.toISOString() ?? null,

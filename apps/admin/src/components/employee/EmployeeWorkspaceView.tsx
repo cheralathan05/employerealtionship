@@ -185,12 +185,41 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
   const agentTelemetryRef = useRef<Record<string, any> | null>(null);
   const agentOnlineRef = useRef<boolean>(false);
   const idleThresholdRef = useRef<number>(300);
+  const agentMissCountRef = useRef<number>(0);
   const [agentDiagnostics, setAgentDiagnostics] = useState<Record<string, any> | null>(null);
   const lastInputAtRef = useRef<number>(Date.now());
   const lastFlushAtRef = useRef<number>(Date.now());
   const flushingRef = useRef<boolean>(false);
   const lastReportedIdleStateRef = useRef<'ACTIVE' | 'IDLE'>('ACTIVE');
   const lastIdleTransitionPushRef = useRef<number>(0);
+  const idleStreakAlreadyAccRef = useRef<number>(0);
+  const sessionIdleHighWaterRef = useRef<number>(0);
+  const sessionActiveHighWaterRef = useRef<number>(0);
+  const activeIntervalStartMsRef = useRef<number | null>(null);
+  const activeIntervalBaseRef = useRef<number>(0);
+  const idleHighWaterSessionIdRef = useRef<string | null>(null);
+
+  const bankIdleBeforeInput = useCallback((newInputMs: number) => {
+    const prevInputMs = lastInputAtRef.current;
+    if (!Number.isFinite(prevInputMs) || newInputMs <= prevInputMs) return;
+    const threshold = idleThresholdRef.current;
+    const prevAgeSec = Math.max(0, Math.floor((newInputMs - prevInputMs) / 1000));
+    if (prevAgeSec >= threshold) {
+      const completedIdleSec = Math.max(0, prevAgeSec - threshold + 1);
+      const missing = Math.max(0, completedIdleSec - idleStreakAlreadyAccRef.current);
+      if (missing > 0) {
+        liveSegmentRef.current.idle += missing;
+        setLiveSegmentState({
+          active: liveSegmentRef.current.active,
+          idle: liveSegmentRef.current.idle,
+          unverified: liveSegmentRef.current.unverified,
+        });
+      }
+      const nextFloor = Math.max(sessionIdleHighWaterRef.current, completedIdleSec);
+      sessionIdleHighWaterRef.current = nextFloor;
+    }
+    idleStreakAlreadyAccRef.current = 0;
+  }, []);
 
   const [schedulerOffsetMs, setSchedulerOffsetMs] = useState(0);
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -763,8 +792,15 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
     agentOnlineRef.current = agentOnline;
   }, [agentOnline]);
   useEffect(() => {
-    idleThresholdRef.current = dashboardQuery.data?.settings?.idleThresholdSeconds ?? 300;
-  }, [dashboardQuery.data?.settings?.idleThresholdSeconds]);
+    const nextThreshold = dashboardQuery.data?.settings?.idleThresholdSeconds ?? 300;
+    idleThresholdRef.current = nextThreshold;
+    if (agentOnline) {
+      void queryAgent('/collector/threshold', {
+        method: 'POST',
+        body: JSON.stringify({ idleThresholdSeconds: nextThreshold }),
+      });
+    }
+  }, [dashboardQuery.data?.settings?.idleThresholdSeconds, agentOnline]);
 
   // 1-second exact active/idle/unverified accumulator while WORKING (paused during BREAK)
   useEffect(() => {
@@ -790,18 +826,36 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
       const tel = agentTelemetryRef.current;
       const threshold = idleThresholdRef.current;
 
+      // Never treat tab minimization or visibility hidden as unverified when the native Windows agent is connected.
       const isHiddenWithoutAgent =
         !isAgentLive && typeof document !== 'undefined' && document.visibilityState === 'hidden';
-      const isHwUnavailable = Boolean(tel?.isScreenLocked || tel?.isDisplaySleeping || tel?.permissionLost);
+      const isHwUnavailable = Boolean(
+        tel?.isScreenLocked ||
+          tel?.isDisplaySleeping ||
+          tel?.permissionLost ||
+          tel?.verificationStatus === 'UNVERIFIED',
+      );
+      const isSuspended = tel?.verificationStatus === 'SUSPENDED';
 
+      if (isSuspended) {
+        // Laptop sleep is never counted as idle or active.
+        return;
+      }
       if (isHiddenWithoutAgent || isHwUnavailable) {
         liveSegmentRef.current.unverified += deltaSec;
+      } else if (isAgentLive && (deltaSec > 5 || (typeof document !== 'undefined' && document.visibilityState === 'hidden'))) {
+        // When the native Windows agent is online, Chrome throttles hidden/minimized tabs.
+        // Do NOT classify throttled background gaps using a stale browser lastInputAtRef;
+        // the native agent's 1Hz GetLastInputInfo sampler owns all minimized/other-tab time.
+        return;
       } else {
         // Always compute continuous inactivity from the authoritative last-input timestamp
         const idleAgeSec = Math.max(0, Math.floor((nowMs - lastInputAtRef.current) / 1000));
         if (idleAgeSec >= threshold) {
           liveSegmentRef.current.idle += deltaSec;
+          idleStreakAlreadyAccRef.current += deltaSec;
         } else {
+          idleStreakAlreadyAccRef.current = 0;
           liveSegmentRef.current.active += deltaSec;
         }
       }
@@ -825,8 +879,10 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
     }
 
     const bump = (field: 'keys' | 'clicks' | 'moves' | 'scrolls') => {
+      const nowMs = Date.now();
       countsRef.current[field] += 1;
-      lastInputAtRef.current = Date.now();
+      bankIdleBeforeInput(nowMs);
+      lastInputAtRef.current = nowMs;
       setLiveInputCounters({ ...countsRef.current });
       persistBufferToStorage(openSession.id);
     };
@@ -878,6 +934,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
         unverified: liveSegmentRef.current.unverified,
       };
       liveSegmentRef.current = { active: 0, idle: 0, unverified: 0, lastTickMs: nowMs };
+      idleStreakAlreadyAccRef.current = 0;
       setLiveSegmentState({ active: 0, idle: 0, unverified: 0 });
       persistBufferToStorage(openSession.id);
 
@@ -1026,6 +1083,12 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
           ? crypto.randomUUID()
           : `${Date.now()}-0000-4000-8000-000000000000`;
 
+      const authoritativeLastInputMs =
+        typeof (agentSample as { lastInputAtMs?: number } | null)?.lastInputAtMs === 'number' &&
+        (agentSample as { lastInputAtMs?: number }).lastInputAtMs! > 0
+          ? (agentSample as { lastInputAtMs?: number }).lastInputAtMs!
+          : lastInputAtRef.current;
+
       const nextBatch = {
         batchId,
         sessionId: openSession.id,
@@ -1038,6 +1101,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
         activeSeconds: activeSecs,
         idleSeconds: idleSecs,
         unclassifiedSeconds: unclSecs,
+        lastInputAt: new Date(Math.min(Date.now(), authoritativeLastInputMs)).toISOString(),
         isDeviceLocked: Boolean(agentSample?.isScreenLocked),
         permissionLost: Boolean(agentSample?.permissionLost),
         batteryPercent: agentSample?.batteryPercent ?? null,
@@ -1057,6 +1121,17 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                   seconds: Math.min(3600, elapsedSec),
                 },
               ],
+        intervals: Array.isArray((agentSample as { intervals?: unknown[] } | null)?.intervals)
+          ? (agentSample as { intervals?: Array<{ startAt: string; endAt: string | null; state: string; verificationStatus?: string; durationSeconds?: number }> }).intervals!
+              .slice(-100)
+              .map((iv) => ({
+                startAt: iv.startAt,
+                endAt: iv.endAt ?? null,
+                state: iv.state,
+                verificationStatus: iv.verificationStatus ?? 'VERIFIED',
+                durationSeconds: iv.durationSeconds ?? 0,
+              }))
+          : [],
       };
 
       const batchesToSend = [...pendingBatchesRef.current, nextBatch];
@@ -1115,8 +1190,29 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
       if (document.visibilityState === 'hidden') {
         void flushActivityBucket({ keepalive: true });
       } else if (document.visibilityState === 'visible') {
-        void flushActivityBucket();
-        void queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
+        // Reset tick anchor so resuming from a throttled hidden tab never attributes
+        // the entire background gap to a stale browser timestamp.
+        liveSegmentRef.current.lastTickMs = Date.now();
+        if (agentOnlineRef.current) {
+          void queryAgent<Record<string, unknown>>('/telemetry')
+            .then((tel) => {
+              if (tel) {
+                setAgentTelemetry(tel);
+                if (typeof tel.lastInputAtMs === 'number' && Number.isFinite(tel.lastInputAtMs) && tel.lastInputAtMs > 0) {
+                  lastInputAtRef.current = tel.lastInputAtMs;
+                } else if (typeof tel.secondsSinceLastInput === 'number' && Number.isFinite(tel.secondsSinceLastInput)) {
+                  lastInputAtRef.current = Date.now() - Math.max(0, tel.secondsSinceLastInput) * 1000;
+                }
+              }
+            })
+            .finally(() => {
+              void flushActivityBucket();
+              void queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
+            });
+        } else {
+          void flushActivityBucket();
+          void queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
+        }
       }
     };
     const onPageHide = () => {
@@ -1170,11 +1266,19 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
           ])
         : [null, null];
       if (tel) {
+        agentMissCountRef.current = 0;
         setAgentOnline(true);
         setAgentTelemetry(tel);
-        if (typeof tel.secondsSinceLastInput === 'number' && Number.isFinite(tel.secondsSinceLastInput)) {
+        // Prefer exact OS lastInputAtMs from GetLastInputInfo to avoid integer-second Math.floor forward creep.
+        if (typeof tel.lastInputAtMs === 'number' && Number.isFinite(tel.lastInputAtMs) && tel.lastInputAtMs > 0) {
+          if (tel.lastInputAtMs > lastInputAtRef.current + 1200) {
+            bankIdleBeforeInput(tel.lastInputAtMs);
+          }
+          lastInputAtRef.current = tel.lastInputAtMs;
+        } else if (typeof tel.secondsSinceLastInput === 'number' && Number.isFinite(tel.secondsSinceLastInput)) {
           const nativeLastInputMs = Date.now() - Math.max(0, tel.secondsSinceLastInput) * 1000;
-          if (nativeLastInputMs > lastInputAtRef.current) {
+          if (nativeLastInputMs > lastInputAtRef.current + 1200) {
+            bankIdleBeforeInput(nativeLastInputMs);
             lastInputAtRef.current = nativeLastInputMs;
           }
         }
@@ -1187,7 +1291,11 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
           }),
         }).catch(() => undefined);
       } else {
-        setAgentOnline(false);
+        agentMissCountRef.current += 1;
+        // Require 3 consecutive misses before marking offline so transient loopback hiccups never mark time unverified.
+        if (agentMissCountRef.current >= 3) {
+          setAgentOnline(false);
+        }
       }
       if (diag) setAgentDiagnostics(diag);
 
@@ -1233,6 +1341,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
           clockDriftMs: (tel?.clockDriftMs as number) ?? 0,
           activeAppName: (tel?.activeAppName as string | null) ?? null,
           secondsSinceLastInput: curIdleAge,
+          lastInputAt: new Date(Math.min(Date.now(), lastInputAtRef.current)).toISOString(),
           isIdle: openSession?.status === 'WORKING' ? curIdleAge >= curThreshold : false,
         }),
       }).catch(() => undefined);
@@ -1611,17 +1720,27 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
       const tel = await queryAgent<Record<string, unknown>>('/telemetry');
       if (!active) return;
       if (tel) {
+        agentMissCountRef.current = 0;
         setAgentTelemetry(tel);
-        if (typeof tel.secondsSinceLastInput === 'number' && Number.isFinite(tel.secondsSinceLastInput)) {
+        // Prefer exact OS lastInputAtMs from GetLastInputInfo to avoid integer-second Math.floor forward creep.
+        if (typeof tel.lastInputAtMs === 'number' && Number.isFinite(tel.lastInputAtMs) && tel.lastInputAtMs > 0) {
+          if (tel.lastInputAtMs > lastInputAtRef.current + 1200) {
+            bankIdleBeforeInput(tel.lastInputAtMs);
+          }
+          lastInputAtRef.current = tel.lastInputAtMs;
+        } else if (typeof tel.secondsSinceLastInput === 'number' && Number.isFinite(tel.secondsSinceLastInput)) {
           const nativeLastInputMs = Date.now() - Math.max(0, tel.secondsSinceLastInput) * 1000;
-          // Only move lastInputAtRef forward (more recent activity) so idle timer accumulates continuously without resetting
-          if (nativeLastInputMs > lastInputAtRef.current) {
+          if (nativeLastInputMs > lastInputAtRef.current + 1200) {
+            bankIdleBeforeInput(nativeLastInputMs);
             lastInputAtRef.current = nativeLastInputMs;
           }
         }
         // NOTE: Do NOT overwrite liveSegmentRef.current here — the single 1Hz step() accumulator owns active/idle/unverified.
       } else {
-        setAgentOnline(false);
+        agentMissCountRef.current += 1;
+        if (agentMissCountRef.current >= 3) {
+          setAgentOnline(false);
+        }
       }
     };
     const id = window.setInterval(() => void pollFast(), 2000);
@@ -1641,6 +1760,123 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
   const isCurrentlyIdle = Boolean(
     openSession && openSession.status === 'WORKING' && liveIdleAgeSec >= idleThresholdSec,
   );
+
+  // Single source of truth for live session active / idle / unverified totals
+  // using timestamp-based open intervals:
+  //   ActiveTime = PreviousActiveTime + (Now - ActiveStartTime)
+  // so neither Active nor Idle resets or freezes between heartbeats/flushes.
+  const liveSessionMetrics = useMemo(() => {
+    void tick;
+    if (!openSession) {
+      sessionIdleHighWaterRef.current = 0;
+      sessionActiveHighWaterRef.current = 0;
+      activeIntervalStartMsRef.current = null;
+      activeIntervalBaseRef.current = 0;
+      idleHighWaterSessionIdRef.current = null;
+      return {
+        liveSessionActive: 0,
+        liveSessionIdle: 0,
+        liveSessionUncl: 0,
+      };
+    }
+    if (idleHighWaterSessionIdRef.current !== openSession.id) {
+      idleHighWaterSessionIdRef.current = openSession.id;
+      sessionIdleHighWaterRef.current = 0;
+      sessionActiveHighWaterRef.current = 0;
+      activeIntervalStartMsRef.current = null;
+      activeIntervalBaseRef.current = 0;
+    }
+    const nowMs = Date.now();
+    const pendingAct = pendingBatchesRef.current.reduce(
+      (s, b) => s + (Number(b.activeSeconds) || 0),
+      0,
+    );
+    const pendingIdl = pendingBatchesRef.current.reduce(
+      (s, b) => s + (Number(b.idleSeconds) || 0),
+      0,
+    );
+    const persistedAct =
+      typeof (openSession as { persistedActiveSeconds?: number }).persistedActiveSeconds === 'number'
+        ? (openSession as { persistedActiveSeconds?: number }).persistedActiveSeconds!
+        : openSession.activeSeconds;
+    const persistedIdl =
+      typeof (openSession as { persistedIdleSeconds?: number }).persistedIdleSeconds === 'number'
+        ? (openSession as { persistedIdleSeconds?: number }).persistedIdleSeconds!
+        : openSession.idleSeconds;
+    const accumulatedAct = persistedAct + pendingAct + liveSegmentState.active;
+    const accumulatedIdl = persistedIdl + pendingIdl + liveSegmentState.idle;
+    // Account for continuous inactivity past the idle threshold even before the next batch flush
+    // or dashboard refetch (matches backend computeLiveOpenIntervalMetrics).
+    const continuousIdleNowSec = isCurrentlyIdle
+      ? Math.max(0, liveIdleAgeSec - idleThresholdSec + 1)
+      : 0;
+    const rawIdle = Math.max(
+      openSession.idleSeconds,
+      accumulatedIdl,
+      continuousIdleNowSec,
+      sessionIdleHighWaterRef.current,
+    );
+
+    const isWorkingAndActive = openSession.status === 'WORKING' && !isCurrentlyIdle;
+    let rawActive = Math.max(
+      openSession.activeSeconds,
+      accumulatedAct,
+      sessionActiveHighWaterRef.current,
+    );
+
+    if (isWorkingAndActive) {
+      if (activeIntervalStartMsRef.current === null) {
+        activeIntervalStartMsRef.current = nowMs;
+        activeIntervalBaseRef.current = rawActive;
+      }
+      const openActiveSec = Math.max(
+        0,
+        Math.floor((nowMs - activeIntervalStartMsRef.current) / 1000),
+      );
+      const timestampActiveTotal = activeIntervalBaseRef.current + openActiveSec;
+      rawActive = Math.max(rawActive, timestampActiveTotal);
+    } else if (activeIntervalStartMsRef.current !== null) {
+      // Close the active interval cleanly at the idle threshold boundary (or now on break)
+      const boundaryEndMs = isCurrentlyIdle
+        ? Math.min(nowMs, lastInputAtRef.current + Math.max(0, idleThresholdSec - 1) * 1000)
+        : nowMs;
+      const closedActiveSec = Math.max(
+        0,
+        Math.floor((boundaryEndMs - activeIntervalStartMsRef.current) / 1000),
+      );
+      const closedTotal = activeIntervalBaseRef.current + closedActiveSec;
+      sessionActiveHighWaterRef.current = Math.max(
+        sessionActiveHighWaterRef.current,
+        closedTotal,
+      );
+      activeIntervalStartMsRef.current = null;
+      activeIntervalBaseRef.current = sessionActiveHighWaterRef.current;
+      rawActive = Math.max(rawActive, sessionActiveHighWaterRef.current);
+    }
+
+    const liveSessionIdle = Math.min(liveTimers.net, Math.max(0, rawIdle));
+    if (liveSessionIdle > sessionIdleHighWaterRef.current) {
+      sessionIdleHighWaterRef.current = liveSessionIdle;
+    }
+    const liveSessionActive = Math.min(
+      Math.max(0, liveTimers.net - liveSessionIdle),
+      Math.max(0, rawActive),
+    );
+    if (liveSessionActive > sessionActiveHighWaterRef.current) {
+      sessionActiveHighWaterRef.current = liveSessionActive;
+    }
+    const liveSessionUncl = Math.max(0, liveTimers.net - liveSessionActive - liveSessionIdle);
+    return { liveSessionActive, liveSessionIdle, liveSessionUncl };
+  }, [
+    tick,
+    openSession,
+    liveSegmentState.active,
+    liveSegmentState.idle,
+    liveTimers.net,
+    isCurrentlyIdle,
+    liveIdleAgeSec,
+    idleThresholdSec,
+  ]);
 
   // Immediately inform backend & refresh rankings when crossing Idle Threshold (Active <-> Idle)
   useEffect(() => {
@@ -1665,6 +1901,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
         syncPendingCount: 0,
         clientTimestamp: new Date(nowMs).toISOString(),
         secondsSinceLastInput: liveIdleAgeSec,
+        lastInputAt: new Date(Math.min(nowMs, lastInputAtRef.current)).toISOString(),
         isIdle: desired === 'IDLE',
       }),
     })
@@ -2102,27 +2339,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                               Idle Threshold: <strong>{idleThresholdSec}s</strong>
                             </span>
                             {openSession && (() => {
-                              const pendingAct = pendingBatchesRef.current.reduce(
-                                (s, b) => s + (Number(b.activeSeconds) || 0),
-                                0,
-                              );
-                              const pendingIdl = pendingBatchesRef.current.reduce(
-                                (s, b) => s + (Number(b.idleSeconds) || 0),
-                                0,
-                              );
-                              const rawActive =
-                                openSession.activeSeconds + pendingAct + liveSegmentState.active;
-                              const rawIdle =
-                                openSession.idleSeconds + pendingIdl + liveSegmentState.idle;
-                              const liveSessionActive = Math.min(liveTimers.net, Math.max(0, rawActive));
-                              const liveSessionIdle = Math.min(
-                                Math.max(0, liveTimers.net - liveSessionActive),
-                                Math.max(0, rawIdle),
-                              );
-                              const liveSessionUnverified = Math.max(
-                                0,
-                                liveTimers.net - liveSessionActive - liveSessionIdle,
-                              );
+                              const { liveSessionActive, liveSessionIdle } = liveSessionMetrics;
                               return (
                                 <>
                                   <span
@@ -2284,36 +2501,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                     {(() => {
                       const primarySessionId = openSession?.id ?? data.recentSessions?.[0]?.id ?? null;
                       const sessionHref = primarySessionId ? `/employee/sessions/${primarySessionId}` : undefined;
-                      const pendingAct = openSession
-                        ? pendingBatchesRef.current.reduce((s, b) => s + (Number(b.activeSeconds) || 0), 0)
-                        : 0;
-                      const pendingIdl = openSession
-                        ? pendingBatchesRef.current.reduce((s, b) => s + (Number(b.idleSeconds) || 0), 0)
-                        : 0;
-                      const pendingUnc = openSession
-                        ? pendingBatchesRef.current.reduce(
-                            (s, b) => s + (Number(b.unclassifiedSeconds) || 0),
-                            0,
-                          )
-                        : 0;
-                      const rawLiveActive = openSession
-                        ? openSession.activeSeconds + pendingAct + liveSegmentState.active
-                        : 0;
-                      const rawLiveIdle = openSession
-                        ? openSession.idleSeconds + pendingIdl + liveSegmentState.idle
-                        : 0;
-                      const liveSessionActive = openSession
-                        ? Math.min(liveTimers.net, Math.max(0, rawLiveActive))
-                        : 0;
-                      const liveSessionIdle = openSession
-                        ? Math.min(
-                            Math.max(0, liveTimers.net - liveSessionActive),
-                            Math.max(0, rawLiveIdle),
-                          )
-                        : 0;
-                      const liveSessionUncl = openSession
-                        ? Math.max(0, liveTimers.net - liveSessionActive - liveSessionIdle)
-                        : 0;
+                      const { liveSessionActive, liveSessionIdle, liveSessionUncl } = liveSessionMetrics;
                       const liveActiveMin = Math.max(
                         data.todaySummary?.activeMinutes ?? 0,
                         Math.floor(liveSessionActive / 60),

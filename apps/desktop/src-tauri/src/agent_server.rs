@@ -1,6 +1,7 @@
 use crate::activity::{
-    current_lifecycle_state, drain_system_events, hook_permission_lost, is_collecting,
-    peek_live_activity, set_break_state, start_collection, stop_collection,
+    current_lifecycle_state, drain_system_events, get_idle_threshold_seconds,
+    hook_permission_lost, is_collecting, peek_live_activity, set_break_state,
+    set_idle_threshold_seconds, start_collection, stop_collection,
     take_snapshot_and_reset_bucket,
 };
 use crate::hardware::{
@@ -265,13 +266,35 @@ fn handle_connection(mut stream: TcpStream) {
             }
         }
         ("POST", "/collector/start") => {
+            if let Some(secs) = body_json
+                .get("idleThresholdSeconds")
+                .and_then(|v| v.as_u64())
+            {
+                set_idle_threshold_seconds(secs);
+            }
             start_collection();
             (
                 200,
                 json!({
                     "ok": true,
                     "collecting": is_collecting(),
+                    "idleThresholdSeconds": get_idle_threshold_seconds(),
                     "lifecycleState": current_lifecycle_state(),
+                }),
+            )
+        }
+        ("POST", "/collector/threshold") => {
+            if let Some(secs) = body_json
+                .get("idleThresholdSeconds")
+                .and_then(|v| v.as_u64())
+            {
+                set_idle_threshold_seconds(secs);
+            }
+            (
+                200,
+                json!({
+                    "ok": true,
+                    "idleThresholdSeconds": get_idle_threshold_seconds(),
                 }),
             )
         }
@@ -302,6 +325,12 @@ fn handle_connection(mut stream: TcpStream) {
             )
         }
         ("POST", "/collector/sample") => {
+            if let Some(secs) = body_json
+                .get("idleThresholdSeconds")
+                .and_then(|v| v.as_u64())
+            {
+                set_idle_threshold_seconds(secs);
+            }
             let snap = take_snapshot_and_reset_bucket();
             let os_events = snap.keyboard_count
                 + snap.mouse_click_count
@@ -317,7 +346,19 @@ fn handle_connection(mut stream: TcpStream) {
                     "mouseScrollCount": snap.mouse_scroll_count,
                     "osInputEvents": os_events,
                     "secondsSinceLastInput": snap.seconds_since_last_input,
+                    "lastInputAtMs": snap.last_input_at_ms,
                     "monotonicElapsedMs": snap.monotonic_elapsed_ms,
+                    "activeSeconds": snap.active_seconds,
+                    "idleSeconds": snap.idle_seconds,
+                    "unclassifiedSeconds": snap.unclassified_seconds,
+                    "sessionActiveSeconds": snap.session_active_seconds,
+                    "sessionIdleSeconds": snap.session_idle_seconds,
+                    "sessionUnclassifiedSeconds": snap.session_unclassified_seconds,
+                    "idleThresholdSeconds": snap.idle_threshold_seconds,
+                    "currentState": snap.current_state,
+                    "verificationStatus": snap.verification_status,
+                    "openInterval": snap.open_interval,
+                    "intervals": snap.intervals,
                     "isCollecting": snap.is_collecting,
                     "isOnBreak": snap.is_on_break,
                     "permissionLost": snap.permission_lost,
@@ -355,6 +396,29 @@ fn handle_connection(mut stream: TcpStream) {
                     "secondsSinceLastInput".to_string(),
                     json!(live.seconds_since_last_input),
                 );
+                obj.insert("lastInputAtMs".to_string(), json!(live.last_input_at_ms));
+                obj.insert(
+                    "idleThresholdSeconds".to_string(),
+                    json!(live.idle_threshold_seconds),
+                );
+                obj.insert("currentState".to_string(), json!(live.current_state));
+                obj.insert(
+                    "verificationStatus".to_string(),
+                    json!(live.verification_status),
+                );
+                obj.insert(
+                    "sessionActiveSeconds".to_string(),
+                    json!(live.session_active_seconds),
+                );
+                obj.insert(
+                    "sessionIdleSeconds".to_string(),
+                    json!(live.session_idle_seconds),
+                );
+                obj.insert(
+                    "sessionUnclassifiedSeconds".to_string(),
+                    json!(live.session_unclassified_seconds),
+                );
+                obj.insert("openInterval".to_string(), json!(live.open_interval));
                 obj.insert("activeAppName".to_string(), json!(live.active_app_name));
             }
             (200, val)

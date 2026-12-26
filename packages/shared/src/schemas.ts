@@ -218,6 +218,14 @@ export const appUsageItemSchema = z.object({
   seconds: z.coerce.number().int().min(0).max(3600),
 });
 
+export const trackingIntervalItemSchema = z.object({
+  startAt: z.string().datetime(),
+  endAt: z.string().datetime().nullable(),
+  state: z.enum(['ACTIVE', 'IDLE', 'BREAK', 'CLOCKED_OUT']),
+  verificationStatus: z.enum(['VERIFIED', 'UNVERIFIED', 'SUSPENDED']).default('VERIFIED'),
+  durationSeconds: z.coerce.number().int().min(0).max(86400).optional(),
+});
+
 export const activityBucketItemSchema = z
   .object({
     batchId: z.string().uuid('batchId must be a valid UUID'),
@@ -231,6 +239,7 @@ export const activityBucketItemSchema = z
     activeSeconds: z.coerce.number().int().min(0).max(3600),
     idleSeconds: z.coerce.number().int().min(0).max(3600),
     unclassifiedSeconds: z.coerce.number().int().min(0).max(3600).default(0),
+    lastInputAt: z.string().datetime().optional().nullable(),
     isDeviceLocked: z.boolean().optional().default(false),
     permissionLost: z.boolean().optional().default(false),
     batteryPercent: z.coerce.number().int().min(0).max(100).optional().nullable(),
@@ -241,6 +250,7 @@ export const activityBucketItemSchema = z
     isSystemSuspended: z.boolean().optional().default(false),
     clockDriftMs: z.coerce.number().int().min(-86400000).max(86400000).optional().default(0),
     appUsages: z.array(appUsageItemSchema).max(50).optional().default([]),
+    intervals: z.array(trackingIntervalItemSchema).max(200).optional().default([]),
   })
   .refine(
     (b) => b.activeSeconds + b.idleSeconds + b.unclassifiedSeconds <= b.bucketSeconds,
@@ -268,6 +278,7 @@ export const heartbeatSchema = z.object({
   clockDriftMs: z.coerce.number().int().min(-86400000).max(86400000).optional().default(0),
   activeAppName: z.string().trim().max(200).optional().nullable(),
   secondsSinceLastInput: z.coerce.number().int().min(0).max(86400).optional().nullable(),
+  lastInputAt: z.string().datetime().optional().nullable(),
   isIdle: z.boolean().optional().nullable(),
 });
 

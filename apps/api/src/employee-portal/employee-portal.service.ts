@@ -5,7 +5,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma, UserRole } from '@prisma/client';
-import { calculateTargetCompletionPct, getLocalDayBoundsUtc, toLocalDateKey } from '@tekzow/shared';
+import {
+  calculateTargetCompletionPct,
+  computeLiveOpenIntervalMetrics,
+  getLocalDayBoundsUtc,
+  toLocalDateKey,
+} from '@tekzow/shared';
 import { AuditService } from '../audit/audit.service';
 import { AuthenticatedUserContext } from '../auth/auth.guards';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -331,9 +336,41 @@ export class EmployeePortalService {
 
     timeline.sort((a, b) => b.timestamp.localeCompare(a.timestamp));
 
+    const now = new Date();
+    const idleThreshold = settings?.idleThresholdSeconds ?? 300;
+    const enrichedOpenSession = openSession
+      ? (() => {
+          const live = computeLiveOpenIntervalMetrics({
+            clockInAt: openSession.clockInAt,
+            clockOutAt: openSession.clockOutAt,
+            breaks: openSession.breaks,
+            sessionStatus: openSession.status,
+            persistedActiveSeconds: openSession.activeSeconds,
+            persistedIdleSeconds: openSession.idleSeconds,
+            persistedUnclassifiedSeconds: openSession.unclassifiedSeconds,
+            lastInputAt: openSession.lastInputAt,
+            lastHeartbeatAt: openSession.lastHeartbeatAt,
+            idleThresholdSeconds: idleThreshold,
+            referenceNow: now,
+          });
+          return {
+            ...openSession,
+            activeSeconds: live.activeSeconds,
+            idleSeconds: live.idleSeconds,
+            unclassifiedSeconds: live.unclassifiedSeconds,
+            persistedActiveSeconds: openSession.activeSeconds,
+            persistedIdleSeconds: openSession.idleSeconds,
+            persistedUnclassifiedSeconds: openSession.unclassifiedSeconds,
+            liveState: live.currentState,
+            verificationStatus: live.verificationStatus,
+            secondsSinceLastInput: live.secondsSinceLastInput,
+          };
+        })()
+      : null;
+
     return {
       employee,
-      openSession,
+      openSession: enrichedOpenSession,
       todaySummary,
       weekly: {
         netWorkMinutes: weeklyNetMinutes,
@@ -353,7 +390,7 @@ export class EmployeePortalService {
       devices,
       unreadNotificationsCount,
       settings,
-      serverNow: new Date().toISOString(),
+      serverNow: now.toISOString(),
     };
   }
 

@@ -148,6 +148,7 @@ export class TrackingController {
       clockDriftMs?: number;
       activeAppName?: string | null;
       secondsSinceLastInput?: number | null;
+      lastInputAt?: string | null;
       isIdle?: boolean | null;
     },
   ) {

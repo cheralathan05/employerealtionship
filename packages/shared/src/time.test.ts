@@ -7,6 +7,7 @@ import {
   calculateTargetCompletionPct,
   classifyActivityBucket,
   classifyLiveEmployeeState,
+  computeLiveOpenIntervalMetrics,
   formatMinutesAsHoursMinutes,
   formatSecondsAsClock,
   getLocalDayBoundsUtc,
@@ -252,5 +253,66 @@ describe('Centralized Time & Activity Calculation Engine', () => {
     expect(result.activeSeconds + result.idleSeconds + result.unclassifiedSeconds).toBe(
       result.netWorkSeconds,
     );
+  });
+
+  it('computes open-interval live active and idle totals accurately across threshold', () => {
+    const clockIn = '2026-12-26T10:00:00.000Z';
+
+    // 0-9s: grace period -> ACTIVE
+    const grace = computeLiveOpenIntervalMetrics({
+      clockInAt: clockIn,
+      clockOutAt: null,
+      breaks: [],
+      sessionStatus: 'WORKING',
+      persistedActiveSeconds: 0,
+      persistedIdleSeconds: 0,
+      persistedUnclassifiedSeconds: 0,
+      lastInputAt: clockIn,
+      idleThresholdSeconds: 10,
+      referenceNow: new Date('2026-12-26T10:00:09.000Z'),
+    });
+    expect(grace.currentState).toBe('ACTIVE');
+    expect(grace.verificationStatus).toBe('VERIFIED');
+    expect(grace.activeSeconds).toBe(9);
+    expect(grace.idleSeconds).toBe(0);
+
+    // At 60s without input (10s threshold): 9s grace active, 51s continuous idle
+    const oneMinIdle = computeLiveOpenIntervalMetrics({
+      clockInAt: clockIn,
+      clockOutAt: null,
+      breaks: [],
+      sessionStatus: 'WORKING',
+      persistedActiveSeconds: 0,
+      persistedIdleSeconds: 0,
+      persistedUnclassifiedSeconds: 0,
+      lastInputAt: clockIn,
+      idleThresholdSeconds: 10,
+      referenceNow: new Date('2026-12-26T10:01:00.000Z'),
+    });
+    expect(oneMinIdle.currentState).toBe('IDLE');
+    expect(oneMinIdle.activeSeconds).toBe(9);
+    expect(oneMinIdle.idleSeconds).toBe(51);
+    expect(oneMinIdle.activeSeconds + oneMinIdle.idleSeconds + oneMinIdle.unclassifiedSeconds).toBe(
+      oneMinIdle.netWorkSeconds,
+    );
+
+    // Suspended or screen-locked open interval goes to unclassified, never active/idle
+    const locked = computeLiveOpenIntervalMetrics({
+      clockInAt: clockIn,
+      clockOutAt: null,
+      breaks: [],
+      sessionStatus: 'WORKING',
+      persistedActiveSeconds: 30,
+      persistedIdleSeconds: 20,
+      persistedUnclassifiedSeconds: 0,
+      lastInputAt: clockIn,
+      idleThresholdSeconds: 10,
+      isScreenLocked: true,
+      referenceNow: new Date('2026-12-26T10:01:30.000Z'),
+    });
+    expect(locked.verificationStatus).toBe('UNVERIFIED');
+    expect(locked.activeSeconds).toBe(30);
+    expect(locked.idleSeconds).toBe(20);
+    expect(locked.unclassifiedSeconds).toBe(40);
   });
 });

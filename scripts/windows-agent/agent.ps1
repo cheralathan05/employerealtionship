@@ -1272,10 +1272,14 @@ while ($listener.IsListening) {
       $diag = [Tekzow.WinNative.MonitorEngine]::GetDiagnostics()
       $payload = @{
         ok = $true
+        installed = $true
+        appId = 'com.tekzow.workforce.desktop'
         agent = 'TekzowWindowsAgent'
         version = '2.0.0'
+        appVersion = '2.0.0'
         collecting = [bool]$live['isCollecting']
         onBreak = [bool]$live['isOnBreak']
+        permissionLost = (-not $diag.rawInputRegistered)
         activeSeconds = [int]$live['activeSeconds']
     idleSeconds = [int]$live['idleSeconds']
     unclassifiedSeconds = [int]$live['unclassifiedSeconds']

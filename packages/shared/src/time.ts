@@ -388,3 +388,169 @@ export function classifyLiveEmployeeState(params: {
 
   return { status: 'ACTIVE', secondsSinceLastInput, isThresholdExceeded: false };
 }
+
+export type TrackingMachineState = 'ACTIVE' | 'IDLE' | 'BREAK' | 'CLOCKED_OUT';
+export type TrackingVerificationStatus = 'VERIFIED' | 'UNVERIFIED' | 'SUSPENDED';
+
+export interface TrackingInterval {
+  startAt: string;
+  endAt: string | null;
+  state: TrackingMachineState;
+  verificationStatus: TrackingVerificationStatus;
+  durationSeconds?: number;
+}
+
+/**
+ * Compute authoritative live session totals by adding the currently open interval
+ * [anchorMs, referenceNow] on top of persisted closed-bucket totals, strictly capped
+ * to netWorkSeconds so active + idle + unclassified === netWorkSeconds.
+ *
+ * Never fabricates active/idle time during breaks or unverified gaps.
+ */
+export function computeLiveOpenIntervalMetrics(params: {
+  clockInAt: Date | string;
+  clockOutAt: Date | string | null;
+  breaks: BreakInterval[];
+  sessionStatus?: string | null;
+  persistedActiveSeconds: number;
+  persistedIdleSeconds: number;
+  persistedUnclassifiedSeconds: number;
+  lastInputAt?: Date | string | null;
+  lastHeartbeatAt?: Date | string | null;
+  latestBucketRecordedAt?: Date | string | null;
+  idleThresholdSeconds: number;
+  isScreenLocked?: boolean;
+  isDisplaySleeping?: boolean;
+  isSystemSuspended?: boolean;
+  permissionLost?: boolean;
+  referenceNow?: Date;
+}): {
+  elapsedSeconds: number;
+  breakSeconds: number;
+  netWorkSeconds: number;
+  activeSeconds: number;
+  idleSeconds: number;
+  unclassifiedSeconds: number;
+  openIntervalSeconds: number;
+  currentState: TrackingMachineState;
+  verificationStatus: TrackingVerificationStatus;
+  secondsSinceLastInput: number | null;
+} {
+  const now = params.referenceNow ?? new Date();
+  const nowMs = now.getTime();
+  const elapsedSeconds = calculateElapsedSeconds(params.clockInAt, params.clockOutAt, now);
+  const breakSeconds = calculateBreakSeconds(params.breaks, params.clockInAt, params.clockOutAt, now);
+  const netWorkSeconds = calculateNetWorkingSeconds(elapsedSeconds, breakSeconds);
+
+  const baseActive = Math.max(0, Math.floor(params.persistedActiveSeconds || 0));
+  const baseIdle = Math.max(0, Math.floor(params.persistedIdleSeconds || 0));
+  const baseUncl = Math.max(0, Math.floor(params.persistedUnclassifiedSeconds || 0));
+  const persistedSum = baseActive + baseIdle + baseUncl;
+
+  // Closed session: do not add any open interval.
+  if (params.clockOutAt) {
+    let activeSeconds = baseActive;
+    let idleSeconds = baseIdle;
+    let unclassifiedSeconds = baseUncl;
+    if (persistedSum > netWorkSeconds && persistedSum > 0) {
+      const scale = netWorkSeconds / persistedSum;
+      activeSeconds = Math.floor(activeSeconds * scale);
+      idleSeconds = Math.floor(idleSeconds * scale);
+      unclassifiedSeconds = Math.max(0, netWorkSeconds - activeSeconds - idleSeconds);
+    } else if (persistedSum < netWorkSeconds) {
+      unclassifiedSeconds += netWorkSeconds - persistedSum;
+    }
+    return {
+      elapsedSeconds,
+      breakSeconds,
+      netWorkSeconds,
+      activeSeconds,
+      idleSeconds,
+      unclassifiedSeconds,
+      openIntervalSeconds: 0,
+      currentState: 'CLOCKED_OUT',
+      verificationStatus: 'VERIFIED',
+      secondsSinceLastInput: null,
+    };
+  }
+
+  const onBreak =
+    params.sessionStatus === 'ON_BREAK' || params.breaks.some((b) => b.endedAt === null);
+
+  if (onBreak) {
+    let activeSeconds = Math.min(netWorkSeconds, baseActive);
+    let idleSeconds = Math.min(Math.max(0, netWorkSeconds - activeSeconds), baseIdle);
+    let unclassifiedSeconds = Math.max(0, netWorkSeconds - activeSeconds - idleSeconds);
+    return {
+      elapsedSeconds,
+      breakSeconds,
+      netWorkSeconds,
+      activeSeconds,
+      idleSeconds,
+      unclassifiedSeconds,
+      openIntervalSeconds: 0,
+      currentState: 'BREAK',
+      verificationStatus: 'VERIFIED',
+      secondsSinceLastInput: null,
+    };
+  }
+
+  const clockInMs = toDate(params.clockInAt).getTime();
+  const lastInputMs = params.lastInputAt ? toDate(params.lastInputAt).getTime() : clockInMs;
+  const threshold = Math.max(1, Math.floor(params.idleThresholdSeconds || 300));
+  const secondsSinceLastInput = Math.max(0, Math.floor((nowMs - lastInputMs) / 1000));
+
+  const verificationStatus: TrackingVerificationStatus = params.isSystemSuspended
+    ? 'SUSPENDED'
+    : params.isScreenLocked || params.isDisplaySleeping || params.permissionLost
+      ? 'UNVERIFIED'
+      : 'VERIFIED';
+
+  const currentState: TrackingMachineState =
+    secondsSinceLastInput >= threshold ? 'IDLE' : 'ACTIVE';
+
+  // Open interval is the exact unaccounted remainder of netWorkSeconds up to now.
+  const openIntervalSeconds = Math.max(0, netWorkSeconds - persistedSum);
+
+  let activeSeconds = baseActive;
+  let idleSeconds = baseIdle;
+  let unclassifiedSeconds = baseUncl;
+
+  if (openIntervalSeconds > 0) {
+    if (verificationStatus !== 'VERIFIED') {
+      unclassifiedSeconds += openIntervalSeconds;
+    } else if (secondsSinceLastInput >= threshold) {
+      // Split the open interval accurately across the idle threshold boundary
+      // so the initial grace period (0..threshold-1) is never miscounted as idle
+      // and the initial idle interval is never lost.
+      const idleDurationTotal = Math.max(0, secondsSinceLastInput - threshold + 1);
+      const idleToAdd = Math.min(openIntervalSeconds, idleDurationTotal);
+      const activeToAdd = Math.max(0, openIntervalSeconds - idleToAdd);
+      activeSeconds += activeToAdd;
+      idleSeconds += idleToAdd;
+    } else {
+      activeSeconds += openIntervalSeconds;
+    }
+  }
+
+  const totalAfter = activeSeconds + idleSeconds + unclassifiedSeconds;
+  if (totalAfter > netWorkSeconds && totalAfter > 0) {
+    const scale = netWorkSeconds / totalAfter;
+    activeSeconds = Math.floor(activeSeconds * scale);
+    idleSeconds = Math.floor(idleSeconds * scale);
+    unclassifiedSeconds = Math.max(0, netWorkSeconds - activeSeconds - idleSeconds);
+  }
+
+  return {
+    elapsedSeconds,
+    breakSeconds,
+    netWorkSeconds,
+    activeSeconds,
+    idleSeconds,
+    unclassifiedSeconds,
+    openIntervalSeconds,
+    currentState,
+    verificationStatus,
+    secondsSinceLastInput,
+  };
+}

@@ -19,6 +19,7 @@ import {
   calculateNetWorkingSeconds,
   calculateSessionMetrics,
   classifyLiveEmployeeState,
+  computeLiveOpenIntervalMetrics,
   splitIntervalByLocalDay,
   toLocalDateKey,
   WS_EVENTS,
@@ -474,6 +475,7 @@ export class TrackingService {
       activeSeconds: number;
       idleSeconds: number;
       unclassifiedSeconds: number;
+      lastInputAt?: string | null;
       isDeviceLocked?: boolean;
       permissionLost?: boolean;
       batteryPercent?: number | null;
@@ -484,6 +486,13 @@ export class TrackingService {
       isSystemSuspended?: boolean;
       clockDriftMs?: number;
       appUsages?: Array<{ appName: string; windowTitle?: string | null; seconds: number }>;
+      intervals?: Array<{
+        startAt: string;
+        endAt: string | null;
+        state: 'ACTIVE' | 'IDLE' | 'BREAK' | 'CLOCKED_OUT';
+        verificationStatus?: 'VERIFIED' | 'UNVERIFIED' | 'SUSPENDED';
+        durationSeconds?: number;
+      }>;
     }>,
   ) {
     if (!user.employeeId) {
@@ -648,20 +657,37 @@ export class TrackingService {
 
         const mergedFlags = Array.from(new Set([...session.dataQualityFlags, ...flagUpdate]));
 
+        const totalInputEvents =
+          item.keyboardCount +
+          item.mouseClickCount +
+          item.mouseMovementCount +
+          (item.mouseScrollCount ?? 0);
+        const existingLastInputMs = (session.lastInputAt ?? session.clockInAt).getTime();
+        let nextLastInputAt: Date | undefined;
+        if (item.lastInputAt) {
+          const parsedMs = new Date(item.lastInputAt).getTime();
+          if (Number.isFinite(parsedMs)) {
+            const clampedMs = Math.max(
+              session.clockInAt.getTime(),
+              Math.min(now.getTime(), parsedMs),
+            );
+            // Advance lastInputAt when an explicit OS timestamp is newer, never resetting on grace-period seconds.
+            if (clampedMs > existingLastInputMs || totalInputEvents > 0) {
+              nextLastInputAt = new Date(clampedMs);
+            }
+          }
+        } else if (totalInputEvents > 0) {
+          const candidateMs = Math.min(now.getTime(), recordedAtDate.getTime());
+          if (candidateMs > existingLastInputMs) {
+            nextLastInputAt = new Date(candidateMs);
+          }
+        }
+
         await tx.workSession.update({
           where: { id: item.sessionId },
           data: {
             lastHeartbeatAt: now,
-            ...(effActive > 0
-              ? {
-                  lastInputAt: new Date(
-                    Math.min(
-                      now.getTime(),
-                      recordedAtDate.getTime(),
-                    ),
-                  ),
-                }
-              : {}),
+            ...(nextLastInputAt ? { lastInputAt: nextLastInputAt } : {}),
             activeSeconds: { increment: effActive },
             idleSeconds: { increment: effIdle },
             unclassifiedSeconds: { increment: effUncl },
@@ -783,6 +809,7 @@ export class TrackingService {
       clockDriftMs?: number;
       activeAppName?: string | null;
       secondsSinceLastInput?: number | null;
+      lastInputAt?: string | null;
       isIdle?: boolean | null;
     },
   ) {
@@ -863,9 +890,20 @@ export class TrackingService {
         });
 
         let nextLastInputAt = session.lastInputAt ?? session.clockInAt;
-        if (typeof input.secondsSinceLastInput === 'number' && Number.isFinite(input.secondsSinceLastInput)) {
+        if (input.lastInputAt) {
+          const parsedMs = new Date(input.lastInputAt).getTime();
+          if (Number.isFinite(parsedMs)) {
+            const clampedMs = Math.max(
+              session.clockInAt.getTime(),
+              Math.min(now.getTime(), parsedMs),
+            );
+            nextLastInputAt = new Date(clampedMs);
+          }
+        } else if (typeof input.secondsSinceLastInput === 'number' && Number.isFinite(input.secondsSinceLastInput)) {
           const clampedSec = Math.max(0, Math.min(86400, input.secondsSinceLastInput));
-          nextLastInputAt = new Date(now.getTime() - clampedSec * 1000);
+          nextLastInputAt = new Date(
+            Math.max(session.clockInAt.getTime(), now.getTime() - clampedSec * 1000),
+          );
         } else if (input.isIdle === false) {
           nextLastInputAt = now;
         } else if (input.isIdle === true && prevState.status !== 'IDLE') {
@@ -1021,8 +1059,10 @@ export class TrackingService {
       }),
     ]);
 
+    const now = new Date();
     const tz = settings?.timezone ?? 'Asia/Kolkata';
-    const todayKey = toLocalDateKey(new Date(), tz);
+    const idleThreshold = settings?.idleThresholdSeconds ?? 300;
+    const todayKey = toLocalDateKey(now, tz);
     const todaySummary = await this.prisma.dailySummary.findUnique({
       where: {
         employeeId_summaryDate: {
@@ -1032,14 +1072,44 @@ export class TrackingService {
       },
     });
 
+    const enrichedOpenSession = openSession
+      ? (() => {
+          const live = computeLiveOpenIntervalMetrics({
+            clockInAt: openSession.clockInAt,
+            clockOutAt: openSession.clockOutAt,
+            breaks: openSession.breaks,
+            sessionStatus: openSession.status,
+            persistedActiveSeconds: openSession.activeSeconds,
+            persistedIdleSeconds: openSession.idleSeconds,
+            persistedUnclassifiedSeconds: openSession.unclassifiedSeconds,
+            lastInputAt: openSession.lastInputAt,
+            lastHeartbeatAt: openSession.lastHeartbeatAt,
+            idleThresholdSeconds: idleThreshold,
+            referenceNow: now,
+          });
+          return {
+            ...openSession,
+            activeSeconds: live.activeSeconds,
+            idleSeconds: live.idleSeconds,
+            unclassifiedSeconds: live.unclassifiedSeconds,
+            persistedActiveSeconds: openSession.activeSeconds,
+            persistedIdleSeconds: openSession.idleSeconds,
+            persistedUnclassifiedSeconds: openSession.unclassifiedSeconds,
+            liveState: live.currentState,
+            verificationStatus: live.verificationStatus,
+            secondsSinceLastInput: live.secondsSinceLastInput,
+          };
+        })()
+      : null;
+
     return {
       employee,
-      openSession,
+      openSession: enrichedOpenSession,
       todaySummary,
       devices,
       recentSessions,
       settings,
-      serverNow: new Date().toISOString(),
+      serverNow: now.toISOString(),
     };
   }
 
