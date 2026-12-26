@@ -594,26 +594,6 @@ export function BonusPayoutWorkspace({ isManagement }: { isManagement: boolean }
 
   return (
     <div className="space-y-6 animate-panel-enter">
-      {/* Provider & Email Connection Status Bar */}
-      {overview && (
-        <div className="rounded-xl border border-blue-200 bg-[#EFF6FF] dark:border-blue-500/30 dark:bg-blue-500/10 px-4 py-3 text-slate-900 dark:text-white shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-400">
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              Payment Provider:{' '}
-              {overview.providerStatus.payment.configured
-                ? overview.providerStatus.payment.details
-                : 'Direct Send (No Payment Gateway)'}
-            </span>
-            <span className="text-[var(--border-strong)]">|</span>
-            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
-              <Mail className="h-3.5 w-3.5 text-amber-600" />
-              Email: {overview.providerStatus.email.details}
-            </span>
-          </div>
-        </div>
-      )}
-
       {/* Direct bonus mode: no external payment gateway checkout banner */}
 
       {/* Top 4 Admin Summary Cards */}
