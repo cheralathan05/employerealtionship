@@ -139,23 +139,23 @@ export function PeopleRelationshipPanel({ isManagement }: { isManagement: boolea
         {myTeam ? (
           <div className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-4">
-              <div className="rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] p-3">
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3">
                 <div className="text-[11px] font-medium text-[var(--text-muted)]">Team Name</div>
                 <div className="mt-1 text-base font-bold text-[var(--text-primary)]">{myTeam.teamName}</div>
               </div>
-              <div className="rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] p-3">
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3">
                 <div className="text-[11px] font-medium text-[var(--text-muted)]">Combined Score</div>
                 <div className="mt-1 text-xl font-bold tabular-nums text-[var(--text-primary)]">
                   {myTeam.productivityScore}/100
                 </div>
               </div>
-              <div className="rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] p-3">
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3">
                 <div className="text-[11px] font-medium text-[var(--text-muted)]">Team Active Time</div>
                 <div className="mt-1 text-lg font-bold tabular-nums text-[var(--text-primary)]">
                   {formatSeconds(myTeam.combinedActiveSeconds)}
                 </div>
               </div>
-              <div className="rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] p-3">
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3">
                 <div className="text-[11px] font-medium text-[var(--text-muted)]">Team Rank</div>
                 <div className="mt-1 text-lg font-bold tabular-nums text-[var(--text-primary)]">
                   #{myTeam.rank}
@@ -166,7 +166,7 @@ export function PeopleRelationshipPanel({ isManagement }: { isManagement: boolea
               {myTeam.members.map((m) => (
                 <span
                   key={m.employeeId}
-                  className="rounded-md border border-[var(--border-ink)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)]"
+                  className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)]"
                 >
                   {m.fullName} · {formatSeconds(m.activeSeconds)} active
                 </span>
@@ -180,7 +180,7 @@ export function PeopleRelationshipPanel({ isManagement }: { isManagement: boolea
               {(profile.teamRef.members ?? []).map((m: any) => (
                 <span
                   key={m.id}
-                  className="rounded-md border border-[var(--border-ink)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-medium"
+                  className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-medium"
                 >
                   {m.fullName} ({m.employeeCode})
                 </span>
@@ -204,9 +204,9 @@ export function PeopleRelationshipPanel({ isManagement }: { isManagement: boolea
         subtitle="Combine 2–4 employees under a team name to track combined active time and score"
         action={<Badge tone="cyan">TEAMS</Badge>}
       >
-        <div className="rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] p-4 space-y-3">
+        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 font-pixel text-[10px] uppercase text-[#7546FF]">
+            <div className="flex items-center gap-2 font-semibold tracking-wider text-[10px] uppercase text-[#2563EB]">
               <Users className="h-4 w-4" /> Create Team (2–4 Employees)
             </div>
             <Badge tone={selectedMemberIds.length >= 2 && selectedMemberIds.length <= 4 ? 'emerald' : 'amber'}>
@@ -235,7 +235,7 @@ export function PeopleRelationshipPanel({ isManagement }: { isManagement: boolea
                       key={emp.id}
                       className={`flex items-center gap-2 rounded border px-2.5 py-1.5 text-xs cursor-pointer transition-colors ${
                         checked
-                          ? 'border-[#7546FF] bg-[#7546FF]/15 font-medium text-[var(--text-primary)]'
+                          ? 'border-[#2563EB] bg-[#2563EB]/15 font-medium text-[var(--text-primary)]'
                           : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
                       }`}
                     >
@@ -243,7 +243,7 @@ export function PeopleRelationshipPanel({ isManagement }: { isManagement: boolea
                         type="checkbox"
                         checked={checked}
                         onChange={() => toggleCreateMember(emp.id)}
-                        className="accent-[#7546FF]"
+                        className="accent-[#2563EB]"
                       />
                       <span className="truncate">
                         {emp.fullName} ({emp.employeeCode})
@@ -273,7 +273,7 @@ export function PeopleRelationshipPanel({ isManagement }: { isManagement: boolea
       <Card
         title="Active Teams & Combined Scores"
         subtitle="Real-time combined active time and productivity score per team"
-        action={<Award className="h-4 w-4 text-[#7546FF]" />}
+        action={<Award className="h-4 w-4 text-[#2563EB]" />}
       >
         {(teamsQuery.data ?? []).length === 0 ? (
           <EmptyState
@@ -287,7 +287,7 @@ export function PeopleRelationshipPanel({ isManagement }: { isManagement: boolea
               return (
                 <div
                   key={t.id}
-                  className="rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] p-4 space-y-3"
+                  className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 space-y-3"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
@@ -338,7 +338,7 @@ export function PeopleRelationshipPanel({ isManagement }: { isManagement: boolea
                       ? stats.members.map((m) => (
                           <span
                             key={m.employeeId}
-                            className="rounded border border-[var(--border-ink)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-primary)]"
+                            className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-primary)]"
                           >
                             {m.fullName} · {formatSeconds(m.activeSeconds)}
                           </span>
@@ -346,7 +346,7 @@ export function PeopleRelationshipPanel({ isManagement }: { isManagement: boolea
                       : (t.members ?? []).map((m: any) => (
                           <span
                             key={m.id}
-                            className="rounded border border-[var(--border-ink)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-primary)]"
+                            className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-primary)]"
                           >
                             {m.fullName} ({m.employeeCode})
                           </span>
@@ -389,7 +389,7 @@ export function PeopleRelationshipPanel({ isManagement }: { isManagement: boolea
                     key={emp.id}
                     className={`flex items-center gap-2 rounded border px-2.5 py-1.5 cursor-pointer ${
                       checked
-                        ? 'border-[#7546FF] bg-[#7546FF]/15 font-medium'
+                        ? 'border-[#2563EB] bg-[#2563EB]/15 font-medium'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)]'
                     }`}
                   >
@@ -397,7 +397,7 @@ export function PeopleRelationshipPanel({ isManagement }: { isManagement: boolea
                       type="checkbox"
                       checked={checked}
                       onChange={() => toggleEditMember(emp.id)}
-                      className="accent-[#7546FF]"
+                      className="accent-[#2563EB]"
                     />
                     <span className="truncate">
                       {emp.fullName} ({emp.employeeCode})

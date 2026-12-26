@@ -69,27 +69,56 @@ export function useDateRange() {
   return useContext(DateFilterContext);
 }
 
-const NAV_ITEMS = [
-  { href: '/dashboard', label: 'Overview', icon: LayoutDashboard },
-  { href: '/employees', label: 'Employees', icon: Users },
-  { href: '/admin/teams', label: 'Teams & Reporting', icon: GitBranch },
-  { href: '/invitations', label: 'Invitations', icon: MailPlus },
-  { href: '/monitoring', label: 'Live Monitoring', icon: Radio },
-  { href: '/attendance', label: 'Attendance', icon: CalendarDays },
-  { href: '/sessions', label: 'Work Sessions', icon: Clock },
-  { href: '/analytics', label: 'Activity Analytics', icon: Activity },
-  { href: '/admin/rankings', label: 'Rankings', icon: Trophy },
-  { href: '/admin/bonuses', label: 'Rewards & Bonuses', icon: Banknote },
-  { href: '/admin/goals', label: 'Goals', icon: Target },
-  { href: '/admin/learning', label: 'Learning Centre', icon: GraduationCap },
-  { href: '/admin/communication', label: 'Messages & Requests', icon: MessageSquare },
-  { href: '/admin/insights', label: 'Workforce Insights', icon: Lightbulb },
-  { href: '/reports', label: 'Reports', icon: FileBarChart2 },
-  { href: '/devices', label: 'Devices', icon: Laptop },
-  { href: '/notifications', label: 'Notifications', icon: Bell },
-  { href: '/audit-logs', label: 'Audit Logs', icon: ShieldAlert },
-  { href: '/settings', label: 'Settings', icon: Settings },
+const NAV_GROUPS: Array<{
+  title: string;
+  items: Array<{
+    href: string;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }>;
+}> = [
+  {
+    title: 'Realtime',
+    items: [
+      { href: '/dashboard', label: 'Overview', icon: LayoutDashboard },
+      { href: '/monitoring', label: 'Live Monitoring', icon: Radio },
+      { href: '/attendance', label: 'Attendance', icon: CalendarDays },
+      { href: '/sessions', label: 'Work Sessions', icon: Clock },
+      { href: '/analytics', label: 'Activity Analytics', icon: Activity },
+    ],
+  },
+  {
+    title: 'Workforce',
+    items: [
+      { href: '/employees', label: 'Employees', icon: Users },
+      { href: '/admin/teams', label: 'Teams & Reporting', icon: GitBranch },
+      { href: '/invitations', label: 'Invitations', icon: MailPlus },
+      { href: '/admin/communication', label: 'Messages & Requests', icon: MessageSquare },
+    ],
+  },
+  {
+    title: 'Performance',
+    items: [
+      { href: '/admin/rankings', label: 'Rankings', icon: Trophy },
+      { href: '/admin/bonuses', label: 'Rewards & Bonuses', icon: Banknote },
+      { href: '/admin/goals', label: 'Goals', icon: Target },
+      { href: '/admin/learning', label: 'Learning Centre', icon: GraduationCap },
+      { href: '/admin/insights', label: 'Workforce Insights', icon: Lightbulb },
+    ],
+  },
+  {
+    title: 'System',
+    items: [
+      { href: '/reports', label: 'Reports', icon: FileBarChart2 },
+      { href: '/devices', label: 'Devices', icon: Laptop },
+      { href: '/notifications', label: 'Notifications', icon: Bell },
+      { href: '/audit-logs', label: 'Audit Logs', icon: ShieldAlert },
+      { href: '/settings', label: 'Settings', icon: Settings },
+    ],
+  },
 ];
+
+const NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
 
 function normalizePortalPath(path: string): string {
   const stripped = path.startsWith('/admin/') ? path.slice('/admin'.length) : path;
@@ -327,21 +356,20 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         {/* Collapsible Left Sidebar (Slide-out drawer on mobile) */}
         <aside
           className={cn(
-            'fixed inset-y-0 left-0 z-40 h-dvh shrink-0 border-r-2 border-[var(--border-ink)] bg-[var(--bg-surface)] flex flex-col transition-all duration-200 md:sticky md:top-0 md:h-screen md:z-30 md:translate-x-0',
+            'fixed inset-y-0 left-0 z-40 h-dvh shrink-0 border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-col transition-all duration-200 md:sticky md:top-0 md:h-screen md:z-30 md:translate-x-0',
             mobileMenuOpen ? 'translate-x-0' : '-translate-x-full',
-            collapsed ? 'md:w-[72px] w-[260px]' : 'w-[260px] md:w-[248px]',
+            collapsed ? 'md:w-[68px] w-[248px]' : 'w-[248px] md:w-[236px]',
           )}
         >
-          <div className="h-14 flex items-center justify-between px-3.5 border-b-2 border-[var(--border-ink)]">
+          <div className="h-14 flex items-center justify-between px-4 border-b border-[var(--border-subtle)]">
             <Link href="/dashboard" className="flex items-center gap-2.5 overflow-hidden">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-[#0a0a0a] bg-[#7546FF] font-pixel text-[11px] font-bold text-white shadow-[2px_2px_0_var(--shadow-ink)]">
-                TZ
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#2563EB] text-xs font-bold text-white shadow-xs">
+                T
               </div>
               {(!collapsed || mobileMenuOpen) && (
                 <div className="truncate">
-                  <div className="font-display text-sm font-bold tracking-tight">Tekzow</div>
-                  <div className="font-pixel text-[9px] text-[var(--text-muted)] uppercase">
-                    Admin Console
+                  <div className="text-[15px] font-bold tracking-tight text-[var(--text-primary)]">
+                    Tekzow
                   </div>
                 </div>
               )}
@@ -349,7 +377,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={toggleCollapsed}
-              className="hidden md:inline-flex rounded-md border border-transparent p-1 text-[var(--text-muted)] hover:border-[var(--border-ink)] hover:bg-[#FEF08A] hover:text-[#0a0a0a] cursor-pointer transition-colors"
+              className="hidden md:inline-flex rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
               title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             >
               {collapsed ? (
@@ -362,85 +390,86 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setMobileMenuOpen(false)}
               aria-label="Close navigation menu"
-              className="md:hidden rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] cursor-pointer"
+              className="md:hidden rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
 
-          <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-1">
-            {NAV_ITEMS.map((item, idx) => {
-              const Icon = item.icon;
-              const targetPath = normalizePortalPath(item.href);
-              const active =
-                effectivePath === targetPath ||
-                (targetPath !== '/dashboard' && effectivePath.startsWith(`${targetPath}/`));
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  title={collapsed ? item.label : undefined}
-                  aria-current={active ? 'page' : undefined}
-                  className={cn(
-                    'flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-all',
-                    active
-                      ? 'bg-[#2563EB] text-white font-semibold border-2 border-[#0a0a0a] shadow-[3px_3px_0_var(--shadow-ink)]'
-                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] border-2 border-transparent hover:border-[var(--border-subtle)]',
-                  )}
-                >
-                  {!collapsed && (
-                    <span
-                      aria-hidden="true"
+          <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-5">
+            {NAV_GROUPS.map((group) => (
+              <div key={group.title} className="space-y-0.5">
+                {!collapsed && (
+                  <div className="px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                    {group.title}
+                  </div>
+                )}
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const targetPath = normalizePortalPath(item.href);
+                  const active =
+                    effectivePath === targetPath ||
+                    (targetPath !== '/dashboard' && effectivePath.startsWith(`${targetPath}/`));
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      title={collapsed ? item.label : undefined}
+                      aria-current={active ? 'page' : undefined}
                       className={cn(
-                        'font-mono text-[10px] w-4 shrink-0',
-                        active ? 'text-[#DBEAFE]' : 'text-[var(--text-muted)]',
+                        'flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] transition-colors',
+                        active
+                          ? 'bg-[var(--accent-soft)] text-[#2563EB] dark:text-blue-400 font-semibold'
+                          : 'text-[var(--text-secondary)] font-medium hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]',
                       )}
                     >
-                      {String(idx + 1).padStart(2, '0')}
-                    </span>
-                  )}
-                  <Icon className="h-4 w-4 shrink-0" />
-                  {!collapsed && <span className="truncate flex-1">{item.label}</span>}
-                  {!collapsed && item.href === '/admin/communication' && totalUnreadChat > 0 && (
-                    <span className="rounded-full border border-[#0a0a0a] bg-[#7546FF] px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
-                      {totalUnreadChat}
-                    </span>
-                  )}
-                </Link>
-              );
-            })}
+                      <Icon
+                        className={cn(
+                          'h-4 w-4 shrink-0',
+                          active ? 'text-[#2563EB] dark:text-blue-400' : 'text-[var(--text-muted)]',
+                        )}
+                      />
+                      {!collapsed && <span className="truncate flex-1">{item.label}</span>}
+                      {!collapsed && item.href === '/admin/communication' && totalUnreadChat > 0 && (
+                        <span className="rounded-full bg-[#2563EB] px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                          {totalUnreadChat}
+                        </span>
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+            ))}
           </nav>
 
           {!collapsed && (
-            <div className="border-t-2 border-[var(--border-ink)] bg-[var(--bg-elevated)]/60 p-3 text-[11px] text-[var(--text-muted)]">
+            <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 p-3.5 text-[11px] text-[var(--text-muted)]">
               <div className="font-semibold text-[var(--text-primary)] truncate">
                 {meQuery.data.organizationName}
               </div>
-              <div className="font-mono text-[10px]">TZ: Asia/Kolkata (IST)</div>
+              <div className="mt-0.5 text-[11px]">Asia/Kolkata (IST)</div>
             </div>
           )}
         </aside>
 
         {/* Main Content Column */}
         <div className="flex-1 min-w-0 min-h-0 flex flex-col">
-          {/* Top Navigation HUD Bar */}
-          <header className="sticky top-0 z-20 h-14 border-b-2 border-[var(--border-ink)] bg-[var(--bg-surface)] px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-4">
+          {/* Top Navigation Bar */}
+          <header className="sticky top-0 z-20 h-14 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 sm:px-6 flex items-center justify-between gap-3">
             {/* Breadcrumb + Global Search */}
-            <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
+            <div className="flex items-center gap-3 flex-1 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
                 aria-label="Open navigation menu"
-                className="md:hidden inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] text-[var(--text-primary)] cursor-pointer"
+                className="md:hidden inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] cursor-pointer hover:bg-[var(--bg-elevated)]"
               >
                 <Menu className="h-4 w-4" />
               </button>
-              <div className="hidden md:flex items-center gap-2 text-xs text-[var(--text-muted)] shrink-0">
-                <span className="rounded border-[1.5px] border-[#0a0a0a] bg-[#FEF08A] px-2 py-0.5 font-mono text-[10px] font-bold text-[#0a0a0a] shadow-[1.5px_1.5px_0_#0a0a0a]">
-                  ADMIN
-                </span>
+              <div className="hidden lg:flex items-center gap-2 text-xs text-[var(--text-muted)] shrink-0">
+                <span className="font-medium text-[var(--text-muted)]">Admin</span>
                 <span>/</span>
-                <span className="font-display font-bold text-[var(--text-primary)]">
+                <span className="font-semibold text-[var(--text-primary)]">
                   {NAV_ITEMS.find((n) => {
                     const targetPath = normalizePortalPath(n.href);
                     return (
@@ -450,14 +479,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                   })?.label ?? 'Portal'}
                 </span>
               </div>
-              <div className="relative w-full max-w-sm">
-              <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--text-muted)]" />
-              <Input
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search employees, codes, devices, invitations..."
-                className="pl-8 h-8 text-xs"
-              />
+              <div className="relative w-full max-w-xs sm:max-w-sm">
+                <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--text-muted)]" />
+                <Input
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="Search employees, devices..."
+                  className="pl-8 h-8.5 text-xs bg-[var(--bg-elevated)] border-[var(--border-subtle)]"
+                />
               {debouncedSearch.length >= 2 && searchQuery.data && (
                 <div className="absolute left-0 right-0 top-10 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl p-2 z-50 space-y-2 max-h-80 overflow-y-auto">
                   {searchQuery.data.employees.length === 0 &&
@@ -513,29 +542,22 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             </div>
 
             {/* Right Controls */}
-            <div className="flex items-center gap-2.5 shrink-0">
-              {/* Replay Storytelling Tour */}
-              <button
-                type="button"
-                onClick={() => router.push('/onboarding/admin')}
-                className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-lg border-2 border-[var(--border-ink)] bg-[#FEF08A] px-2.5 font-pixel text-[9px] uppercase font-bold text-[#0a0a0a] shadow-[2px_2px_0_#0a0a0a] hover:-translate-y-0.5 transition-transform cursor-pointer"
+            <div className="flex items-center gap-2 shrink-0">
+              <Link
+                href="/invitations"
+                className="hidden sm:inline-flex h-8.5 items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 text-xs font-semibold text-white shadow-xs hover:bg-[#1D4ED8] transition-colors whitespace-nowrap"
               >
-                <Sparkles className="h-3 w-3" />
-                <span>Story Tour</span>
-              </button>
+                <MailPlus className="h-3.5 w-3.5" />
+                <span>+ Add Users</span>
+              </Link>
 
               <button
                 type="button"
                 onClick={toggleTheme}
-                className={cn(
-                  'h-8 w-8 rounded-lg border-2 border-[var(--border-ink)] shadow-[2px_2px_0_var(--shadow-ink)] flex items-center justify-center cursor-pointer transition-colors',
-                  theme === 'dark'
-                    ? 'bg-[#dc2626] text-white hover:bg-[#ef4444]'
-                    : 'bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[#FEF08A] hover:text-[#0a0a0a]',
-                )}
-                title={theme === 'dark' ? 'Switch to Light Paper Grid' : 'Switch to Red & White Mode'}
+                className="h-8.5 w-8.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
+                title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               >
-                {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+                {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
               </button>
 
               {/* Notifications Dropdown */}
@@ -546,12 +568,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                     setNotifOpen((o) => !o);
                     setAccountOpen(false);
                   }}
-                  className="relative h-8 w-8 rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] shadow-[2px_2px_0_var(--shadow-ink)] flex items-center justify-center text-[var(--text-primary)] hover:bg-[#A5F3FC] hover:text-[#0a0a0a] cursor-pointer transition-colors"
+                  className="relative h-8.5 w-8.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
                   aria-label="Notifications"
                 >
-                  <Bell className="h-3.5 w-3.5" />
+                  <Bell className="h-4 w-4" />
                   {unreadCount > 0 && (
-                    <span className="absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full border border-[#0a0a0a] bg-[#FF2A7A] px-1 text-[10px] font-bold text-white">
+                    <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#2563EB] px-1 text-[10px] font-bold text-white">
                       {unreadCount}
                     </span>
                   )}

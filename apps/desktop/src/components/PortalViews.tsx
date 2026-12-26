@@ -231,7 +231,7 @@ export function OverviewView({
                 <button
                   type="button"
                   onClick={() => onInspectSession?.(openSession.id)}
-                  className="text-xs text-[var(--text-secondary)] hover:text-cyan-300 underline-offset-2 hover:underline cursor-pointer"
+                  className="text-xs text-[var(--text-secondary)] hover:text-[#2563EB] dark:text-blue-300 underline-offset-2 hover:underline cursor-pointer"
                 >
                   Clocked in at{' '}
                   {new Date(openSession.clockInAt).toLocaleTimeString([], {
@@ -245,7 +245,7 @@ export function OverviewView({
               <button
                 type="button"
                 onClick={() => onInspectSession?.(openSession.id)}
-                className="block font-mono text-3xl font-semibold tracking-tight tabular-nums hover:text-cyan-300 transition-colors cursor-pointer"
+                className="block font-mono text-3xl font-semibold tracking-tight tabular-nums hover:text-[#2563EB] dark:text-blue-300 transition-colors cursor-pointer"
                 title="Open full Session Intelligence & 7-Page PDF Report"
               >
                 {formatSecondsAsClock(liveTimers.elapsed)}
@@ -712,7 +712,7 @@ export function AttendanceView() {
                       onClick={() => setSelectedDate(key)}
                       className={`rounded-lg border p-2 text-left transition-colors cursor-pointer ${
                         active
-                          ? 'border-cyan-400 bg-cyan-500/12'
+                          ? 'border-cyan-400 bg-[#2563EB]/12'
                           : rec?.hasDataQualityWarning
                             ? 'border-amber-500/35 bg-amber-500/8'
                             : rec
@@ -992,7 +992,7 @@ export function SessionsView({
                         <button
                           type="button"
                           onClick={() => setDetailId(s.id)}
-                          className="text-left hover:text-cyan-300 underline-offset-2 hover:underline cursor-pointer"
+                          className="text-left hover:text-[#2563EB] dark:text-blue-300 underline-offset-2 hover:underline cursor-pointer"
                         >
                           {new Date(s.clockInAt).toLocaleString()}
                         </button>
@@ -1001,7 +1001,7 @@ export function SessionsView({
                         <button
                           type="button"
                           onClick={() => setDetailId(s.id)}
-                          className="hover:text-cyan-300 cursor-pointer"
+                          className="hover:text-[#2563EB] dark:text-blue-300 cursor-pointer"
                         >
                           {s.device?.deviceName ?? '—'}
                         </button>
@@ -1013,7 +1013,7 @@ export function SessionsView({
                           className="hover:text-cyan-200 cursor-pointer"
                         >
                           {formatSecondsAsClock(s.totalSeconds)} / {formatSecondsAsClock(s.breakSeconds)} /{' '}
-                          <span className="text-cyan-300">{formatSecondsAsClock(s.netWorkSeconds)}</span>
+                          <span className="text-[#2563EB] dark:text-blue-300">{formatSecondsAsClock(s.netWorkSeconds)}</span>
                         </button>
                       </td>
                       <td className="px-4 py-2.5 font-mono tabular-nums">
@@ -1121,7 +1121,7 @@ export function AnalyticsView() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold flex items-center gap-2">
-            <BarChart3 className="h-4 w-4 text-cyan-400" /> My Personal Analytics
+            <BarChart3 className="h-4 w-4 text-[#2563EB] dark:text-blue-400" /> My Personal Analytics
           </h2>
           <p className="text-xs text-[var(--text-secondary)]">
             Factual working-hour summaries derived from your verified sessions
@@ -1287,7 +1287,7 @@ export function AnalyticsView() {
                         </div>
                       )}
                     </div>
-                    <span className="font-mono tabular-nums text-cyan-300 shrink-0">
+                    <span className="font-mono tabular-nums text-[#2563EB] dark:text-blue-300 shrink-0">
                       {formatSecondsAsClock(app.seconds)}
                     </span>
                   </div>
@@ -1378,7 +1378,7 @@ export function DevicesView({
         <Card className="p-4 space-y-2">
           <div className="flex items-center justify-between font-semibold">
             <span className="flex items-center gap-2">
-              <Laptop className="h-4 w-4 text-cyan-400" /> A. Device Overview
+              <Laptop className="h-4 w-4 text-[#2563EB] dark:text-blue-400" /> A. Device Overview
             </span>
             <Badge tone={currentDev?.isActive ? 'emerald' : 'rose'}>
               {currentDev?.isActive ? 'Authorized' : 'Pending / Revoked'}
@@ -1437,7 +1437,7 @@ export function DevicesView({
         <Card className="p-4 space-y-2">
           <div className="flex items-center justify-between font-semibold">
             <span className="flex items-center gap-2">
-              <Cpu className="h-4 w-4 text-cyan-400" /> C. System &amp; Display Status
+              <Cpu className="h-4 w-4 text-[#2563EB] dark:text-blue-400" /> C. System &amp; Display Status
             </span>
             <Badge tone={tel?.isScreenLocked ? 'amber' : tel?.isDisplaySleeping ? 'neutral' : 'emerald'}>
               {tel?.isScreenLocked ? 'Screen Locked' : tel?.isDisplaySleeping ? 'Display Sleeping' : 'Active Screen'}
@@ -1474,7 +1474,7 @@ export function DevicesView({
         <Card className="p-4 space-y-2">
           <div className="flex items-center justify-between font-semibold">
             <span className="flex items-center gap-2">
-              <Wifi className="h-4 w-4 text-cyan-400" /> E. Network &amp; Sync States
+              <Wifi className="h-4 w-4 text-[#2563EB] dark:text-blue-400" /> E. Network &amp; Sync States
             </span>
             <Badge tone={tel?.backendReachable ?? online ? 'emerald' : 'rose'}>
               {tel?.backendReachable === false ? 'Backend Unreachable' : tel?.networkConnected === false ? 'No Adapter Link' : online ? 'Reachable' : 'Offline'}
@@ -1517,7 +1517,7 @@ export function DevicesView({
         <Card className="p-4 space-y-3">
           <div className="flex items-center justify-between">
             <div className="text-xs font-semibold flex items-center gap-2">
-              <Monitor className="h-4 w-4 text-cyan-400" /> Windows Integration Capabilities
+              <Monitor className="h-4 w-4 text-[#2563EB] dark:text-blue-400" /> Windows Integration Capabilities
             </div>
             <span className="text-[11px] text-[var(--text-muted)]">
               Updated per real OS check — unavailable integrations are never faked
@@ -1566,7 +1566,7 @@ export function DevicesView({
               <Card key={dev.id} className="p-4 space-y-2 text-xs">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 font-semibold">
-                    <Laptop className="h-4 w-4 text-cyan-400" />
+                    <Laptop className="h-4 w-4 text-[#2563EB] dark:text-blue-400" />
                     {dev.deviceName}
                     {isCurrent && <Badge tone="cyan">Current Device</Badge>}
                   </div>
@@ -1659,7 +1659,7 @@ export function NotificationsView({ onNavigate }: { onNavigate: (tab: PortalTab)
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-base font-semibold flex items-center gap-2">
-            <Bell className="h-4 w-4 text-cyan-400" /> Notifications
+            <Bell className="h-4 w-4 text-[#2563EB] dark:text-blue-400" /> Notifications
           </h2>
           <p className="text-xs text-[var(--text-secondary)]">
             Updates on correction decisions, device revocations, and session events
@@ -1695,7 +1695,7 @@ export function NotificationsView({ onNavigate }: { onNavigate: (tab: PortalTab)
               <div
                 key={n.id}
                 className={`flex items-center justify-between gap-3 px-4 py-3 text-xs ${
-                  !n.isRead ? 'bg-cyan-500/5' : ''
+                  !n.isRead ? 'bg-[#2563EB]/5' : ''
                 }`}
               >
                 <div className="space-y-1">
@@ -1960,7 +1960,7 @@ export function PrivacyView({ deviceId }: { deviceId: string | null }) {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-base font-semibold flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-cyan-400" /> Privacy &amp; Monitoring Transparency
+            <ShieldCheck className="h-4 w-4 text-[#2563EB] dark:text-blue-400" /> Privacy &amp; Monitoring Transparency
           </h2>
           <p className="text-[var(--text-secondary)]">
             SRS V1.0 privacy boundaries, retention policy, and acknowledgement status
@@ -2056,7 +2056,7 @@ export function SupportView() {
     <div className="space-y-5 animate-panel text-xs">
       <div>
         <h2 className="text-base font-semibold flex items-center gap-2">
-          <HelpCircle className="h-4 w-4 text-cyan-400" /> Help &amp; Support Center
+          <HelpCircle className="h-4 w-4 text-[#2563EB] dark:text-blue-400" /> Help &amp; Support Center
         </h2>
         <p className="text-[var(--text-secondary)]">
           Troubleshooting guidance and support requests for {query.data?.organizationName ?? 'Tekzow'}

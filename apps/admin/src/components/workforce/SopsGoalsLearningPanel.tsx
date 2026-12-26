@@ -265,7 +265,7 @@ export function SopsGoalsLearningPanel({
       <Card
         title="Workforce Advisory Insights & Early Warnings"
         subtitle="Factual PostgreSQL health & workflow alerts — zero automated disciplinary judgements"
-        action={<Lightbulb className="h-4 w-4 text-[#7546FF]" />}
+        action={<Lightbulb className="h-4 w-4 text-[#2563EB]" />}
       >
         {(insightsQuery.data ?? []).length === 0 ? (
           <EmptyState
@@ -277,7 +277,7 @@ export function SopsGoalsLearningPanel({
             {(insightsQuery.data ?? []).map((ins) => (
               <div
                 key={ins.id}
-                className="rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] p-4 space-y-1.5 text-xs"
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 space-y-1.5 text-xs"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="font-bold text-sm text-[var(--text-primary)]">{ins.title}</div>
@@ -294,7 +294,7 @@ export function SopsGoalsLearningPanel({
                 <p className="text-[var(--text-secondary)]">
                   <strong>Why it matters:</strong> {ins.whyItMatters}
                 </p>
-                <p className="text-[#7546FF] font-semibold">
+                <p className="text-[#2563EB] font-semibold">
                   Suggested Next Action: {ins.suggestedNextAction}
                 </p>
                 <p className="text-[10px] font-mono text-[var(--text-muted)]">{ins.policyNote}</p>
@@ -348,7 +348,7 @@ export function SopsGoalsLearningPanel({
                 {(learningQuery.data?.skills ?? []).map((sk) => (
                   <div
                     key={sk.id}
-                    className="flex items-center justify-between rounded-lg border border-[var(--border-ink)] bg-[var(--bg-elevated)] px-3 py-2 text-xs"
+                    className="flex items-center justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-xs"
                   >
                     <span>
                       <strong>{sk.name}</strong> ({sk.category}) — {sk.employee?.fullName}
@@ -376,11 +376,11 @@ export function SopsGoalsLearningPanel({
       <Card
         title="Versioned Standard Operating Procedures (SOPs)"
         subtitle="New policy versions preserve every prior acknowledgement for audit history"
-        action={<BookOpen className="h-4 w-4 text-[#7546FF]" />}
+        action={<BookOpen className="h-4 w-4 text-[#2563EB]" />}
       >
         {isManagement && (
-          <div className="rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] p-4 space-y-3 mb-5">
-            <div className="font-pixel text-[10px] uppercase text-[#7546FF]">
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 space-y-3 mb-5">
+            <div className="font-semibold tracking-wider text-[10px] uppercase text-[#2563EB]">
               Publish New SOP Document (v1)
             </div>
             <div className="grid gap-2 sm:grid-cols-3">
@@ -437,7 +437,7 @@ export function SopsGoalsLearningPanel({
               return (
                 <div
                   key={sop.id}
-                  className="rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] p-4 space-y-2.5 text-xs"
+                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 space-y-2.5 text-xs"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
@@ -448,7 +448,7 @@ export function SopsGoalsLearningPanel({
                       </div>
                       <h4 className="mt-1 font-bold text-sm">{sop.title}</h4>
                     </div>
-                    <div className="font-mono font-bold text-[#7546FF]">
+                    <div className="font-mono font-bold text-[#2563EB]">
                       {isManagement
                         ? `${ackCount} Acknowledgements on v${sop.currentVersionNum} (${sop.acknowledgements?.length ?? 0} total)`
                         : employeeAckedCurrent

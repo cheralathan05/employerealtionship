@@ -146,7 +146,7 @@ export default function FeaturesPage() {
       <main className="py-16 md:py-20">
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
           <div className="animate-panel-enter max-w-3xl">
-            <div className="inline-flex items-center gap-2 rounded border-2 border-[#0a0a0a] bg-[#FEF08A] px-3 py-1 font-pixel text-[10px] uppercase tracking-[0.16em] text-[#0a0a0a] shadow-[2px_2px_0_#0a0a0a]">
+            <div className="inline-flex items-center gap-2 rounded border border-[var(--border-subtle)] bg-amber-50 dark:bg-amber-500/15 px-3 py-1 font-semibold tracking-wider text-[10px] uppercase tracking-[0.16em] text-[var(--text-primary)] shadow-sm">
               Platform Capabilities · SRS V1.0
             </div>
             <h1 className="mt-4 font-display text-4xl md:text-5xl font-bold tracking-tight text-[var(--text-primary)]">
@@ -158,16 +158,16 @@ export default function FeaturesPage() {
             </p>
           </div>
 
-          <div className="mt-10 flex flex-wrap items-center gap-2.5 border-b-2 border-[var(--border-ink)] pb-6">
+          <div className="mt-10 flex flex-wrap items-center gap-2.5 border-b-2 border-[var(--border-subtle)] pb-6">
             {(['ALL', 'ADMIN', 'EMPLOYEE', 'SYSTEM'] as AudienceFilter[]).map((key) => (
               <button
                 key={key}
                 type="button"
                 onClick={() => setFilter(key)}
-                className={`rounded-lg border-2 border-[var(--border-ink)] px-5 py-2 font-pixel text-[10px] uppercase transition-all cursor-pointer ${
+                className={`rounded-lg border border-[var(--border-subtle)] px-5 py-2 font-semibold tracking-wider text-[10px] uppercase transition-all cursor-pointer ${
                   filter === key
-                    ? 'bg-[#7546FF] text-white shadow-[3px_3px_0_#0a0a0a]'
-                    : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[#FEF08A] hover:text-[#0a0a0a]'
+                    ? 'bg-[#2563EB] text-white shadow-sm'
+                    : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-amber-50 dark:bg-amber-500/15 hover:text-[var(--text-primary)]'
                 }`}
               >
                 {key === 'ALL'
@@ -187,13 +187,13 @@ export default function FeaturesPage() {
               return (
                 <div
                   key={feat.id}
-                  className="rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] p-7 shadow-[4px_4px_0_var(--shadow-ink)] transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5"
+                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-7 shadow-sm transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5"
                 >
                   <div className="flex items-start justify-between gap-4">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg border-2 border-[#0a0a0a] bg-[#7546FF] text-white shadow-[2px_2px_0_#0a0a0a]">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[#2563EB] text-white shadow-sm">
                       <Icon className="h-5 w-5" />
                     </div>
-                    <span className="rounded border-2 border-[var(--border-ink)] bg-[#FEF08A] px-2.5 py-0.5 font-pixel text-[9px] uppercase text-[#0a0a0a]">
+                    <span className="rounded border border-[var(--border-subtle)] bg-amber-50 dark:bg-amber-500/15 px-2.5 py-0.5 font-semibold tracking-wider text-[9px] uppercase text-[var(--text-primary)]">
                       {feat.audience}
                     </span>
                   </div>
@@ -204,12 +204,12 @@ export default function FeaturesPage() {
                   <ul className="mt-4 space-y-2 border-t-2 border-[var(--border-subtle)] pt-4 text-xs text-[var(--text-primary)]">
                     {feat.details.map((line) => (
                       <li key={line} className="flex items-start gap-2">
-                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 bg-[#7546FF]" />
+                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 bg-[#2563EB]" />
                         <span>{line}</span>
                       </li>
                     ))}
                   </ul>
-                  <div className="mt-4 font-mono text-[11px] font-bold text-[#7546FF]">
+                  <div className="mt-4 font-mono text-[11px] font-bold text-[#2563EB]">
                     Routes: {feat.routeHint}
                   </div>
                 </div>
@@ -217,7 +217,7 @@ export default function FeaturesPage() {
             })}
           </div>
 
-          <div className="mt-14 flex flex-wrap items-center justify-between gap-6 rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] p-8 shadow-[5px_5px_0_var(--shadow-ink)]">
+          <div className="mt-14 flex flex-wrap items-center justify-between gap-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 shadow-sm">
             <div>
               <h3 className="font-display text-2xl font-bold text-[var(--text-primary)]">
                 Ready to inspect the end-to-end flow?
@@ -229,13 +229,13 @@ export default function FeaturesPage() {
             <div className="flex items-center gap-3">
               <Link
                 href="/how-it-works"
-                className="inline-flex h-11 items-center gap-2 rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-canvas)] px-5 font-pixel text-[10px] uppercase text-[var(--text-primary)] shadow-[2px_2px_0_var(--shadow-ink)] hover:bg-[#FEF08A] hover:text-[#0a0a0a]"
+                className="inline-flex h-11 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-5 font-semibold tracking-wider text-[10px] uppercase text-[var(--text-primary)] shadow-sm hover:bg-amber-50 dark:bg-amber-500/15 hover:text-[var(--text-primary)]"
               >
                 How It Works <ArrowRight className="h-3.5 w-3.5" />
               </Link>
               <Link
                 href="/login"
-                className="inline-flex h-11 items-center gap-2 rounded-lg border-2 border-[#0a0a0a] bg-[#7546FF] px-6 font-pixel text-[10px] uppercase text-white shadow-[3px_3px_0_#0a0a0a]"
+                className="inline-flex h-11 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[#2563EB] px-6 font-semibold tracking-wider text-[10px] uppercase text-white shadow-sm"
               >
                 Sign In
               </Link>

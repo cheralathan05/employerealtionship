@@ -189,7 +189,7 @@ export function OnboardingWizard({
         <div className="flex items-center justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <span className="font-mono text-xs font-bold text-cyan-300">
+              <span className="font-mono text-xs font-bold text-[#2563EB] dark:text-blue-300">
                 {onboarding.employee.employeeCode}
               </span>
               <h1 className="text-base font-semibold">Employee Setup Wizard</h1>
@@ -216,7 +216,7 @@ export function OnboardingWizard({
                 onClick={() => num <= step && setStep(num)}
                 className={`rounded-lg border px-2 py-1.5 text-center transition-colors cursor-pointer ${
                   active
-                    ? 'border-cyan-500/50 bg-cyan-500/12 text-cyan-300 font-semibold'
+                    ? 'border-cyan-500/50 bg-[#2563EB]/12 text-[#2563EB] dark:text-blue-300 font-semibold'
                     : done
                       ? 'border-emerald-500/30 bg-emerald-500/8 text-emerald-300'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
@@ -231,7 +231,7 @@ export function OnboardingWizard({
         <Card className="p-6 space-y-5">
           {step === 1 && (
             <div className="space-y-4 text-xs">
-              <div className="flex items-center gap-2 text-sm font-semibold text-cyan-300">
+              <div className="flex items-center gap-2 text-sm font-semibold text-[#2563EB] dark:text-blue-300">
                 <Sparkles className="h-4 w-4" /> Welcome to {onboarding.employee.organizationName}
               </div>
               <p className="text-[var(--text-secondary)] leading-relaxed">
@@ -246,7 +246,7 @@ export function OnboardingWizard({
                 </div>
                 <div>
                   <div className="text-[var(--text-muted)]">Employee Code</div>
-                  <div className="mt-0.5 font-mono text-cyan-300">
+                  <div className="mt-0.5 font-mono text-[#2563EB] dark:text-blue-300">
                     {onboarding.employee.employeeCode}
                   </div>
                 </div>
@@ -278,7 +278,7 @@ export function OnboardingWizard({
           {step === 2 && (
             <div className="space-y-4 text-xs">
               <div className="flex items-center gap-2 text-sm font-semibold">
-                <UserCheck className="h-4 w-4 text-cyan-400" /> Verify Employee Information
+                <UserCheck className="h-4 w-4 text-[#2563EB] dark:text-blue-400" /> Verify Employee Information
               </div>
               <p className="text-[var(--text-secondary)]">
                 Organization-controlled fields are read-only. You may update your optional contact
@@ -324,7 +324,7 @@ export function OnboardingWizard({
             <div className="space-y-4 text-xs">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-sm font-semibold">
-                  <Laptop className="h-4 w-4 text-cyan-400" /> Device Registration
+                  <Laptop className="h-4 w-4 text-[#2563EB] dark:text-blue-400" /> Device Registration
                 </div>
                 <Badge tone={deviceRegistered ? 'emerald' : 'amber'}>
                   {deviceRegistered ? 'Registered' : 'Not Registered'}
@@ -379,7 +379,7 @@ export function OnboardingWizard({
           {step === 4 && (
             <div className="space-y-4 text-xs">
               <div className="flex items-center gap-2 text-sm font-semibold">
-                <ShieldCheck className="h-4 w-4 text-cyan-400" /> Privacy &amp; Monitoring Notice
+                <ShieldCheck className="h-4 w-4 text-[#2563EB] dark:text-blue-400" /> Privacy &amp; Monitoring Notice
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/5 p-3 space-y-1">
@@ -420,7 +420,7 @@ export function OnboardingWizard({
           {step === 5 && (
             <div className="space-y-4 text-xs">
               <div className="flex items-center gap-2 text-sm font-semibold">
-                <Lock className="h-4 w-4 text-cyan-400" /> Desktop Input Capability Check
+                <Lock className="h-4 w-4 text-[#2563EB] dark:text-blue-400" /> Desktop Input Capability Check
               </div>
               <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 space-y-2">
                 <div className="flex items-center justify-between">

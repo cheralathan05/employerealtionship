@@ -519,10 +519,11 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
   useEffect(() => {
     let active = true;
     const syncLifecycle = async () => {
-      const h = await queryAgent<{ ok: boolean }>('/health');
+      const h = await queryAgent<{ ok: boolean; source?: string }>('/health');
       if (!active) return;
-      setAgentOnline(Boolean(h?.ok));
-      if (!h?.ok) return;
+      const isNativeDesktop = Boolean(h?.ok && h?.source === 'tekzow-tauri-native');
+      setAgentOnline(isNativeDesktop);
+      if (!isNativeDesktop) return;
       if (!openSession) {
         await queryAgent('/collector/stop', { method: 'POST' });
       } else {
@@ -1252,6 +1253,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
       }).catch(() => undefined);
       await apiFetch('/employee/onboarding/complete', { method: 'POST' }).catch(() => undefined);
       await queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
+      await queryClient.invalidateQueries({ queryKey: ['desktop-banner-tracking-status'] });
       toast.success(`Registered ${res.device.deviceName}`);
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Device registration failed');
@@ -1576,20 +1578,19 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
       {/* Sidebar */}
       <aside
         aria-label="Employee Navigation"
-        className={`fixed inset-y-0 left-0 z-40 flex flex-col border-r-2 border-[var(--border-ink)] bg-[var(--bg-surface)] transition-all duration-200 md:static ${
+        className={`fixed inset-y-0 left-0 z-40 flex flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-all duration-200 md:static ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
-        } ${sidebarCollapsed ? 'w-16' : 'w-64'}`}
+        } ${sidebarCollapsed ? 'w-16' : 'w-60'}`}
       >
-        <div className="h-14 flex items-center justify-between px-3 border-b-2 border-[var(--border-ink)] shrink-0">
+        <div className="h-14 flex items-center justify-between px-4 border-b border-[var(--border-subtle)] shrink-0">
           {!sidebarCollapsed && (
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="h-8 w-8 rounded-lg bg-[#8BAC0F] border-2 border-[#0a0a0a] shadow-[2px_2px_0_var(--shadow-ink)] flex items-center justify-center text-[#0a0a0a] font-pixel font-bold text-[11px] shrink-0">
-                TZ
+              <div className="h-8 w-8 rounded-lg bg-[#2563EB] flex items-center justify-center text-white font-bold text-xs shadow-xs shrink-0">
+                T
               </div>
               <div className="min-w-0">
-                <div className="font-display text-sm font-bold tracking-tight truncate">Tekzow</div>
-                <div className="font-pixel text-[9px] text-[var(--text-muted)] uppercase truncate">
-                  Employee Hub
+                <div className="text-[15px] font-bold tracking-tight text-[var(--text-primary)] truncate">
+                  Tekzow
                 </div>
               </div>
             </div>
@@ -1598,49 +1599,49 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
             type="button"
             title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             onClick={() => setSidebarCollapsed((c) => !c)}
-            className="hidden md:flex h-8 w-8 items-center justify-center rounded-lg border border-transparent text-[var(--text-muted)] hover:border-[var(--border-ink)] hover:bg-[#FEF08A] hover:text-[#0a0a0a] cursor-pointer transition-colors"
+            className="hidden md:flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
           >
             {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
           </button>
           <button
             type="button"
             onClick={() => setMobileMenuOpen(false)}
-            className="md:hidden h-8 w-8 flex items-center justify-center rounded-lg text-[var(--text-muted)]"
+            className="md:hidden h-8 w-8 flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-elevated)]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {!sidebarCollapsed && (
-          <div className="mx-3 mt-3 rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] p-2.5 text-xs space-y-1 shadow-[3px_3px_0_var(--shadow-ink)]">
+          <div className="mx-3 mt-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-xs space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-display font-bold truncate">{meQuery.data.fullName}</span>
-              <Badge tone="emerald">ACTIVE</Badge>
+              <span className="font-semibold text-[var(--text-primary)] truncate">{meQuery.data.fullName}</span>
+              <Badge tone="emerald">Active</Badge>
             </div>
             <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
-              <span className="font-mono font-bold text-[var(--text-primary)]">{meQuery.data.employeeCode}</span>
+              <span className="font-mono font-medium text-[var(--text-secondary)]">{meQuery.data.employeeCode}</span>
               <span className="truncate">{meQuery.data.department}</span>
             </div>
-            <div className="flex items-center justify-between pt-1 border-t border-[var(--border-subtle)] text-[10px]">
+            <div className="flex items-center justify-between pt-1.5 border-t border-[var(--border-subtle)] text-[11px]">
               <span className="flex items-center gap-1.5 text-[var(--text-secondary)]">
-                <span className={`h-2 w-2 rounded-full border border-[#0a0a0a] ${socketConnected ? 'bg-[#8BAC0F]' : 'bg-[#FACC15]'}`} />
-                {socketConnected ? 'Live Connected' : 'REST Connected'}
+                <span className={`h-2 w-2 rounded-full ${socketConnected ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                {socketConnected ? 'Live' : 'Connected'}
               </span>
-              <span className="font-mono font-semibold text-[var(--text-primary)]">
+              <span className="font-medium text-[var(--text-primary)]">
                 {openSession
                   ? openSession.status === 'ON_BREAK'
-                    ? 'ON BREAK'
+                    ? 'On Break'
                     : isCurrentlyIdle
-                      ? 'IDLE'
-                      : 'ACTIVE'
-                  : 'NOT CLOCKED IN'}
+                      ? 'Idle'
+                      : 'Working'
+                  : 'Not Clocked In'}
               </span>
             </div>
           </div>
         )}
 
-        <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-1">
-          {NAV_ITEMS.map((item, idx) => {
+        <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-0.5">
+          {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
             return (
@@ -1653,33 +1654,27 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                   setMobileMenuOpen(false);
                 }}
                 aria-current={active ? 'page' : undefined}
-                className={`w-full flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium transition-all cursor-pointer ${
+                className={`w-full flex items-center justify-between rounded-lg px-2.5 py-2 text-[13px] transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#2563EB] text-white font-bold border-2 border-[var(--border-ink)] shadow-[3px_3px_0_var(--shadow-ink)]'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] border-2 border-transparent hover:border-[var(--border-subtle)]'
+                    ? 'bg-[var(--accent-soft)] text-[#2563EB] dark:text-blue-400 font-semibold'
+                    : 'text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
                 }`}
               >
-                <span className="flex items-center gap-2 min-w-0">
-                  {!sidebarCollapsed && (
-                    <span
-                      aria-hidden="true"
-                      className={`font-mono text-[10px] w-4 shrink-0 ${
-                        active ? 'text-[#DBEAFE]' : 'text-[var(--text-muted)]'
-                      }`}
-                    >
-                      {String(idx + 1).padStart(2, '0')}
-                    </span>
-                  )}
-                  <Icon className="h-4 w-4 shrink-0" />
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <Icon
+                    className={`h-4 w-4 shrink-0 ${
+                      active ? 'text-[#2563EB] dark:text-blue-400' : 'text-[var(--text-muted)]'
+                    }`}
+                  />
                   {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
                 </span>
                 {!sidebarCollapsed && item.id === 'notifications' && unreadCount > 0 && (
-                  <span className="rounded-full border border-[#0a0a0a] bg-[#FF2A7A] text-white px-1.5 py-0.5 text-[10px] font-mono font-bold">
+                  <span className="rounded-full bg-[#DC2626] text-white px-1.5 py-0.5 text-[10px] font-semibold">
                     {unreadCount}
                   </span>
                 )}
                 {!sidebarCollapsed && item.id === 'messages' && totalUnreadChat > 0 && (
-                  <span className="rounded-full border border-[#0a0a0a] bg-[#7546FF] text-white px-1.5 py-0.5 text-[10px] font-mono font-bold">
+                  <span className="rounded-full bg-[#2563EB] text-white px-1.5 py-0.5 text-[10px] font-semibold">
                     {totalUnreadChat}
                   </span>
                 )}
@@ -1688,11 +1683,11 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
           })}
         </nav>
 
-        <div className="p-2.5 border-t-2 border-[var(--border-ink)]">
+        <div className="p-3 border-t border-[var(--border-subtle)]">
           <button
             type="button"
             onClick={logout}
-            className="w-full flex items-center gap-2.5 rounded-lg border-2 border-transparent px-2.5 py-2 text-xs font-medium text-[var(--text-secondary)] hover:border-[#0a0a0a] hover:text-white hover:bg-[#FF2A7A] cursor-pointer transition-colors"
+            className="w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium text-[var(--text-secondary)] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer transition-colors"
           >
             <LogOut className="h-4 w-4 shrink-0" />
             {!sidebarCollapsed && <span>Sign Out</span>}
@@ -1702,48 +1697,36 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
 
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
-        <header className="h-14 border-b-2 border-[var(--border-ink)] bg-[var(--bg-surface)] px-4 md:px-6 flex items-center justify-between gap-3 shrink-0">
+        <header className="h-14 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 md:px-6 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="md:hidden h-8 w-8 flex items-center justify-center rounded-lg border-2 border-[var(--border-ink)]"
+              className="md:hidden h-9 w-9 flex items-center justify-center rounded-lg border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)]"
             >
               <Menu className="h-4 w-4" />
             </button>
             <div className="min-w-0">
-              <div className="text-[10px] font-mono text-[var(--text-muted)]">
-                {meQuery.data.designation} · {meQuery.data.department} · Self-Service
+              <div className="text-[11px] text-[var(--text-muted)]">
+                {meQuery.data.designation} · {meQuery.data.department}
               </div>
-              <h1 className="font-display text-sm font-bold truncate">{activeNav.label}</h1>
+              <h1 className="text-sm font-semibold text-[var(--text-primary)] truncate">{activeNav.label}</h1>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             {data && (
-              <div className="hidden lg:inline-flex items-center gap-2 rounded-lg border-2 border-[#0a0a0a] bg-[#FEF08A] px-3 py-1 font-mono text-[11px] font-bold text-[#0a0a0a] shadow-[2px_2px_0_#0a0a0a]">
-                <span>TARGET {formatMinutesAsHoursMinutes(data.employee.dailyTargetMinutes)}</span>
+              <div className="hidden lg:inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-[#EFF6FF] dark:border-blue-500/30 dark:bg-blue-500/10 px-3 py-1.5 text-xs font-semibold text-[#2563EB] dark:text-blue-400">
+                <span>Daily Target: {formatMinutesAsHoursMinutes(data.employee.dailyTargetMinutes)}</span>
               </div>
             )}
             <button
               type="button"
-              onClick={() => router.push('/onboarding/employee')}
-              className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-lg border-2 border-[#0a0a0a] bg-[#DCE8B2] px-2.5 font-pixel text-[9px] uppercase font-bold text-[#1A2E05] shadow-[2px_2px_0_#0a0a0a] hover:-translate-y-0.5 transition-transform cursor-pointer"
-            >
-              <Sparkles className="h-3 w-3" />
-              <span>Story Tour</span>
-            </button>
-            <button
-              type="button"
               onClick={toggleTheme}
-              className={`h-8 w-8 rounded-lg border-2 border-[var(--border-ink)] shadow-[2px_2px_0_var(--shadow-ink)] flex items-center justify-center cursor-pointer transition-colors ${
-                theme === 'dark'
-                  ? 'bg-[#dc2626] text-white hover:bg-[#ef4444]'
-                  : 'bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[#FEF08A] hover:text-[#0a0a0a]'
-              }`}
-              title={theme === 'dark' ? 'Switch to Light Paper Grid' : 'Switch to Red & White Mode'}
+              className="h-8.5 w-8.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
+              title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             >
-              {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
             <Button variant="secondary" size="sm" onClick={() => navigateTab('notifications')}>
               <Bell className="h-3.5 w-3.5" />
@@ -1840,14 +1823,14 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
 
                     {/* Current Session Console Card (PixelFolio Window Chrome + Handheld Olive LCD Clock) */}
                     <Card className="overflow-hidden">
-                      <div className="flex items-center justify-between border-b-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] px-4 py-2 text-[11px]">
+                      <div className="flex items-center justify-between border-b-2 border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2 text-[11px]">
                         <div className="flex items-center gap-2">
                           <span className="flex items-center gap-1" aria-hidden="true">
-                            <span className="h-2.5 w-2.5 border border-[#0a0a0a] bg-[#FF2A7A]" />
-                            <span className="h-2.5 w-2.5 border border-[#0a0a0a] bg-[#FACC15]" />
-                            <span className="h-2.5 w-2.5 border border-[#0a0a0a] bg-[#00E5FF]" />
+                            <span className="h-2.5 w-2.5 border border-[var(--border-subtle)] bg-[#DC2626]" />
+                            <span className="h-2.5 w-2.5 border border-[var(--border-subtle)] bg-[#FACC15]" />
+                            <span className="h-2.5 w-2.5 border border-[var(--border-subtle)] bg-[#00E5FF]" />
                           </span>
-                          <span className="font-pixel text-[10px] uppercase text-[var(--text-primary)] ml-1">
+                          <span className="font-semibold tracking-wider text-[10px] uppercase text-[var(--text-primary)] ml-1">
                             Work Session Console
                           </span>
                         </div>
@@ -1883,7 +1866,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                               <button
                                 type="button"
                                 onClick={() => router.push(`/employee/sessions/${openSession.id}`)}
-                                className="text-xs font-medium text-[var(--text-secondary)] hover:text-[#7546FF] underline-offset-2 hover:underline cursor-pointer"
+                                className="text-xs font-medium text-[var(--text-secondary)] hover:text-[#2563EB] underline-offset-2 hover:underline cursor-pointer"
                               >
                                 Clocked in at {formatIstTimestamp(openSession.clockInAt)}
                               </button>
@@ -1899,14 +1882,14 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                                 title="Browsers block reading keystrokes in other tabs. Click to download & run the local Windows Agent for all-tab & all-app detection."
                                 className="cursor-pointer"
                               >
-                                <Badge className="rotate-1 hover:bg-[#FEF08A]" tone="neutral">
+                                <Badge className="rotate-1 hover:bg-amber-50 dark:bg-amber-500/15" tone="neutral">
                                   Browser Tab Only · Enable All-Tab Agent →
                                 </Badge>
                               </button>
                             )}
                           </div>
 
-                          <div className="inline-block rounded-xl border-2 border-[#0a0a0a] bg-[#DCE8B2] px-5 py-2.5 shadow-[3px_3px_0_var(--shadow-ink)]">
+                          <div className="inline-block rounded-xl border border-[var(--border-subtle)] bg-[#DCE8B2] px-5 py-2.5 shadow-xs">
                             {openSession ? (
                               <button
                                 type="button"
@@ -2004,13 +1987,18 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                                 (s, b) => s + (Number(b.idleSeconds) || 0),
                                 0,
                               );
-                              const liveSessionActive =
+                              const rawActive =
                                 openSession.activeSeconds + pendingAct + liveSegmentState.active;
-                              const liveSessionIdle =
+                              const rawIdle =
                                 openSession.idleSeconds + pendingIdl + liveSegmentState.idle;
+                              const liveSessionActive = Math.min(liveTimers.net, Math.max(0, rawActive));
+                              const liveSessionIdle = Math.min(
+                                Math.max(0, liveTimers.net - liveSessionActive),
+                                Math.max(0, rawIdle),
+                              );
                               const liveSessionUnverified = Math.max(
-                                openSession.unclassifiedSeconds + liveSegmentState.unverified,
-                                Math.max(0, liveTimers.net - liveSessionActive - liveSessionIdle),
+                                0,
+                                liveTimers.net - liveSessionActive - liveSessionIdle,
                               );
                               return (
                                 <>
@@ -2028,9 +2016,6 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                                   </span>
                                   <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5 text-amber-500">
                                     Session Idle: <strong>{formatSecondsAsClock(liveSessionIdle)}</strong>
-                                  </span>
-                                  <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5 text-cyan-500">
-                                    Session Unverified: <strong>{formatSecondsAsClock(liveSessionUnverified)}</strong>
                                   </span>
                                 </>
                               );
@@ -2082,9 +2067,9 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
 
                     {/* Active Smart Time & Break Scheduler Live Bar */}
                     {activeSchedule && activeLiveSchedule && activeSchedule.isEnabled && (
-                      <Card className="p-4 flex flex-wrap items-center justify-between gap-3 border-[#7546FF]/40 bg-[#7546FF]/5 text-xs">
+                      <Card className="p-4 flex flex-wrap items-center justify-between gap-3 border-[#2563EB]/40 bg-[#2563EB]/5 text-xs">
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="flex h-9 w-9 items-center justify-center rounded-lg border-2 border-[#0a0a0a] bg-[#7546FF] text-white shrink-0">
+                          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[#2563EB] text-white shrink-0">
                             <AlarmClock className="h-4 w-4" />
                           </div>
                           <div className="min-w-0">
@@ -2188,17 +2173,23 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                             0,
                           )
                         : 0;
-                      const liveSessionActive = openSession
+                      const rawLiveActive = openSession
                         ? openSession.activeSeconds + pendingAct + liveSegmentState.active
                         : 0;
-                      const liveSessionIdle = openSession
+                      const rawLiveIdle = openSession
                         ? openSession.idleSeconds + pendingIdl + liveSegmentState.idle
                         : 0;
-                      const liveSessionUncl = openSession
-                        ? Math.max(
-                            openSession.unclassifiedSeconds + pendingUnc + liveSegmentState.unverified,
-                            Math.max(0, liveTimers.net - liveSessionActive - liveSessionIdle),
+                      const liveSessionActive = openSession
+                        ? Math.min(liveTimers.net, Math.max(0, rawLiveActive))
+                        : 0;
+                      const liveSessionIdle = openSession
+                        ? Math.min(
+                            Math.max(0, liveTimers.net - liveSessionActive),
+                            Math.max(0, rawLiveIdle),
                           )
+                        : 0;
+                      const liveSessionUncl = openSession
+                        ? Math.max(0, liveTimers.net - liveSessionActive - liveSessionIdle)
                         : 0;
                       const liveActiveMin = Math.max(
                         data.todaySummary?.activeMinutes ?? 0,
@@ -2396,9 +2387,9 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
 
                     {/* Workforce Connection, Action Centre & Personal Progress (Live PostgreSQL) */}
                     {employeeHomeQuery.data && (
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                        <div className="rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] p-4 shadow-[3px_3px_0_var(--shadow-ink)] flex flex-col justify-between gap-2">
-                          <div className="font-pixel text-[9px] uppercase text-[#7546FF]">
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-xs flex flex-col justify-between gap-2">
+                          <div className="font-semibold tracking-wider text-[9px] uppercase text-[#2563EB]">
                             Workforce Connection
                           </div>
                           <div>
@@ -2414,8 +2405,8 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                           </Button>
                         </div>
 
-                        <div className="rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] p-4 shadow-[3px_3px_0_var(--shadow-ink)] flex flex-col justify-between gap-2">
-                          <div className="font-pixel text-[9px] uppercase text-[#7546FF]">
+                        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-xs flex flex-col justify-between gap-2">
+                          <div className="font-semibold tracking-wider text-[9px] uppercase text-[#2563EB]">
                             Goals &amp; Reviews
                           </div>
                           <div>
@@ -2431,25 +2422,8 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                           </Button>
                         </div>
 
-                        <div className="rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] p-4 shadow-[3px_3px_0_var(--shadow-ink)] flex flex-col justify-between gap-2">
-                          <div className="font-pixel text-[9px] uppercase text-[#7546FF]">
-                            Action Centre
-                          </div>
-                          <div>
-                            <div className="font-bold text-sm text-[var(--text-primary)]">
-                              {employeeHomeQuery.data.unacknowledgedSopCount ?? 0} Pending SOP(s)
-                            </div>
-                            <div className="text-xs text-[var(--text-secondary)]">
-                              {employeeHomeQuery.data.openRequestCount ?? 0} Open Request(s)
-                            </div>
-                          </div>
-                          <Button size="sm" variant="secondary" onClick={() => navigateTab('sops')}>
-                            Inspect SOPs
-                          </Button>
-                        </div>
-
-                        <div className="rounded-xl border-2 border-[var(--border-ink)] bg-[#FEF08A] p-4 text-[#0a0a0a] shadow-[3px_3px_0_#0a0a0a] flex flex-col justify-between gap-2">
-                          <div className="font-pixel text-[9px] uppercase">
+                        <div className="rounded-xl border border-[var(--border-subtle)] bg-amber-50 dark:bg-amber-500/15 p-4 text-[#0a0a0a] shadow-xs flex flex-col justify-between gap-2">
+                          <div className="font-semibold tracking-wider text-[9px] uppercase">
                             Recognition &amp; Bonuses
                           </div>
                           <div>

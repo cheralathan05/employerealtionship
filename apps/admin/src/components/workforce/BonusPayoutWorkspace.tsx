@@ -367,7 +367,7 @@ export function BonusPayoutWorkspace({ isManagement }: { isManagement: boolean }
       <div className="space-y-6 animate-panel-enter">
         {/* Top 4 KPI Cards — Black & White + Subtle Gold */}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl border-2 border-[#0a0a0a] bg-[var(--bg-surface)] p-4 shadow-[4px_4px_0_var(--shadow-ink)]">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-xs">
             <div className="h-1 w-full rounded bg-[#D4AF37] mb-3" />
             <div className="flex items-center justify-between text-[11px] font-mono uppercase text-[var(--text-muted)]">
               <span>Total Bonuses Received</span>
@@ -379,7 +379,7 @@ export function BonusPayoutWorkspace({ isManagement }: { isManagement: boolean }
             <div className="text-xs text-[var(--text-secondary)]">Confirmed provider payouts</div>
           </div>
 
-          <div className="rounded-xl border-2 border-[#0a0a0a] bg-[var(--bg-surface)] p-4 shadow-[4px_4px_0_var(--shadow-ink)]">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-xs">
             <div className="h-1 w-full rounded bg-[#0a0a0a] mb-3" />
             <div className="flex items-center justify-between text-[11px] font-mono uppercase text-[var(--text-muted)]">
               <span>Latest Bonus Received</span>
@@ -395,7 +395,7 @@ export function BonusPayoutWorkspace({ isManagement }: { isManagement: boolean }
             </div>
           </div>
 
-          <div className="rounded-xl border-2 border-[#0a0a0a] bg-[var(--bg-surface)] p-4 shadow-[4px_4px_0_var(--shadow-ink)]">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-xs">
             <div className="h-1 w-full rounded bg-[#D4AF37] mb-3" />
             <div className="flex items-center justify-between text-[11px] font-mono uppercase text-[var(--text-muted)]">
               <span>Monthly Bonus Total</span>
@@ -407,7 +407,7 @@ export function BonusPayoutWorkspace({ isManagement }: { isManagement: boolean }
             <div className="text-xs text-[var(--text-secondary)]">Month {empData.currentMonth}</div>
           </div>
 
-          <div className="rounded-xl border-2 border-[#D4AF37] bg-[#0a0a0a] p-4 text-white shadow-[4px_4px_0_var(--shadow-ink)]">
+          <div className="rounded-xl border border-amber-200 bg-amber-50/80 dark:border-amber-500/30 dark:bg-amber-500/10 p-4 text-slate-900 dark:text-white shadow-xs">
             <div className="h-1 w-full rounded bg-[#D4AF37] mb-3" />
             <div className="flex items-center justify-between text-[11px] font-mono uppercase text-[#D4AF37]">
               <span>Lifetime Bonus Total</span>
@@ -422,7 +422,7 @@ export function BonusPayoutWorkspace({ isManagement }: { isManagement: boolean }
 
         {/* Highlighted Bonus Notification Card */}
         {latest && (
-          <div className="rounded-xl border-2 border-[#D4AF37] bg-[#0a0a0a] p-5 text-white shadow-[5px_5px_0_#D4AF37] transition-all">
+          <div className="rounded-xl border border-amber-200 bg-amber-50/80 dark:border-amber-500/30 dark:bg-amber-500/10 p-5 text-slate-900 dark:text-white shadow-xs transition-all">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="space-y-1.5">
                 <div className="inline-flex items-center gap-2 rounded border border-[#D4AF37] bg-[#D4AF37]/15 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#FACC15]">
@@ -468,7 +468,7 @@ export function BonusPayoutWorkspace({ isManagement }: { isManagement: boolean }
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="border-b-2 border-[var(--border-ink)] font-mono text-[11px] uppercase text-[var(--text-muted)]">
+                <thead className="border-b-2 border-[var(--border-subtle)] font-mono text-[11px] uppercase text-[var(--text-muted)]">
                   <tr>
                     <th className="py-2.5 pr-3">Date</th>
                     <th className="py-2.5 pr-3">Category</th>
@@ -596,7 +596,7 @@ export function BonusPayoutWorkspace({ isManagement }: { isManagement: boolean }
     <div className="space-y-6 animate-panel-enter">
       {/* Provider & Email Connection Status Bar */}
       {overview && (
-        <div className="rounded-xl border-2 border-[#0a0a0a] bg-[#0a0a0a] px-4 py-3 text-white shadow-[4px_4px_0_#D4AF37] flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="rounded-xl border border-blue-200 bg-[#EFF6FF] dark:border-blue-500/30 dark:bg-blue-500/10 px-4 py-3 text-slate-900 dark:text-white shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-3">
             <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-400">
               <CheckCircle2 className="h-3.5 w-3.5" />
@@ -619,7 +619,7 @@ export function BonusPayoutWorkspace({ isManagement }: { isManagement: boolean }
       {/* Top 4 Admin Summary Cards */}
       {overview && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl border-2 border-[#0a0a0a] bg-[#0a0a0a] p-4 text-white shadow-[4px_4px_0_#D4AF37]">
+          <div className="rounded-xl border border-blue-200 bg-[#EFF6FF] dark:border-blue-500/30 dark:bg-blue-500/10 p-4 text-slate-900 dark:text-white shadow-xs">
             <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[#D4AF37]">
               <span>Lifetime Paid Bonuses</span>
               <Banknote className="h-4 w-4" />
@@ -630,7 +630,7 @@ export function BonusPayoutWorkspace({ isManagement }: { isManagement: boolean }
             <div className="text-xs text-zinc-300">{overview.summary.paidCount} confirmed payouts</div>
           </div>
 
-          <div className="rounded-xl border-2 border-[#0a0a0a] bg-[var(--bg-surface)] p-4 shadow-[4px_4px_0_var(--shadow-ink)]">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-xs">
             <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--text-muted)]">
               <span>This Month ({overview.currentMonth})</span>
               <Calendar className="h-4 w-4 text-[#D4AF37]" />
@@ -641,7 +641,7 @@ export function BonusPayoutWorkspace({ isManagement }: { isManagement: boolean }
             <div className="text-xs text-[var(--text-secondary)]">Confirmed monthly disbursements</div>
           </div>
 
-          <div className="rounded-xl border-2 border-[#0a0a0a] bg-[var(--bg-surface)] p-4 shadow-[4px_4px_0_var(--shadow-ink)]">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-xs">
             <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--text-muted)]">
               <span>Processing / Failed</span>
               <Clock className="h-4 w-4 text-amber-500" />
@@ -652,7 +652,7 @@ export function BonusPayoutWorkspace({ isManagement }: { isManagement: boolean }
             <div className="text-xs text-[var(--text-secondary)]">Awaiting confirmation or failed</div>
           </div>
 
-          <div className="rounded-xl border-2 border-[#0a0a0a] bg-[var(--bg-surface)] p-4 shadow-[4px_4px_0_var(--shadow-ink)]">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-xs">
             <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--text-muted)]">
               <span>Email Alerts Failed</span>
               <Mail className="h-4 w-4 text-rose-500" />
@@ -721,7 +721,7 @@ export function BonusPayoutWorkspace({ isManagement }: { isManagement: boolean }
 
               {/* Bulk Amount Helper */}
               {selectedIds.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#D4AF37] bg-[#FEF08A]/30 p-2.5 text-xs">
+                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#D4AF37] bg-amber-50/70 dark:bg-amber-500/10 p-2.5 text-xs">
                   <span className="font-semibold text-[var(--text-primary)]">
                     {selectedIds.length} selected · Quick fill amount:
                   </span>
@@ -752,8 +752,8 @@ export function BonusPayoutWorkspace({ isManagement }: { isManagement: boolean }
                         key={emp.id}
                         className={`rounded-lg border-2 p-3 flex flex-wrap items-center justify-between gap-3 transition-all ${
                           checked
-                            ? 'border-[#D4AF37] bg-[#0a0a0a] text-white shadow-[3px_3px_0_#D4AF37]'
-                            : 'border-[var(--border-ink)] bg-[var(--bg-elevated)]'
+                            ? 'border-[#D4AF37] bg-[#0a0a0a] text-white shadow-xs'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)]'
                         }`}
                       >
                         <label className="flex items-center gap-2.5 cursor-pointer min-w-[200px] flex-1">
@@ -788,7 +788,7 @@ export function BonusPayoutWorkspace({ isManagement }: { isManagement: boolean }
                               onChange={(e) =>
                                 setAmountMajorById((prev) => ({ ...prev, [emp.id]: e.target.value }))
                               }
-                              className="w-28 h-8 bg-white text-[#0a0a0a] border-[#D4AF37]"
+                              className="w-28 h-8 bg-white text-[var(--text-primary)] border-[#D4AF37]"
                               placeholder="Amount"
                             />
                           </div>
@@ -801,7 +801,7 @@ export function BonusPayoutWorkspace({ isManagement }: { isManagement: boolean }
             </div>
 
             {/* Right: Category, Currency, Reason & Review Trigger */}
-            <div className="lg:col-span-5 rounded-xl border-2 border-[#0a0a0a] bg-[var(--bg-elevated)] p-4 space-y-3.5 flex flex-col justify-between">
+            <div className="lg:col-span-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 space-y-3.5 flex flex-col justify-between">
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
@@ -879,7 +879,7 @@ export function BonusPayoutWorkspace({ isManagement }: { isManagement: boolean }
                   />
                 </div>
 
-                <div className="rounded-lg border-2 border-[#0a0a0a] bg-[#0a0a0a] p-3.5 text-white space-y-1">
+                <div className="rounded-lg border border-blue-200 bg-[#EFF6FF] dark:border-blue-500/30 dark:bg-blue-500/10 p-3.5 text-slate-900 dark:text-white space-y-1">
                   <div className="flex items-center justify-between text-xs text-zinc-300">
                     <span>Selected Employees</span>
                     <span className="font-mono font-bold text-white">{selectedIds.length}</span>
@@ -954,7 +954,7 @@ export function BonusPayoutWorkspace({ isManagement }: { isManagement: boolean }
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b-2 border-[var(--border-ink)] font-mono text-[11px] uppercase text-[var(--text-muted)]">
+              <thead className="border-b-2 border-[var(--border-subtle)] font-mono text-[11px] uppercase text-[var(--text-muted)]">
                 <tr>
                   <th className="py-2.5 pr-3">Date</th>
                   <th className="py-2.5 pr-3">Employee</th>
@@ -1018,7 +1018,7 @@ export function BonusPayoutWorkspace({ isManagement }: { isManagement: boolean }
                                 href={tx.checkoutUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-1 rounded border border-[var(--border-ink)] bg-[var(--bg-surface)] px-2 py-1 text-[11px] font-semibold hover:bg-[#FEF08A] hover:text-[#0a0a0a]"
+                                className="inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 text-[11px] font-semibold hover:bg-amber-50 hover:text-amber-900"
                               >
                                 <ExternalLink className="h-3 w-3" /> Pay
                               </a>
@@ -1060,7 +1060,7 @@ export function BonusPayoutWorkspace({ isManagement }: { isManagement: boolean }
         >
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b-2 border-[var(--border-ink)] font-mono text-[11px] uppercase text-[var(--text-muted)]">
+              <thead className="border-b-2 border-[var(--border-subtle)] font-mono text-[11px] uppercase text-[var(--text-muted)]">
                 <tr>
                   <th className="py-2 pr-3">Timestamp</th>
                   <th className="py-2 pr-3">Recipient</th>
@@ -1102,7 +1102,7 @@ export function BonusPayoutWorkspace({ isManagement }: { isManagement: boolean }
         description="Verify recipients, custom bonus amounts, and category before confirming this bonus payout."
       >
         <div className="space-y-4 text-xs">
-          <div className="rounded-lg border-2 border-[#0a0a0a] bg-[#0a0a0a] p-3.5 text-white space-y-1">
+          <div className="rounded-lg border border-blue-200 bg-[#EFF6FF] dark:border-blue-500/30 dark:bg-blue-500/10 p-3.5 text-slate-900 dark:text-white space-y-1">
             <div className="flex justify-between">
               <span className="text-zinc-400">Category</span>
               <span className="font-bold text-[#D4AF37]">{BONUS_CATEGORY_LABELS[category]}</span>

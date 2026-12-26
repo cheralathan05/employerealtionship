@@ -13,7 +13,7 @@ export default function AboutPage() {
       <main className="py-16 md:py-20">
         <div className="mx-auto max-w-5xl px-5 sm:px-8">
           <div className="animate-panel-enter">
-            <div className="inline-flex items-center gap-2 rounded border-2 border-[#0a0a0a] bg-[#FEF08A] px-3 py-1 font-pixel text-[10px] uppercase tracking-[0.16em] text-[#0a0a0a] shadow-[2px_2px_0_#0a0a0a]">
+            <div className="inline-flex items-center gap-2 rounded border border-[var(--border-subtle)] bg-amber-50 dark:bg-amber-500/15 px-3 py-1 font-semibold tracking-wider text-[10px] uppercase tracking-[0.16em] text-[var(--text-primary)] shadow-sm">
               About Tekzow · SRS V1.0 Architecture
             </div>
             <h1 className="mt-4 font-display text-4xl md:text-5xl font-bold tracking-tight text-[var(--text-primary)]">
@@ -48,9 +48,9 @@ export default function AboutPage() {
               return (
                 <div
                   key={item.title}
-                  className="rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] p-6 shadow-[4px_4px_0_var(--shadow-ink)]"
+                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-sm"
                 >
-                  <Icon className="h-5 w-5 text-[#7546FF]" />
+                  <Icon className="h-5 w-5 text-[#2563EB]" />
                   <h2 className="mt-4 font-display text-lg font-bold text-[var(--text-primary)]">
                     {item.title}
                   </h2>
@@ -62,7 +62,7 @@ export default function AboutPage() {
             })}
           </div>
 
-          <div className="mt-12 rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] p-8 shadow-[5px_5px_0_var(--shadow-ink)]">
+          <div className="mt-12 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 shadow-sm">
             <h2 className="font-display text-2xl font-bold text-[var(--text-primary)]">
               Engineering Commitments in V1.0
             </h2>
@@ -89,7 +89,7 @@ export default function AboutPage() {
             <div className="mt-6">
               <Link
                 href="/contact"
-                className="inline-flex items-center gap-2 font-pixel text-[10px] uppercase tracking-wider text-[#7546FF] underline underline-offset-4"
+                className="inline-flex items-center gap-2 font-semibold tracking-wider text-[10px] uppercase tracking-wider text-[#2563EB] underline underline-offset-4"
               >
                 Contact the Tekzow Architecture Team <ArrowRight className="h-3.5 w-3.5" />
               </Link>

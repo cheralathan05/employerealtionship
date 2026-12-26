@@ -188,11 +188,11 @@ export function RewardsRecognitionPanel({
         <Card
           title="Recognition & Achievements Hub"
           subtitle="Meaningful contribution awards & verified milestone badges (never fake awards)"
-          action={<Sparkles className="h-4 w-4 text-[#7546FF]" />}
+          action={<Sparkles className="h-4 w-4 text-[#2563EB]" />}
         >
           {employees.length > 0 && (
-            <div className="rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] p-4 space-y-3 mb-5">
-              <div className="font-pixel text-[10px] uppercase text-[#7546FF]">
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 space-y-3 mb-5">
+              <div className="font-semibold tracking-wider text-[10px] uppercase text-[#2563EB]">
                 {isManagement ? 'Award & Publish Employee Recognition' : 'Nominate a Colleague'}
               </div>
               <div className="grid gap-2 sm:grid-cols-3">
@@ -252,16 +252,16 @@ export function RewardsRecognitionPanel({
           {/* Badges */}
           {(recQuery.data?.badges ?? []).length > 0 && (
             <div className="mb-5">
-              <div className="font-pixel text-[10px] uppercase text-[#7546FF] mb-2">
+              <div className="font-semibold tracking-wider text-[10px] uppercase text-[#2563EB] mb-2">
                 Verified Achievement Badges
               </div>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {(recQuery.data?.badges ?? []).map((b) => (
                   <div
                     key={b.id}
-                    className="rounded-lg border-2 border-[#0a0a0a] bg-[#FEF08A] p-3 text-[#0a0a0a] shadow-[3px_3px_0_#0a0a0a]"
+                    className="rounded-lg border border-[var(--border-subtle)] bg-amber-50 dark:bg-amber-500/15 p-3 text-[var(--text-primary)] shadow-xs"
                   >
-                    <div className="flex items-center gap-2 font-pixel text-[10px] font-bold">
+                    <div className="flex items-center gap-2 font-semibold tracking-wider text-[10px] font-bold">
                       <Award className="h-4 w-4" /> {b.title}
                     </div>
                     <div className="mt-1 text-xs font-medium">{b.description}</div>
@@ -284,12 +284,12 @@ export function RewardsRecognitionPanel({
               {(recQuery.data?.recognitions ?? []).map((r) => (
                 <div
                   key={r.id}
-                  className="rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] p-4 flex flex-wrap items-center justify-between gap-3"
+                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 flex flex-wrap items-center justify-between gap-3"
                 >
                   <div>
                     <div className="flex items-center gap-2">
                       <Badge tone={r.status === 'PUBLISHED' ? 'emerald' : 'amber'}>{r.status}</Badge>
-                      <span className="font-mono text-[10px] font-bold text-[#7546FF]">
+                      <span className="font-mono text-[10px] font-bold text-[#2563EB]">
                         {r.category}
                       </span>
                     </div>
@@ -438,7 +438,7 @@ export function RewardsRecognitionPanel({
       <Card
         title="Active Bonus Programmes & Budgets"
         subtitle="Real budget allocation vs approved/committed payouts"
-        action={<Banknote className="h-4 w-4 text-[#7546FF]" />}
+        action={<Banknote className="h-4 w-4 text-[#2563EB]" />}
       >
         {(programmesQuery.data ?? []).length === 0 ? (
           <EmptyState title="No bonus programmes created" description="Approved reward programmes appear here." />
@@ -447,14 +447,14 @@ export function RewardsRecognitionPanel({
             {(programmesQuery.data ?? []).map((p) => (
               <div
                 key={p.id}
-                className="rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] p-4 text-xs"
+                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 text-xs"
               >
                 <div className="flex items-center justify-between font-bold text-sm">
                   <span>{p.name}</span>
                   <Badge tone="cyan">{p.evaluationPeriod}</Badge>
                 </div>
                 <div className="mt-1 text-[var(--text-secondary)]">{p.eligibilityCriteria}</div>
-                <div className="mt-2 font-mono font-bold text-[#7546FF]">
+                <div className="mt-2 font-mono font-bold text-[#2563EB]">
                   Budget: {p.currency} {(p.budgetLimitCents / 100).toLocaleString()} · Remaining:{' '}
                   {p.currency} {(p.remainingCents / 100).toLocaleString()}
                 </div>
@@ -479,7 +479,7 @@ export function RewardsRecognitionPanel({
             {(decisionsQuery.data ?? []).map((d) => (
               <div
                 key={d.id}
-                className="rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] p-4 space-y-2.5 text-xs"
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 space-y-2.5 text-xs"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -492,7 +492,7 @@ export function RewardsRecognitionPanel({
                     <Badge tone={d.status === 'REJECTED' ? 'danger' : d.status === 'PAID' || d.status === 'PUBLISHED' ? 'emerald' : 'amber'}>
                       {d.status}
                     </Badge>
-                    <span className="rounded border-2 border-[#0a0a0a] bg-[#FEF08A] px-2.5 py-0.5 font-pixel text-xs font-bold text-[#0a0a0a]">
+                    <span className="rounded border border-[var(--border-subtle)] bg-amber-50 dark:bg-amber-500/15 px-2.5 py-0.5 font-semibold tracking-wider text-xs font-bold text-[var(--text-primary)]">
                       {d.currency} {(d.amountCents / 100).toLocaleString()}
                     </span>
                   </div>

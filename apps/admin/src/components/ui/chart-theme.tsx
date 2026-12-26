@@ -6,24 +6,24 @@ export function ChartGradients() {
   return (
     <defs>
       <linearGradient id="tkzActiveGrad" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor="#22c55e" stopOpacity={0.98} />
-        <stop offset="100%" stopColor="#15803d" stopOpacity={0.88} />
+        <stop offset="0%" stopColor="#16A34A" stopOpacity={0.95} />
+        <stop offset="100%" stopColor="#22C55E" stopOpacity={0.8} />
       </linearGradient>
       <linearGradient id="tkzIdleGrad" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor="#facc15" stopOpacity={0.98} />
-        <stop offset="100%" stopColor="#ea580c" stopOpacity={0.88} />
+        <stop offset="0%" stopColor="#F59E0B" stopOpacity={0.95} />
+        <stop offset="100%" stopColor="#FBBF24" stopOpacity={0.8} />
       </linearGradient>
       <linearGradient id="tkzWorkGrad" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor="#8b5cf6" stopOpacity={0.98} />
-        <stop offset="100%" stopColor="#5b21b6" stopOpacity={0.9} />
+        <stop offset="0%" stopColor="#2563EB" stopOpacity={0.95} />
+        <stop offset="100%" stopColor="#3B82F6" stopOpacity={0.82} />
       </linearGradient>
       <linearGradient id="tkzCyanGrad" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor="#06b6d4" stopOpacity={0.95} />
-        <stop offset="100%" stopColor="#0e7490" stopOpacity={0.88} />
+        <stop offset="0%" stopColor="#0284C7" stopOpacity={0.95} />
+        <stop offset="100%" stopColor="#38BDF8" stopOpacity={0.82} />
       </linearGradient>
       <linearGradient id="tkzNeutralGrad" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor="#94a3b8" stopOpacity={0.92} />
-        <stop offset="100%" stopColor="#475569" stopOpacity={0.85} />
+        <stop offset="0%" stopColor="#64748B" stopOpacity={0.9} />
+        <stop offset="100%" stopColor="#94A3B8" stopOpacity={0.78} />
       </linearGradient>
     </defs>
   );
@@ -33,7 +33,7 @@ export const CHART_GRID_PROPS = {
   vertical: false,
   strokeDasharray: '4 4',
   stroke: 'var(--border-subtle)',
-  strokeOpacity: 0.75,
+  strokeOpacity: 0.85,
 } as const;
 
 export const CHART_AXIS_TICK = {
@@ -43,18 +43,18 @@ export const CHART_AXIS_TICK = {
 
 export const CHART_CURSOR_STYLE = {
   fill: 'var(--bg-elevated)',
-  fillOpacity: 0.45,
+  fillOpacity: 0.65,
 } as const;
 
 function resolveDotColor(rawColor?: string, name?: string): string {
   if (rawColor && !rawColor.startsWith('url(')) return rawColor;
   const lower = (name || '').toLowerCase();
-  if (lower.includes('active')) return '#22c55e';
-  if (lower.includes('idle')) return '#f59e0b';
-  if (lower.includes('break') || lower.includes('unclassified')) return '#64748b';
-  if (lower.includes('key') || lower.includes('net')) return '#06b6d4';
-  if (lower.includes('target')) return '#7546FF';
-  return '#7546FF';
+  if (lower.includes('active') || lower.includes('productive')) return '#16A34A';
+  if (lower.includes('idle')) return '#F59E0B';
+  if (lower.includes('break') || lower.includes('unclassified')) return '#64748B';
+  if (lower.includes('key') || lower.includes('net')) return '#0284C7';
+  if (lower.includes('target')) return '#2563EB';
+  return '#2563EB';
 }
 
 export function ChartTooltip({
@@ -71,9 +71,9 @@ export function ChartTooltip({
   if (!active || !payload?.length) return null;
 
   return (
-    <div className="rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] shadow-[3px_3px_0_var(--shadow-ink)]">
+    <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs text-[var(--text-primary)] shadow-[0_8px_24px_rgba(15,23,42,0.1)]">
       {label && (
-        <div className="mb-1.5 border-b border-[var(--border-subtle)] pb-1 font-mono text-[11px] font-bold">
+        <div className="mb-1.5 border-b border-[var(--border-subtle)] pb-1 text-[11px] font-semibold text-[var(--text-primary)]">
           {label}
         </div>
       )}
@@ -82,12 +82,12 @@ export function ChartTooltip({
           <div key={`${entry.name}-${idx}`} className="flex items-center justify-between gap-4">
             <span className="flex items-center gap-1.5 text-[var(--text-secondary)]">
               <span
-                className="h-2.5 w-2.5 rounded-xs border border-[#0a0a0a]"
+                className="h-2.5 w-2.5 rounded-full"
                 style={{ backgroundColor: resolveDotColor(entry.color, entry.name) }}
               />
               <span>{entry.name}</span>
             </span>
-            <span className="font-mono font-bold tabular-nums text-[var(--text-primary)]">
+            <span className="font-semibold tabular-nums text-[var(--text-primary)]">
               {entry.value}
               {unit}
             </span>
@@ -104,14 +104,14 @@ export function ChartLegendPills({
   items: Array<{ label: string; color: string }>;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--text-secondary)]">
+    <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-secondary)]">
       {items.map((item) => (
         <span
           key={item.label}
-          className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 font-medium"
+          className="inline-flex items-center gap-1.5 font-medium"
         >
           <span
-            className="h-2 w-2 rounded-xs border border-[#0a0a0a]"
+            className="h-2.5 w-2.5 rounded-full"
             style={{ backgroundColor: item.color }}
           />
           <span>{item.label}</span>

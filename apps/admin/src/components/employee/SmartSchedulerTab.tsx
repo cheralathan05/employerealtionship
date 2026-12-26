@@ -585,7 +585,7 @@ export function SmartSchedulerTab({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold flex items-center gap-2">
-            <CalendarClock className="h-4 w-4 text-[#7546FF]" /> Automatic Smart Time &amp; Break Scheduler
+            <CalendarClock className="h-4 w-4 text-[#2563EB]" /> Automatic Smart Time &amp; Break Scheduler
           </h2>
           <p className="text-[var(--text-secondary)]">
             Configure multi-slot tasks and named breaks — Tekzow transitions sessions, breaks, and completions automatically in real time.
@@ -638,14 +638,14 @@ export function SmartSchedulerTab({
 
       {/* Live Digital Clock + Real-Time Countdown + Quick Controls */}
       <Card className="overflow-hidden">
-        <div className="flex items-center justify-between border-b-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] px-4 py-2 text-[11px]">
+        <div className="flex items-center justify-between border-b-2 border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2 text-[11px]">
           <div className="flex items-center gap-2">
             <span className="flex items-center gap-1" aria-hidden="true">
-              <span className="h-2.5 w-2.5 border border-[#0a0a0a] bg-[#FF2A7A]" />
-              <span className="h-2.5 w-2.5 border border-[#0a0a0a] bg-[#FACC15]" />
-              <span className="h-2.5 w-2.5 border border-[#0a0a0a] bg-[#00E5FF]" />
+              <span className="h-2.5 w-2.5 border border-[var(--border-subtle)] bg-[#DC2626]" />
+              <span className="h-2.5 w-2.5 border border-[var(--border-subtle)] bg-[#FACC15]" />
+              <span className="h-2.5 w-2.5 border border-[var(--border-subtle)] bg-[#00E5FF]" />
             </span>
-            <span className="font-pixel text-[10px] uppercase ml-1">LIVE AUTOMATION CLOCK</span>
+            <span className="font-semibold tracking-wider text-[10px] uppercase ml-1">LIVE AUTOMATION CLOCK</span>
           </div>
           <span className="font-mono text-[10px] text-[var(--text-muted)]">
             {clockInfo.dateKey} · {displayTz}
@@ -654,8 +654,8 @@ export function SmartSchedulerTab({
 
         <div className="p-5 grid grid-cols-1 lg:grid-cols-3 gap-4 items-center">
           {/* Live Digital Clock */}
-          <div className="rounded-xl border-2 border-[#0a0a0a] bg-[#DCE8B2] px-5 py-3.5 shadow-[3px_3px_0_var(--shadow-ink)] text-[#1A2E05]">
-            <div className="font-pixel text-[9px] uppercase tracking-wider opacity-80">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[#DCE8B2] px-5 py-3.5 shadow-xs text-[#1A2E05]">
+            <div className="font-semibold tracking-wider text-[9px] uppercase tracking-wider opacity-80">
               Current Local Clock
             </div>
             <div
@@ -714,7 +714,7 @@ export function SmartSchedulerTab({
                     </span>
                     <span
                       data-testid="scheduler-countdown"
-                      className="text-xl font-bold tabular-nums text-[#7546FF]"
+                      className="text-xl font-bold tabular-nums text-[#2563EB]"
                     >
                       {formatSecondsAsClock(liveResolved.countdownSeconds)}
                     </span>
@@ -729,10 +729,10 @@ export function SmartSchedulerTab({
                   </div>
                 </div>
                 {liveResolved.currentSlot && (
-                  <div className="h-2 w-full rounded-full border border-[#0a0a0a] bg-[var(--bg-canvas)] overflow-hidden">
+                  <div className="h-2 w-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] overflow-hidden">
                     <div
                       className={`h-full transition-all duration-500 ${
-                        liveResolved.currentSlot.slotType === 'BREAK' ? 'bg-amber-400' : 'bg-[#8BAC0F]'
+                        liveResolved.currentSlot.slotType === 'BREAK' ? 'bg-amber-400' : 'bg-[#16A34A]'
                       }`}
                       style={{ width: `${currentSlotProgressPct}%` }}
                     />
@@ -830,7 +830,7 @@ export function SmartSchedulerTab({
                     key={sl.id}
                     className={`flex items-center gap-2 rounded-lg border-2 px-2.5 py-1.5 text-[11px] ${
                       isCurrent
-                        ? 'border-[#0a0a0a] bg-[#FEF08A] text-[#0a0a0a] font-bold shadow-[2px_2px_0_#0a0a0a]'
+                        ? 'border-[var(--border-subtle)] bg-amber-50 dark:bg-amber-500/15 text-[#0a0a0a] font-bold shadow-xs'
                         : isSkipped
                           ? 'border-[var(--border-subtle)] opacity-50 line-through'
                           : isDone
@@ -930,7 +930,7 @@ export function SmartSchedulerTab({
                     }
                     className={`rounded-md border px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
                       selected
-                        ? 'border-[#0a0a0a] bg-[#8BAC0F] text-[#0a0a0a]'
+                        ? 'border-[var(--border-subtle)] bg-[#16A34A] text-[#0a0a0a]'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
                     }`}
                   >
@@ -1081,7 +1081,7 @@ export function SmartSchedulerTab({
                             endTime: formatSecondsOfDay(newEnd),
                           });
                         }}
-                        className="rounded border border-[var(--border-ink)] bg-[var(--bg-surface)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] cursor-pointer"
+                        className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] cursor-pointer"
                       >
                         Start at {snapTime}
                       </button>

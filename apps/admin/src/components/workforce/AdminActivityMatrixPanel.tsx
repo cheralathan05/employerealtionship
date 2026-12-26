@@ -204,7 +204,7 @@ export function AdminActivityMatrixPanel() {
             aria-label="Filter activity matrix by department"
             value={department}
             onChange={(e) => setDepartment(e.target.value)}
-            className="h-8 rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] px-2.5 text-xs"
+            className="h-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs"
           >
             <option value="">All Departments</option>
             {data.departments.map((d) => (

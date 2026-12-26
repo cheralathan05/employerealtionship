@@ -40,7 +40,7 @@ const ADMIN_SLIDES: StorySlide[] = [
     description:
       'Welcome to Tekzow. Bring your entire workforce into one organized workspace. Understand attendance, working hours, and workforce activity through one centralized platform.',
     supporting: "Everything you need to understand your team's working day, all in one place.",
-    accentHex: '#7546FF',
+    accentHex: '#2563EB',
     skyClass: 'from-[#ede9fe] via-[#ddd6fe] to-[#c4b5fd]',
     icon: LayoutGrid,
   },
@@ -130,7 +130,7 @@ const EMPLOYEE_SLIDES: StorySlide[] = [
       'Inspect role-specific evaluation criteria, complete self-assessments, and check category ranking eligibility clearly.',
     supporting:
       'Rankings and evaluations use documented deliverables—never raw keyboard or mouse counts.',
-    accentHex: '#7546FF',
+    accentHex: '#2563EB',
     skyClass: 'from-[#ede9fe] via-[#ddd6fe] to-[#c4b5fd]',
     icon: BarChart3,
   },
@@ -275,7 +275,7 @@ export function StorytellingExperience({ roleMode }: { roleMode: 'ADMIN' | 'EMPL
   if (meQuery.isLoading || !meQuery.data) {
     return (
       <div className="tekzow-grid-paper flex h-screen w-full items-center justify-center bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-        <div className="rounded-xl border-2 border-[#0a0a0a] bg-white px-6 py-4 font-pixel text-xs shadow-[4px_4px_0_#0a0a0a]">
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-white px-6 py-4 font-semibold tracking-wider text-xs shadow-sm">
           LOADING STORYTELLING...
         </div>
       </div>
@@ -285,17 +285,17 @@ export function StorytellingExperience({ roleMode }: { roleMode: 'ADMIN' | 'EMPL
   return (
     <div className="tekzow-grid-paper relative flex h-screen w-full flex-col justify-between overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] select-none">
       {/* Top Retro Pixel Header Chrome */}
-      <header className="relative z-20 flex items-center justify-between border-b-2 border-[var(--border-ink)] bg-[var(--bg-surface)] px-5 sm:px-8 py-3">
+      <header className="relative z-20 flex items-center justify-between border-b-2 border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 sm:px-8 py-3">
         <div className="flex items-center gap-3">
           <div
-            className={`flex h-9 w-9 items-center justify-center rounded-lg border-2 border-[#0a0a0a] shadow-[2px_2px_0_#0a0a0a] ${
-              roleMode === 'ADMIN' ? 'bg-[#7546FF] text-white' : 'bg-[#8BAC0F] text-[#0a0a0a]'
+            className={`flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] shadow-sm ${
+              roleMode === 'ADMIN' ? 'bg-[#2563EB] text-white' : 'bg-[#16A34A] text-[var(--text-primary)]'
             }`}
           >
-            <span className="font-pixel text-[11px] font-bold">TZ</span>
+            <span className="font-semibold tracking-wider text-[11px] font-bold">TZ</span>
           </div>
           <div>
-            <div className="font-pixel text-[11px] font-bold tracking-wider">
+            <div className="font-semibold tracking-wider text-[11px] font-bold tracking-wider">
               {roleMode === 'ADMIN' ? 'TEKZOW · OWNER CONSOLE' : 'TEKZOW · EMPLOYEE HUB'}
             </div>
             <div className="font-mono text-[10px] text-[var(--text-muted)]">
@@ -305,7 +305,7 @@ export function StorytellingExperience({ roleMode }: { roleMode: 'ADMIN' | 'EMPL
         </div>
 
         <div className="flex items-center gap-2.5">
-          <span className="hidden sm:inline-flex items-center rounded-md border-2 border-[#0a0a0a] bg-[#FEF08A] px-2.5 py-1 font-pixel text-[9px] font-bold text-[#0a0a0a]">
+          <span className="hidden sm:inline-flex items-center rounded-md border border-[var(--border-subtle)] bg-amber-50 dark:bg-amber-500/15 px-2.5 py-1 font-semibold tracking-wider text-[9px] font-bold text-[var(--text-primary)]">
             {stage === 'intro' ? 'AUTO PLAYING...' : `AUTO STORY 0${activeIdx + 1}/05`}
           </span>
           {stage !== 'intro' && (
@@ -313,7 +313,7 @@ export function StorytellingExperience({ roleMode }: { roleMode: 'ADMIN' | 'EMPL
               type="button"
               onClick={() => setPaused((p) => !p)}
               aria-label={paused ? 'Resume auto story' : 'Pause auto story'}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border-2 border-[#0a0a0a] bg-[var(--bg-surface)] px-3 font-pixel text-[9px] uppercase text-[var(--text-primary)] shadow-[2px_2px_0_#0a0a0a] hover:bg-[#FEF08A] hover:text-[#0a0a0a] cursor-pointer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 font-semibold tracking-wider text-[9px] uppercase text-[var(--text-primary)] shadow-sm hover:bg-amber-50 dark:bg-amber-500/15 hover:text-[var(--text-primary)] cursor-pointer"
             >
               {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
               <span>{paused ? 'Resume' : 'Pause'}</span>
@@ -322,7 +322,7 @@ export function StorytellingExperience({ roleMode }: { roleMode: 'ADMIN' | 'EMPL
           <button
             type="button"
             onClick={finishStory}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border-2 border-[#0a0a0a] bg-[var(--bg-surface)] px-4 font-pixel text-[10px] uppercase text-[var(--text-primary)] shadow-[2px_2px_0_#0a0a0a] hover:bg-[#FEF08A] hover:text-[#0a0a0a] cursor-pointer"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 font-semibold tracking-wider text-[10px] uppercase text-[var(--text-primary)] shadow-sm hover:bg-amber-50 dark:bg-amber-500/15 hover:text-[var(--text-primary)] cursor-pointer"
           >
             <span>Skip</span>
             <ArrowRight className="h-3.5 w-3.5" />
@@ -335,9 +335,9 @@ export function StorytellingExperience({ roleMode }: { roleMode: 'ADMIN' | 'EMPL
         {/* STAGE 1: INTRO LAUNCHPAD (auto-transitions cleanly in 1.4s) */}
         {stage === 'intro' && (
           <div className="animate-panel-enter mx-auto flex w-full max-w-5xl flex-col items-center justify-center gap-6">
-            <div className="grid w-full items-center gap-8 md:grid-cols-2 rounded-2xl border-2 border-[#0a0a0a] bg-[var(--bg-surface)] p-6 sm:p-10 shadow-[8px_8px_0_#0a0a0a]">
-              <div className="tekzow-grid-paper relative flex items-center justify-center rounded-xl border-2 border-[#0a0a0a] bg-[#ede9fe] p-8">
-                <span className="absolute top-3 left-3 -rotate-2 rounded border-2 border-[#0a0a0a] bg-[#FEF08A] px-2.5 py-0.5 font-pixel text-[9px] text-[#0a0a0a] shadow-[2px_2px_0_#0a0a0a]">
+            <div className="grid w-full items-center gap-8 md:grid-cols-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-10 shadow-sm">
+              <div className="tekzow-grid-paper relative flex items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[#ede9fe] p-8">
+                <span className="absolute top-3 left-3 -rotate-2 rounded border border-[var(--border-subtle)] bg-amber-50 dark:bg-amber-500/15 px-2.5 py-0.5 font-semibold tracking-wider text-[9px] text-[var(--text-primary)] shadow-sm">
                   ★ {roleMode === 'ADMIN' ? 'OWNER BRIEFING' : 'PLAYER BRIEFING'}
                 </span>
                 <svg viewBox="0 0 220 220" className="h-52 w-52">
@@ -348,7 +348,7 @@ export function StorytellingExperience({ roleMode }: { roleMode: 'ADMIN' | 'EMPL
                     cx="110"
                     cy="112"
                     r="66"
-                    fill={roleMode === 'ADMIN' ? '#7546FF' : '#8BAC0F'}
+                    fill={roleMode === 'ADMIN' ? '#2563EB' : '#8BAC0F'}
                     stroke="#0a0a0a"
                     strokeWidth="4"
                   />
@@ -360,7 +360,7 @@ export function StorytellingExperience({ roleMode }: { roleMode: 'ADMIN' | 'EMPL
               </div>
 
               <div className="space-y-4 text-left">
-                <div className="inline-flex items-center gap-2 rounded border-2 border-[#0a0a0a] bg-[#FBCFE8] px-3 py-1 font-pixel text-[9px] uppercase text-[#0a0a0a] shadow-[2px_2px_0_#0a0a0a]">
+                <div className="inline-flex items-center gap-2 rounded border border-[var(--border-subtle)] bg-[#FBCFE8] px-3 py-1 font-semibold tracking-wider text-[9px] uppercase text-[var(--text-primary)] shadow-sm">
                   {roleMode === 'ADMIN' ? 'ADMINISTRATOR ONBOARDING' : 'EMPLOYEE ONBOARDING'}
                 </div>
                 <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[var(--text-primary)]">
@@ -374,14 +374,14 @@ export function StorytellingExperience({ roleMode }: { roleMode: 'ADMIN' | 'EMPL
 
                 {/* Live Auto-Launch Progress Bar */}
                 <div className="space-y-1.5 pt-2">
-                  <div className="flex items-center justify-between font-pixel text-[9px] uppercase text-[var(--text-muted)]">
+                  <div className="flex items-center justify-between font-semibold tracking-wider text-[9px] uppercase text-[var(--text-muted)]">
                     <span>Launching Observatory...</span>
                     <span>{Math.round(stepProgressPct)}%</span>
                   </div>
-                  <div className="h-3 w-full overflow-hidden rounded-md border-2 border-[#0a0a0a] bg-[var(--bg-elevated)]">
+                  <div className="h-3 w-full overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
                     <div
                       className={`h-full transition-[width] duration-75 ${
-                        roleMode === 'ADMIN' ? 'bg-[#7546FF]' : 'bg-[#8BAC0F]'
+                        roleMode === 'ADMIN' ? 'bg-[#2563EB]' : 'bg-[#16A34A]'
                       }`}
                       style={{ width: `${stepProgressPct}%` }}
                     />
@@ -394,17 +394,17 @@ export function StorytellingExperience({ roleMode }: { roleMode: 'ADMIN' | 'EMPL
 
         {/* STAGE 2: AUTO-ADVANCING MULTI-WINDOW OBSERVATORY COCKPIT */}
         {stage === 'cockpit' && (
-          <div className="animate-panel-enter mx-auto flex h-full max-h-[540px] w-full max-w-6xl flex-col justify-between rounded-2xl border-2 border-[#0a0a0a] bg-[#d8d3f2] p-4 sm:p-6 shadow-[8px_8px_0_#0a0a0a]">
-            <div className="flex items-center justify-between text-[#0a0a0a]">
+          <div className="animate-panel-enter mx-auto flex h-full max-h-[540px] w-full max-w-6xl flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[#d8d3f2] p-4 sm:p-6 shadow-sm">
+            <div className="flex items-center justify-between text-[var(--text-primary)]">
               <div className="flex items-center gap-2">
-                <span className="h-3 w-3 border border-[#0a0a0a] bg-[#FF2A7A]" />
-                <span className="h-3 w-3 border border-[#0a0a0a] bg-[#FACC15]" />
-                <span className="h-3 w-3 border border-[#0a0a0a] bg-[#00E5FF]" />
-                <span className="ml-2 font-pixel text-[10px] uppercase">
+                <span className="h-3 w-3 border border-[var(--border-subtle)] bg-[#DC2626]" />
+                <span className="h-3 w-3 border border-[var(--border-subtle)] bg-[#FACC15]" />
+                <span className="h-3 w-3 border border-[var(--border-subtle)] bg-[#00E5FF]" />
+                <span className="ml-2 font-semibold tracking-wider text-[10px] uppercase">
                   OBSERVATORY DECK · {activeSlide.worldLabel}
                 </span>
               </div>
-              <span className="rounded border-2 border-[#0a0a0a] bg-white px-2.5 py-0.5 font-pixel text-[9px] font-bold">
+              <span className="rounded border border-[var(--border-subtle)] bg-white px-2.5 py-0.5 font-semibold tracking-wider text-[9px] font-bold">
                 0{activeIdx + 1} / 05
               </span>
             </div>
@@ -412,13 +412,13 @@ export function StorytellingExperience({ roleMode }: { roleMode: 'ADMIN' | 'EMPL
             <div className="relative my-3 flex flex-1 items-stretch gap-4 overflow-hidden">
               <div
                 key={activeSlide.id}
-                className={`animate-panel-enter flex-1 flex flex-col justify-between overflow-hidden rounded-2xl border-4 border-[#0a0a0a] bg-gradient-to-b ${activeSlide.skyClass} p-6 sm:p-8 text-[#0a0a0a] shadow-[5px_5px_0_#0a0a0a]`}
+                className={`animate-panel-enter flex-1 flex flex-col justify-between overflow-hidden rounded-2xl border-4 border-[var(--border-subtle)] bg-gradient-to-b ${activeSlide.skyClass} p-6 sm:p-8 text-[var(--text-primary)] shadow-sm`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="rounded border-2 border-[#0a0a0a] bg-white px-2.5 py-1 font-pixel text-[9px] font-bold">
+                  <span className="rounded border border-[var(--border-subtle)] bg-white px-2.5 py-1 font-semibold tracking-wider text-[9px] font-bold">
                     {activeSlide.tag}
                   </span>
-                  <activeSlide.icon className="h-6 w-6 text-[#0a0a0a]" />
+                  <activeSlide.icon className="h-6 w-6 text-[var(--text-primary)]" />
                 </div>
 
                 <div className="my-auto py-3">
@@ -431,13 +431,13 @@ export function StorytellingExperience({ roleMode }: { roleMode: 'ADMIN' | 'EMPL
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <span className="rounded-md border-2 border-[#0a0a0a] bg-white/95 px-3 py-1.5 text-xs font-semibold">
+                  <span className="rounded-md border border-[var(--border-subtle)] bg-white/95 px-3 py-1.5 text-xs font-semibold">
                     {activeSlide.supporting}
                   </span>
                   <button
                     type="button"
                     onClick={() => setStage('detail')}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border-2 border-[#0a0a0a] bg-[#0a0a0a] px-4 font-pixel text-[9px] uppercase text-white cursor-pointer"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] px-4 font-semibold tracking-wider text-xs uppercase text-white shadow-sm cursor-pointer transition-colors"
                   >
                     <span>Focus Card</span>
                     <ArrowRight className="h-3 w-3" />
@@ -454,9 +454,9 @@ export function StorytellingExperience({ roleMode }: { roleMode: 'ADMIN' | 'EMPL
                   <button
                     type="button"
                     onClick={() => (isLast ? finishStory() : setActiveIdx(nextIdx))}
-                    className={`hidden lg:flex w-[300px] shrink-0 flex-col justify-between overflow-hidden rounded-2xl border-4 border-[#0a0a0a] bg-gradient-to-b ${nextSlide.skyClass} p-5 text-left text-[#0a0a0a] opacity-90 hover:opacity-100 shadow-[4px_4px_0_#0a0a0a] cursor-pointer`}
+                    className={`hidden lg:flex w-[300px] shrink-0 flex-col justify-between overflow-hidden rounded-2xl border-4 border-[var(--border-subtle)] bg-gradient-to-b ${nextSlide.skyClass} p-5 text-left text-[var(--text-primary)] opacity-90 hover:opacity-100 shadow-sm cursor-pointer`}
                   >
-                    <span className="w-fit rounded border-2 border-[#0a0a0a] bg-white px-2 py-0.5 font-pixel text-[8px]">
+                    <span className="w-fit rounded border border-[var(--border-subtle)] bg-white px-2 py-0.5 font-semibold tracking-wider text-[8px]">
                       {isLast ? 'FINAL STEP · PORTAL' : `UP NEXT · 0${nextIdx + 1}`}
                     </span>
                     <div>
@@ -471,14 +471,14 @@ export function StorytellingExperience({ roleMode }: { roleMode: 'ADMIN' | 'EMPL
                         {isLast ? 'Redirecting automatically after final step.' : nextSlide.description}
                       </p>
                     </div>
-                    <span className="font-pixel text-[9px] uppercase">Auto-advancing ▶</span>
+                    <span className="font-semibold tracking-wider text-[9px] uppercase">Auto-advancing ▶</span>
                   </button>
                 );
               })()}
             </div>
 
             {/* Automatic Multi-Segment Timeline Progress Bar */}
-            <div className="space-y-2 rounded-xl border-2 border-[#0a0a0a] bg-[#2e1065] px-4 py-3 text-white">
+            <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[#2e1065] px-4 py-3 text-white">
               <div className="grid grid-cols-5 gap-2">
                 {slides.map((s, idx) => {
                   const fillPct = idx < activeIdx ? 100 : idx === activeIdx ? stepProgressPct : 0;
@@ -491,7 +491,7 @@ export function StorytellingExperience({ roleMode }: { roleMode: 'ADMIN' | 'EMPL
                       className="group relative h-2.5 overflow-hidden rounded-full border border-white/40 bg-white/20 cursor-pointer"
                     >
                       <div
-                        className="h-full bg-[#FEF08A] transition-[width] duration-75"
+                        className="h-full bg-amber-50 dark:bg-amber-500/15 transition-[width] duration-75"
                         style={{ width: `${fillPct}%` }}
                       />
                     </button>
@@ -508,7 +508,7 @@ export function StorytellingExperience({ roleMode }: { roleMode: 'ADMIN' | 'EMPL
                       ? 'Paused — click Resume to continue'
                       : 'Auto-advancing — no manual Next needed'}
                 </span>
-                <span className="font-pixel text-[9px] text-[#FEF08A]">
+                <span className="font-semibold tracking-wider text-[9px] text-[#FEF08A]">
                   {entering
                     ? 'ENTERING NOW...'
                     : activeIdx === slides.length - 1
@@ -527,42 +527,42 @@ export function StorytellingExperience({ roleMode }: { roleMode: 'ADMIN' | 'EMPL
           <div className="animate-panel-enter mx-auto flex w-full max-w-2xl flex-col items-center gap-4">
             <div
               key={activeSlide.id}
-              className="w-full overflow-hidden rounded-2xl border-2 border-[#0a0a0a] bg-[var(--bg-surface)] shadow-[8px_8px_0_#0a0a0a]"
+              className="w-full overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm"
             >
               <div
-                className={`relative border-b-2 border-[#0a0a0a] bg-gradient-to-br ${activeSlide.skyClass} px-6 py-5 text-[#0a0a0a]`}
+                className={`relative border-b-2 border-[var(--border-subtle)] bg-gradient-to-br ${activeSlide.skyClass} px-6 py-5 text-[var(--text-primary)]`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="rounded border-2 border-[#0a0a0a] bg-white px-2.5 py-0.5 font-pixel text-[9px] font-bold">
+                  <span className="rounded border border-[var(--border-subtle)] bg-white px-2.5 py-0.5 font-semibold tracking-wider text-[9px] font-bold">
                     {activeSlide.tag}
                   </span>
                   <button
                     type="button"
                     onClick={() => setStage('cockpit')}
-                    className="rounded border-2 border-[#0a0a0a] bg-white px-2.5 py-0.5 font-pixel text-[9px] font-bold hover:bg-[#FEF08A] cursor-pointer"
+                    className="rounded border border-[var(--border-subtle)] bg-white px-2.5 py-0.5 font-semibold tracking-wider text-[9px] font-bold hover:bg-amber-50 dark:bg-amber-500/15 cursor-pointer"
                   >
                     Cockpit View
                   </button>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between gap-4 rounded-xl border-2 border-[#0a0a0a] bg-white/90 px-5 py-3.5 shadow-[3px_3px_0_#0a0a0a]">
+                <div className="mt-4 flex items-center justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-white/90 px-5 py-3.5 shadow-sm">
                   <div className="flex items-center gap-3">
                     <div
-                      className="flex h-11 w-11 items-center justify-center rounded-xl border-2 border-[#0a0a0a] text-white"
+                      className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] text-white"
                       style={{ backgroundColor: activeSlide.accentHex }}
                     >
                       <activeSlide.icon className="h-5 w-5" />
                     </div>
                     <div>
-                      <div className="font-pixel text-[10px] uppercase text-[#52525b]">
+                      <div className="font-semibold tracking-wider text-[10px] uppercase text-[#52525b]">
                         {activeSlide.worldLabel}
                       </div>
-                      <div className="font-mono text-xs font-bold text-[#0a0a0a]">
+                      <div className="font-mono text-xs font-bold text-[var(--text-primary)]">
                         {roleMode === 'ADMIN' ? 'Owner Operations' : 'Employee Self-Service'}
                       </div>
                     </div>
                   </div>
-                  <span className="font-pixel text-base font-bold text-[#0a0a0a]">
+                  <span className="font-semibold tracking-wider text-base font-bold text-[var(--text-primary)]">
                     0{activeIdx + 1}/05
                   </span>
                 </div>
@@ -575,15 +575,15 @@ export function StorytellingExperience({ roleMode }: { roleMode: 'ADMIN' | 'EMPL
                 <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
                   {activeSlide.description}
                 </p>
-                <div className="mx-auto max-w-lg rounded-lg border-2 border-[var(--border-ink)] bg-[#FEF08A] px-4 py-2 text-xs font-semibold text-[#0a0a0a]">
+                <div className="mx-auto max-w-lg rounded-lg border border-[var(--border-subtle)] bg-amber-50 dark:bg-amber-500/15 px-4 py-2 text-xs font-semibold text-[var(--text-primary)]">
                   {activeSlide.supporting}
                 </div>
 
                 <div className="pt-2 space-y-1.5">
-                  <div className="h-2.5 w-full overflow-hidden rounded-full border-2 border-[#0a0a0a] bg-[var(--bg-elevated)]">
+                  <div className="h-2.5 w-full overflow-hidden rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
                     <div
                       className={`h-full transition-[width] duration-75 ${
-                        roleMode === 'ADMIN' ? 'bg-[#7546FF]' : 'bg-[#8BAC0F]'
+                        roleMode === 'ADMIN' ? 'bg-[#2563EB]' : 'bg-[#16A34A]'
                       }`}
                       style={{ width: `${stepProgressPct}%` }}
                     />
@@ -603,11 +603,11 @@ export function StorytellingExperience({ roleMode }: { roleMode: 'ADMIN' | 'EMPL
                     type="button"
                     aria-label={`Jump to Screen ${idx + 1}`}
                     onClick={() => setActiveIdx(idx)}
-                    className={`flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#0a0a0a] font-pixel text-[9px] font-bold transition-all cursor-pointer ${
+                    className={`flex h-7 w-7 items-center justify-center rounded-full border border-[var(--border-subtle)] font-semibold tracking-wider text-[9px] font-bold transition-all cursor-pointer ${
                       idx === activeIdx
-                        ? 'bg-[#FEF08A] text-[#0a0a0a] scale-110 shadow-[2px_2px_0_#0a0a0a]'
+                        ? 'bg-amber-50 dark:bg-amber-500/15 text-[var(--text-primary)] scale-110 shadow-sm'
                         : idx < activeIdx
-                          ? 'bg-[#8BAC0F] text-[#0a0a0a]'
+                          ? 'bg-[#16A34A] text-[var(--text-primary)]'
                           : 'bg-white text-[#71717a]'
                     }`}
                   >

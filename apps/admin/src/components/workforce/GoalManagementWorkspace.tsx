@@ -152,8 +152,8 @@ function GoalLiveCountdown({
 
   if (liveStatus === 'ACTIVE' && Number.isFinite(remainingMs)) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-md border-2 border-[#0a0a0a] bg-[#0a0a0a] px-2.5 py-1 font-mono text-[11px] font-bold text-[#c4b5fd]">
-        <Clock className="h-3 w-3 text-[#7546FF]" />
+      <span className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-[#EFF6FF] dark:border-blue-500/30 dark:bg-blue-500/10 px-2.5 py-1 font-mono text-[11px] font-bold text-[#c4b5fd]">
+        <Clock className="h-3 w-3 text-[#2563EB]" />
         {formatCountdownMs(remainingMs)} left
       </span>
     );
@@ -393,10 +393,10 @@ export function GoalManagementWorkspace({ isManagement }: { isManagement: boolea
     <div className="space-y-6 animate-panel-enter">
       {/* Top 4 Completion & Achievement Summary Cards — Black & White + Subtle Purple */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border-2 border-[#0a0a0a] bg-[#0a0a0a] p-4 text-white shadow-[4px_4px_0_#7546FF]">
+        <div className="rounded-xl border border-blue-200 bg-[#EFF6FF] dark:border-blue-500/30 dark:bg-blue-500/10 p-4 text-slate-900 dark:text-white shadow-xs">
           <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[#c4b5fd]">
             <span>Active &amp; Upcoming</span>
-            <Timer className="h-4 w-4 text-[#7546FF]" />
+            <Timer className="h-4 w-4 text-[#2563EB]" />
           </div>
           <div className="mt-1.5 font-display text-2xl font-bold tabular-nums">
             {stats.active}
@@ -404,11 +404,11 @@ export function GoalManagementWorkspace({ isManagement }: { isManagement: boolea
           <div className="text-xs text-zinc-300">Live countdown goals running</div>
         </div>
 
-        <div className="rounded-xl border-2 border-[#0a0a0a] bg-[var(--bg-surface)] p-4 shadow-[4px_4px_0_var(--shadow-ink)]">
-          <div className="h-1 w-full rounded bg-[#7546FF] mb-3" />
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-xs">
+          <div className="h-1 w-full rounded bg-[#2563EB] mb-3" />
           <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--text-muted)]">
             <span>Submitted for Review</span>
-            <Send className="h-4 w-4 text-[#7546FF]" />
+            <Send className="h-4 w-4 text-[#2563EB]" />
           </div>
           <div className="mt-1.5 font-display text-2xl font-bold tabular-nums text-[var(--text-primary)]">
             {stats.submitted}
@@ -416,7 +416,7 @@ export function GoalManagementWorkspace({ isManagement }: { isManagement: boolea
           <div className="text-xs text-[var(--text-secondary)]">Awaiting manager verification</div>
         </div>
 
-        <div className="rounded-xl border-2 border-[#0a0a0a] bg-[var(--bg-surface)] p-4 shadow-[4px_4px_0_var(--shadow-ink)]">
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-xs">
           <div className="h-1 w-full rounded bg-emerald-500 mb-3" />
           <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--text-muted)]">
             <span>Completed &amp; Approved</span>
@@ -428,7 +428,7 @@ export function GoalManagementWorkspace({ isManagement }: { isManagement: boolea
           <div className="text-xs text-[var(--text-secondary)]">{badges.length} achievement badge(s)</div>
         </div>
 
-        <div className="rounded-xl border-2 border-[#0a0a0a] bg-[var(--bg-surface)] p-4 shadow-[4px_4px_0_var(--shadow-ink)]">
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-xs">
           <div className="h-1 w-full rounded bg-rose-500 mb-3" />
           <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--text-muted)]">
             <span>Overdue Goals</span>
@@ -446,17 +446,17 @@ export function GoalManagementWorkspace({ isManagement }: { isManagement: boolea
         <Card
           title="Verified Goal Achievements"
           subtitle="Automatically unlocked upon verified manager approval"
-          action={<Award className="h-4 w-4 text-[#7546FF]" />}
+          action={<Award className="h-4 w-4 text-[#2563EB]" />}
         >
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {badges.map((b) => (
               <div
                 key={b.id}
-                className="rounded-lg border-2 border-[#0a0a0a] bg-[#0a0a0a] p-3.5 text-white shadow-[3px_3px_0_#7546FF]"
+                className="rounded-lg border border-blue-200 bg-[#EFF6FF] dark:border-blue-500/30 dark:bg-blue-500/10 p-3.5 text-slate-900 dark:text-white shadow-xs"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-[#c4b5fd]">
-                    <Sparkles className="h-3.5 w-3.5 text-[#7546FF]" /> {b.title}
+                    <Sparkles className="h-3.5 w-3.5 text-[#2563EB]" /> {b.title}
                   </span>
                   <span className="rounded bg-emerald-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
                     EARNED
@@ -477,11 +477,11 @@ export function GoalManagementWorkspace({ isManagement }: { isManagement: boolea
       <Card
         title="Employee Goal Assignment & Achievement Tracking"
         subtitle="Real-time countdown timers, evidence-backed approval workflow, and automatic HTML email notifications"
-        action={<Target className="h-4 w-4 text-[#7546FF]" />}
+        action={<Target className="h-4 w-4 text-[#2563EB]" />}
       >
-        <div className="rounded-xl border-2 border-[#0a0a0a] bg-[var(--bg-elevated)] p-4 space-y-3 mb-5">
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 space-y-3 mb-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="font-pixel text-[10px] uppercase text-[#7546FF]">
+            <div className="font-semibold tracking-wider text-[10px] uppercase text-[#2563EB]">
               {isManagement ? 'Assign Individual Employee Goal' : 'Create Personal Goal'}
             </div>
             <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
@@ -493,7 +493,7 @@ export function GoalManagementWorkspace({ isManagement }: { isManagement: boolea
                   onClick={() => syncDurationToDeadline(mins)}
                   className={`rounded border px-2 py-0.5 font-mono text-[10px] font-semibold cursor-pointer ${
                     activeDurationMinutes === mins
-                      ? 'border-[#0a0a0a] bg-[#7546FF] text-white'
+                      ? 'border-[var(--border-subtle)] bg-[#2563EB] text-white'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
                   }`}
                 >
@@ -586,7 +586,7 @@ export function GoalManagementWorkspace({ isManagement }: { isManagement: boolea
                   type="checkbox"
                   checked={startLater}
                   onChange={(e) => setStartLater(e.target.checked)}
-                  className="accent-[#7546FF]"
+                  className="accent-[#2563EB]"
                 />
                 <span>Schedule Future Start (Upcoming)</span>
               </label>
@@ -611,7 +611,7 @@ export function GoalManagementWorkspace({ isManagement }: { isManagement: boolea
               (isManagement && !empId)
             }
             onClick={() => createGoalMut.mutate()}
-            className="bg-[#0a0a0a] text-white border-[#7546FF]"
+            className="bg-[#0a0a0a] text-white border-[#2563EB]"
           >
             <Target className="h-3.5 w-3.5 text-[#c4b5fd]" />
             {isManagement ? 'Assign & Activate Goal' : 'Create Goal'}
@@ -629,7 +629,7 @@ export function GoalManagementWorkspace({ isManagement }: { isManagement: boolea
                   onClick={() => setStatusFilter(st)}
                   className={`rounded-md border px-2.5 py-1 font-mono text-[11px] font-semibold cursor-pointer transition-colors ${
                     statusFilter === st
-                      ? 'border-[#0a0a0a] bg-[#0a0a0a] text-white shadow-[2px_2px_0_#7546FF]'
+                      ? 'border-[var(--border-subtle)] bg-[#0a0a0a] text-white shadow-xs'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
                   }`}
                 >
@@ -674,10 +674,10 @@ export function GoalManagementWorkspace({ isManagement }: { isManagement: boolea
                   key={g.id}
                   className={`rounded-xl border-2 p-4 space-y-3 text-xs transition-all ${
                     isCompleted
-                      ? 'border-emerald-600 bg-emerald-500/5 shadow-[3px_3px_0_#16a34a]'
+                      ? 'border-emerald-600 bg-emerald-500/5 shadow-xs'
                       : isOverdue
-                        ? 'border-rose-600 bg-rose-500/5 shadow-[3px_3px_0_#e11d48]'
-                        : 'border-[#0a0a0a] bg-[var(--bg-elevated)] shadow-[3px_3px_0_var(--shadow-ink)]'
+                        ? 'border-rose-600 bg-rose-500/5 shadow-xs'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-xs'
                   }`}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -713,16 +713,16 @@ export function GoalManagementWorkspace({ isManagement }: { isManagement: boolea
                         Duration: {g.activeDurationMinutes}m · Deadline:{' '}
                         {formatIstTimestamp(g.deadlineAt ?? g.targetDate)}
                       </span>
-                      <span className="font-mono font-bold text-[#7546FF]">{g.progressPct}%</span>
+                      <span className="font-mono font-bold text-[#2563EB]">{g.progressPct}%</span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full border border-[#0a0a0a] bg-[var(--bg-surface)]">
+                    <div className="h-2 w-full overflow-hidden rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
                       <div
                         className={`h-full transition-all duration-300 ${
                           isCompleted
                             ? 'bg-emerald-500'
                             : isOverdue
                               ? 'bg-rose-500'
-                              : 'bg-[#7546FF]'
+                              : 'bg-[#2563EB]'
                         }`}
                         style={{ width: `${Math.min(100, Math.max(0, g.progressPct))}%` }}
                       />
@@ -749,7 +749,7 @@ export function GoalManagementWorkspace({ isManagement }: { isManagement: boolea
                   )}
 
                   {g.managerComment && (
-                    <div className="rounded-lg border border-[#7546FF]/40 bg-[#7546FF]/10 px-3 py-2 text-[var(--text-primary)]">
+                    <div className="rounded-lg border border-[#2563EB]/40 bg-[#2563EB]/10 px-3 py-2 text-[var(--text-primary)]">
                       <strong>Manager Review Note:</strong> {g.managerComment}
                     </div>
                   )}
@@ -806,7 +806,7 @@ export function GoalManagementWorkspace({ isManagement }: { isManagement: boolea
                               evidenceNote: draft.note || 'Completed all success criteria.',
                             })
                           }
-                          className="bg-[#0a0a0a] text-white border-[#7546FF]"
+                          className="bg-[#0a0a0a] text-white border-[#2563EB]"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> Mark as Completed &amp; Submit
                         </Button>
@@ -835,7 +835,7 @@ export function GoalManagementWorkspace({ isManagement }: { isManagement: boolea
                             managerComment: reviewCommentByGoal[g.id],
                           })
                         }
-                        className="bg-emerald-600 text-white border-[#0a0a0a]"
+                        className="bg-emerald-600 text-white border-[var(--border-subtle)]"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" /> Approve Complete
                       </Button>
@@ -869,7 +869,7 @@ export function GoalManagementWorkspace({ isManagement }: { isManagement: boolea
         <Card
           title="Goal Email Notification History"
           subtitle="Tracks goal assignment, completion submission, approval, and rejection emails with one-click resend"
-          action={<Mail className="h-4 w-4 text-[#7546FF]" />}
+          action={<Mail className="h-4 w-4 text-[#2563EB]" />}
         >
           {(emailLogsQuery.data ?? []).length === 0 ? (
             <EmptyState
@@ -879,7 +879,7 @@ export function GoalManagementWorkspace({ isManagement }: { isManagement: boolea
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="border-b-2 border-[var(--border-ink)] font-mono text-[11px] uppercase text-[var(--text-muted)]">
+                <thead className="border-b-2 border-[var(--border-subtle)] font-mono text-[11px] uppercase text-[var(--text-muted)]">
                   <tr>
                     <th className="py-2 pr-3">Timestamp</th>
                     <th className="py-2 pr-3">Event</th>

@@ -92,8 +92,8 @@ export function LoginExperience({
         {/* Distinct Role Eyebrow Badge */}
         <div className="mb-3 flex items-center justify-between gap-3">
           <div
-            className={`inline-flex items-center gap-2 rounded-md border-2 border-[#0a0a0a] px-2.5 py-1 font-pixel text-[9px] uppercase tracking-[0.14em] shadow-[2px_2px_0_#0a0a0a] ${
-              isEmployee ? 'bg-[#DCE8B2] text-[#1A2E05]' : 'bg-[#FEF08A] text-[#0a0a0a]'
+            className={`inline-flex items-center gap-2 rounded-md border border-[var(--border-subtle)] px-2.5 py-1 font-semibold tracking-wider text-[9px] uppercase tracking-[0.14em] shadow-sm ${
+              isEmployee ? 'bg-emerald-50 dark:bg-emerald-500/15 text-[#1A2E05]' : 'bg-amber-50 dark:bg-amber-500/15 text-[var(--text-primary)]'
             }`}
           >
             {isEmployee ? <Laptop className="h-3 w-3" /> : <Building2 className="h-3 w-3" />}
@@ -103,7 +103,7 @@ export function LoginExperience({
           {lockedMode && (
             <Link
               href={isEmployee ? '/admin/login' : '/employee/login'}
-              className="font-pixel text-[10px] text-[var(--text-secondary)] hover:text-[#7546FF] transition-colors"
+              className="font-semibold tracking-wider text-[10px] text-[var(--text-secondary)] hover:text-[#2563EB] transition-colors"
             >
               {isEmployee ? 'Admin Portal →' : 'Employee Portal →'}
             </Link>
@@ -122,13 +122,13 @@ export function LoginExperience({
 
         {/* Smooth Retro Pixel Workspace Switcher when on Unified /login */}
         {!lockedMode && (
-          <div className="relative mt-3.5 grid grid-cols-2 rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] p-1 shadow-[3px_3px_0_var(--shadow-ink)]">
+          <div className="relative mt-3.5 grid grid-cols-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 shadow-sm">
             <div
               aria-hidden="true"
-              className={`absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-md border-2 border-[#0a0a0a] transition-all duration-300 ease-out ${
+              className={`absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-md border border-[var(--border-subtle)] transition-all duration-300 ease-out ${
                 isEmployee
-                  ? 'translate-x-[calc(100%+4px)] bg-[#8BAC0F]'
-                  : 'translate-x-0 bg-[#7546FF]'
+                  ? 'translate-x-[calc(100%+4px)] bg-[#16A34A]'
+                  : 'translate-x-0 bg-[#2563EB]'
               }`}
             />
             <button
@@ -145,7 +145,7 @@ export function LoginExperience({
               type="button"
               onClick={() => setPortalGuide('EMPLOYEE')}
               className={`relative z-10 flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-semibold transition-colors cursor-pointer ${
-                isEmployee ? 'text-[#0a0a0a] font-bold' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                isEmployee ? 'text-[var(--text-primary)] font-bold' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               <Laptop className="h-3.5 w-3.5" />
@@ -159,15 +159,15 @@ export function LoginExperience({
           <>
             <Link
               href="/accept-invitation"
-              className="mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-lg border-2 border-[var(--border-ink)] bg-[#FEF08A] text-xs font-bold text-[#0a0a0a] shadow-[3px_3px_0_var(--shadow-ink)] transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5"
+              className="mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-amber-50 dark:bg-amber-500/15 text-xs font-bold text-[var(--text-primary)] shadow-sm transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5"
             >
-              <ShieldCheck className="h-4 w-4 text-[#0a0a0a]" />
+              <ShieldCheck className="h-4 w-4 text-[var(--text-primary)]" />
               <span>Activate Employee Invitation</span>
             </Link>
 
             <div className="my-3 flex items-center gap-3">
               <span className="h-0.5 flex-1 bg-[var(--border-subtle)]" />
-              <span className="font-pixel text-[9px] uppercase text-[var(--text-muted)]">
+              <span className="font-semibold tracking-wider text-[9px] uppercase text-[var(--text-muted)]">
                 or sign in with work email
               </span>
               <span className="h-0.5 flex-1 bg-[var(--border-subtle)]" />
@@ -191,14 +191,14 @@ export function LoginExperience({
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
           <div>
-            <label className="mb-1 block font-pixel text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
+            <label className="mb-1 block font-semibold tracking-wider text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
               {isEmployee ? 'Work Email' : 'Administrator Email'}
             </label>
             <input
               type="email"
               autoComplete="email"
               placeholder="name@tekzow.com"
-              className="h-10 w-full rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-canvas)] px-3.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] shadow-[2px_2px_0_var(--shadow-ink)] focus:outline-none focus:ring-2 focus:ring-[#7546FF]/40"
+              className="h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] shadow-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]/40"
               {...register('email')}
             />
             {errors.email && (
@@ -207,7 +207,7 @@ export function LoginExperience({
           </div>
 
           <div>
-            <label className="mb-1 block font-pixel text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
+            <label className="mb-1 block font-semibold tracking-wider text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
               Password
             </label>
             <div className="relative">
@@ -215,7 +215,7 @@ export function LoginExperience({
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
                 placeholder="••••••••••••"
-                className="h-10 w-full rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-canvas)] pl-3.5 pr-11 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] shadow-[2px_2px_0_var(--shadow-ink)] focus:outline-none focus:ring-2 focus:ring-[#7546FF]/40"
+                className="h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] pl-3.5 pr-11 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] shadow-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]/40"
                 {...register('password')}
               />
               <button
@@ -235,14 +235,14 @@ export function LoginExperience({
               <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer select-none">
                 <input
                   type="checkbox"
-                  className="h-4 w-4 rounded border-2 border-[var(--border-ink)] accent-[#7546FF]"
+                  className="h-4 w-4 rounded border border-[var(--border-subtle)] accent-[#2563EB]"
                   {...register('rememberMe')}
                 />
                 <span>Keep signed in (30d)</span>
               </label>
               <Link
                 href={`/forgot-password?portal=${isEmployee ? 'employee' : 'owner'}`}
-                className="text-xs font-semibold text-[#7546FF] hover:underline"
+                className="text-xs font-semibold text-[#2563EB] hover:underline"
               >
                 Forgot password?
               </Link>
@@ -252,8 +252,8 @@ export function LoginExperience({
           <button
             type="submit"
             disabled={isSubmitting}
-            className={`mt-1 flex h-11 w-full items-center justify-center gap-2 rounded-lg border-2 border-[#0a0a0a] font-pixel text-xs uppercase tracking-wider shadow-[4px_4px_0_#0a0a0a] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0 active:translate-y-0 disabled:opacity-60 cursor-pointer ${
-              isEmployee ? 'bg-[#8BAC0F] text-[#0a0a0a]' : 'bg-[#7546FF] text-white'
+            className={`mt-1 flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] font-semibold tracking-wider text-xs uppercase tracking-wider shadow-sm transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0 active:translate-y-0 disabled:opacity-60 cursor-pointer ${
+              isEmployee ? 'bg-[#16A34A] text-[var(--text-primary)]' : 'bg-[#2563EB] text-white'
             }`}
           >
             <span>{isSubmitting ? 'Authenticating...' : 'Sign in'}</span>
@@ -267,7 +267,7 @@ export function LoginExperience({
             New to Tekzow?{' '}
             <Link
               href="/accept-invitation"
-              className="font-bold text-[var(--text-primary)] underline underline-offset-2 hover:text-[#7546FF]"
+              className="font-bold text-[var(--text-primary)] underline underline-offset-2 hover:text-[#2563EB]"
             >
               Accept an invitation
             </Link>
@@ -278,14 +278,14 @@ export function LoginExperience({
               Authorized Owner?{' '}
               <Link
                 href="/admin/register"
-                className="font-bold text-[var(--text-primary)] underline underline-offset-2 hover:text-[#7546FF]"
+                className="font-bold text-[var(--text-primary)] underline underline-offset-2 hover:text-[#2563EB]"
               >
                 Setup Owner Account
               </Link>
             </span>
             <Link
               href="/employee/login"
-              className="font-bold text-[var(--text-primary)] underline underline-offset-2 hover:text-[#7546FF]"
+              className="font-bold text-[var(--text-primary)] underline underline-offset-2 hover:text-[#2563EB]"
             >
               Employee Portal →
             </Link>

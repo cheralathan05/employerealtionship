@@ -296,11 +296,11 @@ export function PerformanceRankingPanel({
                   {(p.entries ?? []).map((entry: any) => (
                     <div
                       key={entry.id}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] p-3 text-xs"
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-xs"
                     >
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="rounded border border-[#0a0a0a] bg-[#FEF08A] px-2 py-0.5 font-pixel text-[10px] font-bold text-[#0a0a0a]">
+                          <span className="rounded border border-[var(--border-subtle)] bg-amber-50 dark:bg-amber-500/15 px-2 py-0.5 font-semibold tracking-wider text-[10px] font-bold text-[var(--text-primary)]">
                             {entry.isNotYetRated ? 'NOT YET RATED' : `#${entry.rankPosition}`}
                           </span>
                           <span className="font-bold text-[var(--text-primary)]">
@@ -314,7 +314,7 @@ export function PerformanceRankingPanel({
                         </div>
                         <p className="mt-1 text-[var(--text-secondary)]">{entry.explanation}</p>
                       </div>
-                      <div className="font-pixel text-sm font-bold text-[#7546FF]">
+                      <div className="font-semibold tracking-wider text-sm font-bold text-[#2563EB]">
                         {entry.score !== null ? `${entry.score}` : 'N/A'}
                       </div>
                     </div>
@@ -380,7 +380,7 @@ export function PerformanceRankingPanel({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3 rounded-xl border-2 border-[#0a0a0a] bg-[#DCE8B2] p-4 text-xs font-semibold text-[#1A2E05] shadow-[3px_3px_0_#0a0a0a]">
+      <div className="flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[#DCE8B2] p-4 text-xs font-semibold text-[#1A2E05] shadow-xs">
         <Award className="h-5 w-5 shrink-0" />
         <span>
           Role-Specific Performance Model: Evaluations use weighted domain criteria and documented
@@ -511,7 +511,7 @@ export function PerformanceRankingPanel({
       <Card
         title="Performance Evaluations & Score Breakdown"
         subtitle="Employees can inspect exact criterion weights and request reviews"
-        action={<ClipboardCheck className="h-4 w-4 text-[#7546FF]" />}
+        action={<ClipboardCheck className="h-4 w-4 text-[#2563EB]" />}
       >
         {(evalsQuery.data ?? []).length === 0 ? (
           <EmptyState title="No evaluations recorded yet" description="Published role-criteria evaluations appear here." />
@@ -520,7 +520,7 @@ export function PerformanceRankingPanel({
             {(evalsQuery.data ?? []).map((ev) => (
               <div
                 key={ev.id}
-                className="rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] p-4 space-y-2.5"
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 space-y-2.5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -535,7 +535,7 @@ export function PerformanceRankingPanel({
                     <Badge tone={ev.status === 'DISPUTED' ? 'danger' : 'emerald'}>
                       {ev.status}
                     </Badge>
-                    <span className="rounded border-2 border-[#0a0a0a] bg-[#FEF08A] px-2.5 py-0.5 font-pixel text-xs font-bold text-[#0a0a0a]">
+                    <span className="rounded border border-[var(--border-subtle)] bg-amber-50 dark:bg-amber-500/15 px-2.5 py-0.5 font-semibold tracking-wider text-xs font-bold text-[var(--text-primary)]">
                       {ev.isInsufficientData
                         ? 'INSUFFICIENT DATA'
                         : `${ev.overallScore} / ${ev.framework?.scoringScaleMax ?? 100}`}
@@ -548,7 +548,7 @@ export function PerformanceRankingPanel({
                     {ev.dimensionScores.map((d: any) => (
                       <span
                         key={d.dimensionId}
-                        className="rounded border border-[var(--border-ink)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px]"
+                        className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px]"
                       >
                         <strong>{d.name}</strong> ({d.weightPct}%): {d.score}
                       </span>
@@ -587,7 +587,7 @@ export function PerformanceRankingPanel({
       <Card
         title="Collaborative Performance Reviews"
         subtitle="Self-Assessment -> Manager Feedback -> Employee Acknowledgement (optional disagreement)"
-        action={<CheckCircle2 className="h-4 w-4 text-[#7546FF]" />}
+        action={<CheckCircle2 className="h-4 w-4 text-[#2563EB]" />}
       >
         {isManagement && (
           <div className="flex flex-wrap gap-2 mb-4 pb-4 border-b border-[var(--border-subtle)]">
@@ -632,7 +632,7 @@ export function PerformanceRankingPanel({
             {(reviewsQuery.data ?? []).map((rv) => (
               <div
                 key={rv.id}
-                className="rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] p-4 space-y-2.5 text-xs"
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 space-y-2.5 text-xs"
               >
                 <div className="flex items-center justify-between">
                   <div className="font-bold text-sm">

@@ -128,8 +128,8 @@ function VoiceNotePlayer({
         aria-label={playing ? 'Pause voice note' : 'Play voice note'}
         className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full cursor-pointer ${
           isMine
-            ? 'bg-white text-[#0a0a0a] hover:bg-zinc-200'
-            : 'bg-[#7546FF] text-white hover:bg-[#6434f2]'
+            ? 'bg-white text-[var(--text-primary)] hover:bg-zinc-200'
+            : 'bg-[#2563EB] text-white hover:bg-[#6434f2]'
         }`}
       >
         {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5 ml-0.5" />}
@@ -137,7 +137,7 @@ function VoiceNotePlayer({
       <div className="flex-1 min-w-0">
         <div className={`h-1.5 w-full overflow-hidden rounded-full ${isMine ? 'bg-white/25' : 'bg-black/15'}`}>
           <div
-            className={`h-full rounded-full transition-all ${isMine ? 'bg-white' : 'bg-[#7546FF]'}`}
+            className={`h-full rounded-full transition-all ${isMine ? 'bg-white' : 'bg-[#2563EB]'}`}
             style={{ width: `${progress}%` }}
           />
         </div>
@@ -815,7 +815,7 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
   }, [activeRoom, directoryQuery.data?.employees]);
 
   return (
-    <div className="flex flex-1 min-h-0 h-full w-full overflow-hidden rounded-2xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[6px_6px_0_var(--shadow-ink)]">
+    <div className="flex flex-1 min-h-0 h-full w-full overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs">
       {/* Hidden File Pickers */}
       <input
         ref={imageInputRef}
@@ -847,12 +847,12 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
       <aside
         className={`${
           mobileShowChat ? 'hidden md:flex' : 'flex'
-        } w-full md:w-[320px] lg:w-[340px] shrink-0 min-h-0 flex-col border-r-2 border-[var(--border-ink)] bg-[var(--bg-surface)]`}
+        } w-full md:w-[320px] lg:w-[340px] shrink-0 min-h-0 flex-col border-r-2 border-[var(--border-subtle)] bg-[var(--bg-surface)]`}
       >
         {/* Top Sidebar Header */}
-        <div className="flex items-center justify-between gap-2 border-b-2 border-[var(--border-ink)] px-4 py-3.5 bg-[var(--bg-elevated)]">
+        <div className="flex items-center justify-between gap-2 border-b-2 border-[var(--border-subtle)] px-4 py-3.5 bg-[var(--bg-elevated)]">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-[var(--border-ink)] bg-[#7546FF] text-white font-bold shadow-[2px_2px_0_var(--shadow-ink)]">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[#2563EB] text-white font-bold shadow-xs">
               <MessageSquare className="h-4 w-4" />
             </div>
             <div className="min-w-0">
@@ -861,14 +861,14 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                   Tekzow Messenger
                 </h2>
                 {totalUnread > 0 && (
-                  <span className="rounded-full bg-[#7546FF] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                  <span className="rounded-full bg-[#2563EB] px-1.5 py-0.5 text-[10px] font-bold text-white">
                     {totalUnread}
                   </span>
                 )}
               </div>
               <div className="flex items-center gap-1.5 text-[10px] text-[var(--text-muted)]">
                 <span
-                  className={`h-2 w-2 rounded-full border border-[var(--border-ink)] ${wsConnected ? 'bg-emerald-500' : 'bg-amber-400'}`}
+                  className={`h-2 w-2 rounded-full border border-[var(--border-subtle)] ${wsConnected ? 'bg-emerald-500' : 'bg-amber-400'}`}
                 />
                 <span>{wsConnected ? 'Live Socket.IO Sync' : 'Connecting...'}</span>
               </div>
@@ -882,8 +882,8 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
               onClick={requestPushPermission}
               className={`flex h-8 w-8 items-center justify-center rounded-lg border-2 transition-colors cursor-pointer ${
                 pushEnabled
-                  ? 'border-[#7546FF] bg-[#7546FF]/15 text-[#7546FF]'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-ink)]'
+                  ? 'border-[#2563EB] bg-[#2563EB]/15 text-[#2563EB]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-subtle)]'
               }`}
             >
               {pushEnabled ? <Bell className="h-3.5 w-3.5" /> : <BellOff className="h-3.5 w-3.5" />}
@@ -892,9 +892,9 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
               type="button"
               title={isManagement ? 'New Employee Chat' : 'Message Administration'}
               onClick={() => setDirectModalOpen(true)}
-              className="flex h-8 items-center gap-1 rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] px-2.5 text-[11px] font-semibold text-[var(--text-primary)] hover:border-[#7546FF] shadow-[2px_2px_0_var(--shadow-ink)] cursor-pointer"
+              className="flex h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-[11px] font-semibold text-[var(--text-primary)] hover:border-[#2563EB] shadow-xs cursor-pointer"
             >
-              <Plus className="h-3.5 w-3.5 text-[#7546FF]" />
+              <Plus className="h-3.5 w-3.5 text-[#2563EB]" />
               <span>{isManagement ? 'Chat' : 'Admin'}</span>
             </button>
             {isManagement && (
@@ -902,7 +902,7 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                 type="button"
                 title="Create Group Chat"
                 onClick={() => setGroupModalOpen(true)}
-                className="flex h-8 items-center gap-1 rounded-lg border-2 border-[var(--border-ink)] bg-[#7546FF] px-2.5 text-[11px] font-semibold text-white hover:bg-[#6434f2] shadow-[2px_2px_0_var(--shadow-ink)] cursor-pointer"
+                className="flex h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[#2563EB] px-2.5 text-[11px] font-semibold text-white hover:bg-[#6434f2] shadow-xs cursor-pointer"
               >
                 <Users className="h-3.5 w-3.5" />
                 <span>Group</span>
@@ -920,7 +920,7 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
               value={sidebarSearch}
               onChange={(e) => setSidebarSearch(e.target.value)}
               placeholder="Search chats, groups & messages..."
-              className="w-full rounded-xl border-2 border-[var(--border-subtle)] bg-[var(--bg-canvas)] py-2 pl-9 pr-8 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#7546FF] focus:outline-none"
+              className="w-full rounded-xl border-2 border-[var(--border-subtle)] bg-[var(--bg-canvas)] py-2 pl-9 pr-8 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#2563EB] focus:outline-none"
             />
             {sidebarSearch && (
               <button
@@ -941,7 +941,7 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                 onClick={() => setRoomFilter(f)}
                 className={`rounded-full border px-2.5 py-1 font-semibold transition-colors cursor-pointer ${
                   roomFilter === f
-                    ? 'border-[#0a0a0a] bg-[#7546FF] text-white'
+                    ? 'border-[var(--border-subtle)] bg-[#2563EB] text-white'
                     : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -953,8 +953,8 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
 
         {/* Privacy Notice Banner for Employees */}
         {!isManagement && (
-          <div className="mx-3 mt-2.5 flex items-center gap-2 rounded-lg border border-[#7546FF]/40 bg-[#7546FF]/10 px-2.5 py-1.5 text-[10px] text-[var(--text-primary)]">
-            <Lock className="h-3 w-3 shrink-0 text-[#7546FF]" />
+          <div className="mx-3 mt-2.5 flex items-center gap-2 rounded-lg border border-[#2563EB]/40 bg-[#2563EB]/10 px-2.5 py-1.5 text-[10px] text-[var(--text-primary)]">
+            <Lock className="h-3 w-3 shrink-0 text-[#2563EB]" />
             <span>Direct chat connects to Admin only. Group chats are admin-managed.</span>
           </div>
         )}
@@ -991,12 +991,12 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                   }}
                   className={`w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-all cursor-pointer ${
                     selected
-                      ? 'bg-[#7546FF]/15 border-2 border-[#7546FF] shadow-[2px_2px_0_var(--shadow-ink)]'
+                      ? 'bg-[#2563EB]/15 border-2 border-[#2563EB] shadow-xs'
                       : 'hover:bg-[var(--bg-elevated)] border-2 border-transparent'
                   }`}
                 >
                   {/* Avatar */}
-                  <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--bg-elevated)] border-2 border-[var(--border-ink)] text-xs font-bold text-[var(--text-primary)]">
+                  <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs font-bold text-[var(--text-primary)]">
                     {room.avatarAttachmentId ? (
                       <img
                         src={attachmentUrl(room.avatarAttachmentId)}
@@ -1004,7 +1004,7 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                         className="h-full w-full object-cover"
                       />
                     ) : room.type === 'GROUP' ? (
-                      <Users className="h-4 w-4 text-[#7546FF]" />
+                      <Users className="h-4 w-4 text-[#2563EB]" />
                     ) : (
                       room.displayTitle
                         .split(' ')
@@ -1031,7 +1031,7 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                     <div className="mt-0.5 flex items-center justify-between gap-2">
                       <span
                         className={`truncate text-xs ${
-                          typingNames.length > 0 ? 'text-[#7546FF] font-semibold' : 'text-[var(--text-secondary)]'
+                          typingNames.length > 0 ? 'text-[#2563EB] font-semibold' : 'text-[var(--text-secondary)]'
                         }`}
                       >
                         {typingNames.length > 0
@@ -1039,7 +1039,7 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                           : room.lastMessagePreview || room.displaySubtitle}
                       </span>
                       {room.unreadCount > 0 && (
-                        <span className="shrink-0 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#7546FF] px-1.5 text-[10px] font-bold text-white">
+                        <span className="shrink-0 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#2563EB] px-1.5 text-[10px] font-bold text-white">
                           {room.unreadCount}
                         </span>
                       )}
@@ -1053,7 +1053,7 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
           {/* Message Content Search Hits */}
           {sidebarSearch.trim().length >= 2 && (globalSearchQuery.data?.messages.length ?? 0) > 0 && (
             <div className="mt-3 border-t border-[var(--border-subtle)] pt-2.5 px-1 space-y-1">
-              <div className="px-2 text-[10px] font-semibold uppercase tracking-wider text-[#7546FF]">
+              <div className="px-2 text-[10px] font-semibold uppercase tracking-wider text-[#2563EB]">
                 Matching Messages
               </div>
               {globalSearchQuery.data!.messages.map((hit) => (
@@ -1064,10 +1064,10 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                     setActiveRoomId(hit.roomId);
                     setMobileShowChat(true);
                   }}
-                  className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-2 text-left text-xs hover:border-[#7546FF] cursor-pointer"
+                  className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-2 text-left text-xs hover:border-[#2563EB] cursor-pointer"
                 >
                   <div className="flex items-center justify-between text-[10px] text-[var(--text-muted)]">
-                    <span className="font-semibold text-[#7546FF]">{hit.senderName}</span>
+                    <span className="font-semibold text-[#2563EB]">{hit.senderName}</span>
                     <span>{formatChatTime(hit.createdAt)}</span>
                   </div>
                   <div className="mt-0.5 truncate text-[var(--text-primary)]">{hit.body}</div>
@@ -1088,7 +1088,7 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
       >
         {!activeRoom ? (
           <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4">
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-[var(--border-ink)] bg-[#7546FF]/15 text-[#7546FF] shadow-[3px_3px_0_var(--shadow-ink)]">
+            <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[#2563EB]/15 text-[#2563EB] shadow-xs">
               <MessageSquare className="h-8 w-8" />
             </div>
             <div>
@@ -1111,16 +1111,16 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
         ) : (
           <>
             {/* Chat Header */}
-            <header className="flex items-center justify-between gap-3 border-b-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] px-4 py-3 shrink-0">
+            <header className="flex items-center justify-between gap-3 border-b-2 border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-3 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
                 <button
                   type="button"
                   onClick={() => setMobileShowChat(false)}
-                  className="md:hidden rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] p-1.5 text-[var(--text-primary)]"
+                  className="md:hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 text-[var(--text-primary)]"
                 >
                   <ArrowLeft className="h-4 w-4" />
                 </button>
-                <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--bg-surface)] border-2 border-[#7546FF] text-xs font-bold text-[var(--text-primary)]">
+                <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--bg-surface)] border-2 border-[#2563EB] text-xs font-bold text-[var(--text-primary)]">
                   {activeRoom.avatarAttachmentId ? (
                     <img
                       src={attachmentUrl(activeRoom.avatarAttachmentId)}
@@ -1128,7 +1128,7 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                       className="h-full w-full object-cover"
                     />
                   ) : activeRoom.type === 'GROUP' ? (
-                    <Users className="h-4 w-4 text-[#7546FF]" />
+                    <Users className="h-4 w-4 text-[#2563EB]" />
                   ) : (
                     activeRoom.displayTitle
                       .split(' ')
@@ -1152,7 +1152,7 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                   </div>
                   <div className="truncate text-[11px] text-[var(--text-secondary)]">
                     {activeTypingNames.length > 0 ? (
-                      <span className="text-[#7546FF] font-semibold">
+                      <span className="text-[#2563EB] font-semibold">
                         {activeTypingNames.join(', ')} {activeTypingNames.length === 1 ? 'is' : 'are'} typing...
                       </span>
                     ) : activeRoom.type === 'DIRECT_ADMIN' && activeRoom.peer ? (
@@ -1177,8 +1177,8 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                   onClick={() => setInChatSearchOpen((v) => !v)}
                   className={`flex h-8 w-8 items-center justify-center rounded-lg border-2 transition-colors cursor-pointer ${
                     inChatSearchOpen
-                      ? 'border-[#7546FF] bg-[#7546FF] text-white'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-ink)]'
+                      ? 'border-[#2563EB] bg-[#2563EB] text-white'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-subtle)]'
                   }`}
                 >
                   <Search className="h-4 w-4" />
@@ -1189,8 +1189,8 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                   onClick={() => setShowInfoPanel((v) => !v)}
                   className={`flex h-8 w-8 items-center justify-center rounded-lg border-2 transition-colors cursor-pointer ${
                     showInfoPanel
-                      ? 'border-[#7546FF] bg-[#7546FF] text-white'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-ink)]'
+                      ? 'border-[#2563EB] bg-[#2563EB] text-white'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-subtle)]'
                   }`}
                 >
                   <PanelRight className="h-4 w-4" />
@@ -1223,10 +1223,10 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
 
             {/* Pinned Announcements Banner */}
             {pinnedMessages.length > 0 && (
-              <div className="flex items-center justify-between gap-3 border-b border-[#7546FF]/35 bg-[#7546FF]/12 px-4 py-2 text-xs">
+              <div className="flex items-center justify-between gap-3 border-b border-[#2563EB]/35 bg-[#2563EB]/12 px-4 py-2 text-xs">
                 <div className="flex items-center gap-2 min-w-0">
-                  <Pin className="h-3.5 w-3.5 shrink-0 text-[#7546FF]" />
-                  <span className="font-semibold text-[#7546FF] shrink-0">
+                  <Pin className="h-3.5 w-3.5 shrink-0 text-[#2563EB]" />
+                  <span className="font-semibold text-[#2563EB] shrink-0">
                     Pinned ({pinnedMessages.length}):
                   </span>
                   <span className="truncate text-[var(--text-primary)]">
@@ -1261,7 +1261,7 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                     type="button"
                     onClick={loadOlderMessages}
                     disabled={loadingOlder}
-                    className="rounded-full border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] px-3 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:border-[#7546FF] cursor-pointer"
+                    className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:border-[#2563EB] cursor-pointer"
                   >
                     {loadingOlder ? 'Loading history...' : 'Load older messages'}
                   </button>
@@ -1301,7 +1301,7 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                     <React.Fragment key={msg.id}>
                       {showDateDivider && (
                         <div className="my-3 flex justify-center">
-                          <span className="rounded-full border border-[var(--border-ink)] bg-[var(--bg-surface)] px-3 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)] shadow-[1px_1px_0_var(--shadow-ink)]">
+                          <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)] shadow-xs">
                             {formatDateSeparator(msg.createdAt)}
                           </span>
                         </div>
@@ -1326,16 +1326,16 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                                 msg.deletedAt
                                   ? 'border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-muted)] italic'
                                   : isMine
-                                    ? 'bg-[#7546FF] text-white border-2 border-[#0a0a0a] rounded-br-sm shadow-[2px_2px_0_var(--shadow-ink)]'
-                                    : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-2 border-[var(--border-ink)] rounded-bl-sm shadow-[2px_2px_0_var(--shadow-ink)]'
+                                    ? 'bg-[#2563EB] text-white border border-[var(--border-subtle)] rounded-br-sm shadow-xs'
+                                    : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-bl-sm shadow-xs'
                               }`}
                             >
                               {/* Sender Header (in incoming or group messages) */}
                               {!isMine && (
-                                <div className="mb-1 flex items-center gap-1.5 text-[11px] font-bold text-[#7546FF]">
+                                <div className="mb-1 flex items-center gap-1.5 text-[11px] font-bold text-[#2563EB]">
                                   <span>{msg.senderName}</span>
                                   {msg.senderRole !== 'EMPLOYEE' && (
-                                    <span className="rounded bg-[#7546FF]/15 px-1 py-0.2 text-[9px] uppercase text-[#7546FF] border border-[#7546FF]/40">
+                                    <span className="rounded bg-[#2563EB]/15 px-1 py-0.2 text-[9px] uppercase text-[#2563EB] border border-[#2563EB]/40">
                                       Admin
                                     </span>
                                   )}
@@ -1354,10 +1354,10 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                                   className={`mb-2 rounded-lg border-l-2 px-2.5 py-1.5 text-[11px] ${
                                     isMine
                                       ? 'border-white/70 bg-black/20 text-white'
-                                      : 'border-[#7546FF] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
+                                      : 'border-[#2563EB] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
                                   }`}
                                 >
-                                  <div className={`font-semibold ${isMine ? 'text-[#e9d5ff]' : 'text-[#7546FF]'}`}>
+                                  <div className={`font-semibold ${isMine ? 'text-[#e9d5ff]' : 'text-[#2563EB]'}`}>
                                     {msg.replyTo.senderName}
                                   </div>
                                   <div className="truncate opacity-85">
@@ -1407,11 +1407,11 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                                         className={`flex items-center justify-between gap-3 rounded-xl px-3 py-2 transition-colors ${
                                           isMine
                                             ? 'bg-black/25 text-white hover:bg-black/40'
-                                            : 'border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:border-[#7546FF]'
+                                            : 'border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:border-[#2563EB]'
                                         }`}
                                       >
                                         <div className="flex items-center gap-2.5 min-w-0">
-                                          <FileText className={`h-5 w-5 shrink-0 ${isMine ? 'text-[#e9d5ff]' : 'text-[#7546FF]'}`} />
+                                          <FileText className={`h-5 w-5 shrink-0 ${isMine ? 'text-[#e9d5ff]' : 'text-[#2563EB]'}`} />
                                           <div className="min-w-0">
                                             <div className="truncate font-semibold">
                                               {att.originalName}
@@ -1444,7 +1444,7 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                                   className={`mt-1.5 flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[11px] underline ${
                                     isMine
                                       ? 'bg-black/25 text-[#e9d5ff] hover:bg-black/40'
-                                      : 'border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[#7546FF]'
+                                      : 'border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[#2563EB]'
                                   }`}
                                 >
                                   <Link2 className="h-3.5 w-3.5 shrink-0" />
@@ -1518,7 +1518,7 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                                 {/* Emoji Reaction Picker */}
                                 {reactionPickerMsgId === msg.id && (
                                   <div
-                                    className={`absolute bottom-8 z-30 flex items-center gap-1 rounded-full border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] px-2 py-1 shadow-[3px_3px_0_var(--shadow-ink)] ${
+                                    className={`absolute bottom-8 z-30 flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 shadow-xs ${
                                       isMine ? 'right-0' : 'left-0'
                                     }`}
                                   >
@@ -1538,7 +1538,7 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                                 {/* More Actions Dropdown */}
                                 {openMsgActionsId === msg.id && (
                                   <div
-                                    className={`absolute bottom-8 z-30 w-40 rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] p-1 text-xs text-[var(--text-primary)] shadow-[4px_4px_0_var(--shadow-ink)] ${
+                                    className={`absolute bottom-8 z-30 w-40 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 text-xs text-[var(--text-primary)] shadow-xs ${
                                       isMine ? 'right-0' : 'left-0'
                                     }`}
                                   >
@@ -1608,8 +1608,8 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                                   onClick={() => handleToggleReaction(msg.id, rg.emoji)}
                                   className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] cursor-pointer ${
                                     rg.mine
-                                      ? 'border-[#7546FF] bg-[#7546FF] text-white'
-                                      : 'border-[var(--border-ink)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                                      ? 'border-[#2563EB] bg-[#2563EB] text-white'
+                                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
                                   }`}
                                 >
                                   <span>{rg.emoji}</span>
@@ -1628,12 +1628,12 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
             </div>
 
             {/* Bottom Composer */}
-            <footer className="border-t-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] p-3 space-y-2 shrink-0">
+            <footer className="border-t-2 border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 space-y-2 shrink-0">
               {/* Reply or Edit Context Banner */}
               {(replyTo || editingMsg) && (
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-[#7546FF]/50 bg-[#7546FF]/12 px-3 py-2 text-xs">
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-[#2563EB]/50 bg-[#2563EB]/12 px-3 py-2 text-xs">
                   <div className="min-w-0">
-                    <div className="font-semibold text-[#7546FF]">
+                    <div className="font-semibold text-[#2563EB]">
                       {editingMsg
                         ? 'Editing message'
                         : `Replying to ${replyTo?.senderName}`}
@@ -1662,9 +1662,9 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                   {stagedAttachments.map((att) => (
                     <div
                       key={att.id}
-                      className="flex items-center gap-2 rounded-lg border border-[var(--border-ink)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
+                      className="flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
                     >
-                      <FileText className="h-3.5 w-3.5 text-[#7546FF]" />
+                      <FileText className="h-3.5 w-3.5 text-[#2563EB]" />
                       <span className="max-w-[160px] truncate">{att.originalName}</span>
                       <span className="text-[10px] text-[var(--text-muted)]">{formatBytes(att.sizeBytes)}</span>
                       <button
@@ -1713,16 +1713,16 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                         setAttachMenuOpen((v) => !v);
                         setEmojiMenuOpen(false);
                       }}
-                      className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#7546FF] hover:text-[#7546FF] shadow-[2px_2px_0_var(--shadow-ink)] cursor-pointer"
+                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#2563EB] hover:text-[#2563EB] shadow-xs cursor-pointer"
                     >
                       <Paperclip className="h-4 w-4" />
                     </button>
                     {attachMenuOpen && (
-                      <div className="absolute bottom-12 left-0 z-30 w-48 rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] p-1.5 text-xs text-[var(--text-primary)] shadow-[4px_4px_0_var(--shadow-ink)] space-y-1">
+                      <div className="absolute bottom-12 left-0 z-30 w-48 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 text-xs text-[var(--text-primary)] shadow-xs space-y-1">
                         <button
                           type="button"
                           onClick={() => imageInputRef.current?.click()}
-                          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left hover:bg-[#7546FF]/15 cursor-pointer"
+                          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left hover:bg-[#2563EB]/15 cursor-pointer"
                         >
                           <ImageIcon className="h-4 w-4 text-emerald-500" />
                           <span>Photo / Image</span>
@@ -1730,7 +1730,7 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                         <button
                           type="button"
                           onClick={() => videoInputRef.current?.click()}
-                          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left hover:bg-[#7546FF]/15 cursor-pointer"
+                          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left hover:bg-[#2563EB]/15 cursor-pointer"
                         >
                           <Video className="h-4 w-4 text-amber-500" />
                           <span>Video Clip</span>
@@ -1738,9 +1738,9 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                         <button
                           type="button"
                           onClick={() => docInputRef.current?.click()}
-                          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left hover:bg-[#7546FF]/15 cursor-pointer"
+                          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left hover:bg-[#2563EB]/15 cursor-pointer"
                         >
-                          <FileText className="h-4 w-4 text-[#7546FF]" />
+                          <FileText className="h-4 w-4 text-[#2563EB]" />
                           <span>Document / PDF</span>
                         </button>
                       </div>
@@ -1756,12 +1756,12 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                         setEmojiMenuOpen((v) => !v);
                         setAttachMenuOpen(false);
                       }}
-                      className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#7546FF] hover:text-[#7546FF] shadow-[2px_2px_0_var(--shadow-ink)] cursor-pointer"
+                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#2563EB] hover:text-[#2563EB] shadow-xs cursor-pointer"
                     >
                       <Smile className="h-4 w-4" />
                     </button>
                     {emojiMenuOpen && (
-                      <div className="absolute bottom-12 left-0 z-30 grid w-56 grid-cols-6 gap-1 rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] p-2 shadow-[4px_4px_0_var(--shadow-ink)]">
+                      <div className="absolute bottom-12 left-0 z-30 grid w-56 grid-cols-6 gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 shadow-xs">
                         {COMPOSER_EMOJIS.map((em) => (
                           <button
                             key={em}
@@ -1795,7 +1795,7 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                         ? 'Uploading attachment...'
                         : 'Type a message, paste a link, or attach media...'
                     }
-                    className="flex-1 max-h-28 resize-none rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#7546FF] focus:outline-none"
+                    className="flex-1 max-h-28 resize-none rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#2563EB] focus:outline-none"
                   />
 
                   {/* Admin Optional Email Alert Toggle */}
@@ -1808,10 +1808,10 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                           : 'Click to also notify recipients by email'
                       }
                       onClick={() => setNotifyByEmail((v) => !v)}
-                      className={`flex h-10 w-10 items-center justify-center rounded-xl border-2 transition-colors shadow-[2px_2px_0_var(--shadow-ink)] cursor-pointer ${
+                      className={`flex h-10 w-10 items-center justify-center rounded-xl border-2 transition-colors shadow-xs cursor-pointer ${
                         notifyByEmail
-                          ? 'border-[#0a0a0a] bg-[#7546FF] text-white'
-                          : 'border-[var(--border-ink)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[#7546FF]'
+                          ? 'border-[var(--border-subtle)] bg-[#2563EB] text-white'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[#2563EB]'
                       }`}
                     >
                       <Mail className="h-4 w-4" />
@@ -1825,7 +1825,7 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                       disabled={sending || uploadingFile}
                       onClick={handleSendOrEdit}
                       aria-label="Send message"
-                      className="flex h-10 items-center gap-1.5 rounded-xl border-2 border-[#0a0a0a] bg-[#7546FF] px-4 text-xs font-bold text-white hover:bg-[#6434f2] shadow-[2px_2px_0_var(--shadow-ink)] disabled:opacity-50 cursor-pointer"
+                      className="flex h-10 items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[#2563EB] px-4 text-xs font-bold text-white hover:bg-[#6434f2] shadow-xs disabled:opacity-50 cursor-pointer"
                     >
                       <Send className="h-4 w-4" />
                       <span>{editingMsg ? 'Save' : 'Send'}</span>
@@ -1835,7 +1835,7 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                       type="button"
                       title="Record voice note"
                       onClick={startVoiceRecording}
-                      className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-[#0a0a0a] bg-[#7546FF] text-white hover:bg-[#6434f2] shadow-[2px_2px_0_var(--shadow-ink)] cursor-pointer"
+                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[#2563EB] text-white hover:bg-[#6434f2] shadow-xs cursor-pointer"
                     >
                       <Mic className="h-4 w-4" />
                     </button>
@@ -1851,8 +1851,8 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
           RIGHT PANEL — CONTACT / GROUP INFO & SHARED MEDIA
          ============================================================ */}
       {showInfoPanel && activeRoom && (
-        <aside className="hidden lg:flex w-[300px] shrink-0 min-h-0 flex-col border-l-2 border-[var(--border-ink)] bg-[var(--bg-surface)]">
-          <div className="flex items-center justify-between border-b-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] px-4 py-3.5">
+        <aside className="hidden lg:flex w-[300px] shrink-0 min-h-0 flex-col border-l-2 border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+          <div className="flex items-center justify-between border-b-2 border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-3.5">
             <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
               {activeRoom.type === 'GROUP' ? 'Group Info & Media' : 'Contact Info & Media'}
             </span>
@@ -1868,7 +1868,7 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
           <div className="flex-1 overflow-y-auto p-4 space-y-5">
             {/* Profile / Group Summary */}
             <div className="text-center space-y-2 border-b border-[var(--border-subtle)] pb-4">
-              <div className="mx-auto flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border-2 border-[#7546FF] bg-[var(--bg-elevated)] text-base font-bold text-[var(--text-primary)]">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border-2 border-[#2563EB] bg-[var(--bg-elevated)] text-base font-bold text-[var(--text-primary)]">
                 {activeRoom.avatarAttachmentId ? (
                   <img
                     src={attachmentUrl(activeRoom.avatarAttachmentId)}
@@ -1876,7 +1876,7 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                     className="h-full w-full object-cover"
                   />
                 ) : activeRoom.type === 'GROUP' ? (
-                  <Users className="h-7 w-7 text-[#7546FF]" />
+                  <Users className="h-7 w-7 text-[#2563EB]" />
                 ) : (
                   activeRoom.displayTitle
                     .split(' ')
@@ -1892,7 +1892,7 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                 <p className="text-[11px] text-[var(--text-muted)]">{activeRoom.description}</p>
               )}
               {activeRoom.type === 'DIRECT_ADMIN' && activeRoom.peer?.email && (
-                <div className="text-[11px] font-mono text-[#7546FF]">{activeRoom.peer.email}</div>
+                <div className="text-[11px] font-mono text-[#2563EB]">{activeRoom.peer.email}</div>
               )}
 
               {/* Admin Inline Group Editor */}
@@ -1923,7 +1923,7 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                           type="checkbox"
                           checked={editGroupAnnounce}
                           onChange={(e) => setEditGroupAnnounce(e.target.checked)}
-                          className="accent-[#7546FF]"
+                          className="accent-[#2563EB]"
                         />
                         Announcement-only
                       </label>
@@ -1987,7 +1987,7 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                           />
                           <span className="truncate font-semibold text-[var(--text-primary)]">{p.fullName}</span>
                           {p.userRole !== 'EMPLOYEE' && (
-                            <Shield className="h-3 w-3 shrink-0 text-[#7546FF]" />
+                            <Shield className="h-3 w-3 shrink-0 text-[#2563EB]" />
                           )}
                         </div>
                         <div className="truncate text-[10px] text-[var(--text-muted)]">
@@ -2021,7 +2021,7 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                     onClick={() => setInfoTab(t)}
                     className={`rounded-lg py-1.5 transition-colors cursor-pointer ${
                       infoTab === t
-                        ? 'bg-[#7546FF] text-white'
+                        ? 'bg-[#2563EB] text-white'
                         : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     }`}
                   >
@@ -2048,7 +2048,7 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                         key={m.id}
                         type="button"
                         onClick={() => setLightboxAtt(m)}
-                        className="aspect-square overflow-hidden rounded-lg border border-[var(--border-ink)] bg-[var(--bg-elevated)] cursor-pointer"
+                        className="aspect-square overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] cursor-pointer"
                       >
                         {m.kind === 'IMAGE' ? (
                           <img
@@ -2057,7 +2057,7 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                             className="h-full w-full object-cover"
                           />
                         ) : (
-                          <div className="flex h-full w-full items-center justify-center text-[#7546FF]">
+                          <div className="flex h-full w-full items-center justify-center text-[#2563EB]">
                             <Video className="h-5 w-5" />
                           </div>
                         )}
@@ -2079,10 +2079,10 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                         key={doc.id}
                         href={attachmentUrl(doc.id, true)}
                         download={doc.originalName}
-                        className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-2 text-xs hover:border-[#7546FF]"
+                        className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-2 text-xs hover:border-[#2563EB]"
                       >
                         <div className="flex items-center gap-2 min-w-0">
-                          <FileText className="h-3.5 w-3.5 shrink-0 text-[#7546FF]" />
+                          <FileText className="h-3.5 w-3.5 shrink-0 text-[#2563EB]" />
                           <span className="truncate text-[var(--text-primary)]">{doc.originalName}</span>
                         </div>
                         <Download className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
@@ -2119,9 +2119,9 @@ export function WhatsAppChatWorkspace({ isManagement }: { isManagement: boolean 
                         href={lk.linkUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="block rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-2 text-xs hover:border-[#7546FF]"
+                        className="block rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-2 text-xs hover:border-[#2563EB]"
                       >
-                        <div className="truncate text-[#7546FF] underline">{lk.linkUrl}</div>
+                        <div className="truncate text-[#2563EB] underline">{lk.linkUrl}</div>
                         <div className="mt-0.5 text-[10px] text-[var(--text-muted)]">
                           {lk.senderName} · {formatChatTime(lk.createdAt)}
                         </div>

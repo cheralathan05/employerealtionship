@@ -31,7 +31,7 @@ export default function SecurityPage() {
       <main className="py-16 md:py-20">
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
           <div className="animate-panel-enter max-w-3xl">
-            <div className="inline-flex items-center gap-2 rounded border-2 border-[#0a0a0a] bg-[#FEF08A] px-3 py-1 font-pixel text-[10px] uppercase tracking-[0.16em] text-[#0a0a0a] shadow-[2px_2px_0_#0a0a0a]">
+            <div className="inline-flex items-center gap-2 rounded border border-[var(--border-subtle)] bg-amber-50 dark:bg-amber-500/15 px-3 py-1 font-semibold tracking-wider text-[10px] uppercase tracking-[0.16em] text-[var(--text-primary)] shadow-sm">
               Security &amp; Privacy Architecture
             </div>
             <h1 className="mt-4 font-display text-4xl md:text-5xl font-bold tracking-tight text-[var(--text-primary)]">
@@ -45,8 +45,8 @@ export default function SecurityPage() {
           </div>
 
           <div className="mt-12 grid gap-6 md:grid-cols-2">
-            <div className="rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] p-7 shadow-[4px_4px_0_var(--shadow-ink)]">
-              <div className="flex items-center gap-2 text-emerald-700 font-pixel text-[10px] uppercase tracking-wider font-bold">
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-7 shadow-sm">
+              <div className="flex items-center gap-2 text-emerald-700 font-semibold tracking-wider text-[10px] uppercase tracking-wider font-bold">
                 <Check className="h-4 w-4" /> Collected During Work Sessions
               </div>
               <ul className="mt-5 space-y-3 text-xs text-[var(--text-primary)]">
@@ -59,8 +59,8 @@ export default function SecurityPage() {
               </ul>
             </div>
 
-            <div className="rounded-xl border-2 border-rose-700 bg-[var(--bg-surface)] p-7 shadow-[4px_4px_0_var(--shadow-ink)]">
-              <div className="flex items-center gap-2 text-rose-700 font-pixel text-[10px] uppercase tracking-wider font-bold">
+            <div className="rounded-xl border-2 border-rose-700 bg-[var(--bg-surface)] p-7 shadow-sm">
+              <div className="flex items-center gap-2 text-rose-700 font-semibold tracking-wider text-[10px] uppercase tracking-wider font-bold">
                 <ShieldAlert className="h-4 w-4" /> Strictly Prohibited (Never Collected)
               </div>
               <ul className="mt-5 space-y-3 text-xs text-[var(--text-primary)]">
@@ -91,9 +91,9 @@ export default function SecurityPage() {
             ].map((card) => (
               <div
                 key={card.title}
-                className="rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] p-6 shadow-[4px_4px_0_var(--shadow-ink)]"
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-sm"
               >
-                <LockKeyhole className="h-5 w-5 text-[#7546FF]" />
+                <LockKeyhole className="h-5 w-5 text-[#2563EB]" />
                 <h3 className="mt-4 font-display text-lg font-bold text-[var(--text-primary)]">
                   {card.title}
                 </h3>
@@ -104,20 +104,20 @@ export default function SecurityPage() {
             ))}
           </div>
 
-          <div className="mt-12 flex flex-wrap items-center justify-between gap-4 rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] px-6 py-5 shadow-[3px_3px_0_var(--shadow-ink)]">
+          <div className="mt-12 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-6 py-5 shadow-sm">
             <div className="text-xs text-[var(--text-secondary)]">
               Inspect complete legal retention terms and monitoring disclosure documentation:
             </div>
             <div className="flex items-center gap-4">
               <Link
                 href="/privacy"
-                className="text-xs font-bold text-[#7546FF] underline underline-offset-4"
+                className="text-xs font-bold text-[#2563EB] underline underline-offset-4"
               >
                 Privacy Notice
               </Link>
               <Link
                 href="/terms"
-                className="text-xs font-bold text-[#7546FF] underline underline-offset-4"
+                className="text-xs font-bold text-[#2563EB] underline underline-offset-4"
               >
                 Terms of Use
               </Link>

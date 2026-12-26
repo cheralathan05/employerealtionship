@@ -89,7 +89,7 @@ export default function HowItWorksPage() {
       <main className="py-16 md:py-20">
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
           <div className="animate-panel-enter max-w-3xl">
-            <div className="inline-flex items-center gap-2 rounded border-2 border-[#0a0a0a] bg-[#FEF08A] px-3 py-1 font-pixel text-[10px] uppercase tracking-[0.16em] text-[#0a0a0a] shadow-[2px_2px_0_#0a0a0a]">
+            <div className="inline-flex items-center gap-2 rounded border border-[var(--border-subtle)] bg-amber-50 dark:bg-amber-500/15 px-3 py-1 font-semibold tracking-wider text-[10px] uppercase tracking-[0.16em] text-[var(--text-primary)] shadow-sm">
               Operational Lifecycle · 10-Stage Flow
             </div>
             <h1 className="mt-4 font-display text-4xl md:text-5xl font-bold tracking-tight text-[var(--text-primary)]">
@@ -112,15 +112,15 @@ export default function HowItWorksPage() {
                     onClick={() => setSelected(idx)}
                     className={`w-full flex items-center justify-between gap-4 rounded-lg border-2 px-5 py-3.5 text-left transition-all cursor-pointer ${
                       active
-                        ? 'border-[#0a0a0a] bg-[#FEF08A] text-[#0a0a0a] shadow-[3px_3px_0_#0a0a0a]'
-                        : 'border-[var(--border-ink)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
+                        ? 'border-[var(--border-subtle)] bg-amber-50 dark:bg-amber-500/15 text-[var(--text-primary)] shadow-sm'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     <div className="flex items-center gap-4">
-                      <span className="font-pixel text-[10px] text-[#7546FF]">{item.step}</span>
+                      <span className="font-semibold tracking-wider text-[10px] text-[#2563EB]">{item.step}</span>
                       <span className="text-xs font-bold">{item.title}</span>
                     </div>
-                    <span className="rounded border border-[var(--border-ink)] bg-[var(--bg-canvas)] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--text-primary)]">
+                    <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--text-primary)]">
                       {item.actor}
                     </span>
                   </button>
@@ -128,11 +128,11 @@ export default function HowItWorksPage() {
               })}
             </div>
 
-            <div className="lg:sticky lg:top-28 h-fit rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] p-8 relative overflow-hidden shadow-[6px_6px_0_var(--shadow-ink)]">
-              <div className="pointer-events-none select-none absolute right-4 top-2 font-pixel text-7xl text-[var(--border-subtle)] opacity-45">
+            <div className="lg:sticky lg:top-28 h-fit rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 relative overflow-hidden shadow-sm">
+              <div className="pointer-events-none select-none absolute right-4 top-2 font-semibold tracking-wider text-7xl text-[var(--border-subtle)] opacity-45">
                 {current.step}
               </div>
-              <div className="font-pixel text-[10px] uppercase tracking-[0.18em] text-[#7546FF]">
+              <div className="font-semibold tracking-wider text-[10px] uppercase tracking-[0.18em] text-[#2563EB]">
                 Stage {current.step} · {current.actor}
               </div>
               <h2 className="mt-3 font-display text-3xl font-bold text-[var(--text-primary)]">
@@ -152,7 +152,7 @@ export default function HowItWorksPage() {
                   type="button"
                   disabled={selected === 0}
                   onClick={() => setSelected((s) => Math.max(0, s - 1))}
-                  className="rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-canvas)] px-4 py-2 font-pixel text-[10px] uppercase text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
+                  className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-2 font-semibold tracking-wider text-[10px] uppercase text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
                 >
                   Previous Step
                 </button>
@@ -160,14 +160,14 @@ export default function HowItWorksPage() {
                   <button
                     type="button"
                     onClick={() => setSelected((s) => Math.min(STEPS.length - 1, s + 1))}
-                    className="inline-flex items-center gap-1.5 rounded-lg border-2 border-[#0a0a0a] bg-[#7546FF] px-5 py-2 font-pixel text-[10px] uppercase text-white shadow-[3px_3px_0_#0a0a0a] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[#2563EB] px-5 py-2 font-semibold tracking-wider text-[10px] uppercase text-white shadow-sm cursor-pointer"
                   >
                     Next Step <ArrowRight className="h-3.5 w-3.5" />
                   </button>
                 ) : (
                   <Link
                     href="/login"
-                    className="inline-flex items-center gap-1.5 rounded-lg border-2 border-[#0a0a0a] bg-[#7546FF] px-5 py-2 font-pixel text-[10px] uppercase text-white shadow-[3px_3px_0_#0a0a0a]"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[#2563EB] px-5 py-2 font-semibold tracking-wider text-[10px] uppercase text-white shadow-sm"
                   >
                     Sign In to Portal <ArrowRight className="h-3.5 w-3.5" />
                   </Link>

@@ -542,7 +542,7 @@ export function SessionDetailView({
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-secondary)] hover:text-cyan-300 cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-secondary)] hover:text-[#2563EB] dark:text-blue-300 cursor-pointer"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Back to Sessions
@@ -592,7 +592,7 @@ export function SessionDetailView({
 
         {pdfState.status !== 'IDLE' && (
           <div className="mt-3 flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-xs">
-            <FileCheck2 className="h-3.5 w-3.5 text-cyan-400" />
+            <FileCheck2 className="h-3.5 w-3.5 text-[#2563EB] dark:text-blue-400" />
             <span>
               PDF Status: <strong>{pdfState.status}</strong> — {pdfState.message}
             </span>
@@ -606,12 +606,12 @@ export function SessionDetailView({
                 key={rpt.id}
                 type="button"
                 onClick={() => handleDownloadExistingPdf(rpt.id, rpt.filename)}
-                className="inline-flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs hover:border-cyan-500/45 cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs hover:border-[#2563EB]/45 cursor-pointer"
               >
-                <FileText className="h-3 w-3 text-cyan-400" />
+                <FileText className="h-3 w-3 text-[#2563EB] dark:text-blue-400" />
                 <span className="font-mono">{rpt.reportRef}</span>
                 {rpt.isSnapshot && <Badge tone="amber">Snapshot</Badge>}
-                <Download className="h-3 w-3 text-cyan-400" />
+                <Download className="h-3 w-3 text-[#2563EB] dark:text-blue-400" />
               </button>
             ))}
           </div>
@@ -636,7 +636,7 @@ export function SessionDetailView({
         </Card>
         <Card className="p-3.5 text-xs">
           <div className="text-[var(--text-muted)]">Net = Elapsed − Break</div>
-          <div className="text-base font-mono font-semibold text-cyan-300 mt-1">
+          <div className="text-base font-mono font-semibold text-[#2563EB] dark:text-blue-300 mt-1">
             {formatSecondsAsClock(netWorkSeconds)}
           </div>
           <div className="text-[10px] text-[var(--text-muted)]">
@@ -748,7 +748,7 @@ export function SessionDetailView({
                   onClick={() => setTimelineCategory(cat)}
                   className={`rounded px-2.5 py-1 text-[11px] border cursor-pointer ${
                     timelineCategory === cat
-                      ? 'border-cyan-500/60 bg-cyan-500/15 text-cyan-200'
+                      ? 'border-cyan-500/60 bg-[#2563EB]/15 text-cyan-200'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'
                   }`}
                 >
@@ -771,7 +771,7 @@ export function SessionDetailView({
                   onClick={() => setSelectedEventId(ev.id)}
                   className={`w-full text-left rounded border px-3 py-2 text-xs flex items-center justify-between cursor-pointer ${
                     selectedEventId === ev.id
-                      ? 'border-cyan-500/60 bg-cyan-500/10'
+                      ? 'border-cyan-500/60 bg-blue-50 dark:bg-blue-500/10'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)]'
                   }`}
                 >
@@ -822,7 +822,7 @@ export function SessionDetailView({
                     onClick={() => setExpandedBreakId(expandedBreakId === b.id ? null : b.id)}
                     className="w-full flex justify-between cursor-pointer"
                   >
-                    <span className="font-mono text-cyan-300">{b.reference}</span>
+                    <span className="font-mono text-[#2563EB] dark:text-blue-300">{b.reference}</span>
                     <span className="font-mono">{formatSecondsAsClock(b.durationSeconds)}</span>
                   </button>
                   {expandedBreakId === b.id && (
@@ -840,7 +840,7 @@ export function SessionDetailView({
 
         <Card className="p-5 space-y-3 text-xs">
           <h3 className="text-sm font-semibold flex items-center gap-2">
-            <Laptop className="h-4 w-4 text-cyan-400" />
+            <Laptop className="h-4 w-4 text-[#2563EB] dark:text-blue-400" />
             Workstation &amp; Hardware Telemetry
           </h3>
           {deviceQuery.data?.device ? (
@@ -867,7 +867,7 @@ export function SessionDetailView({
               <div>
                 <div className="text-[var(--text-muted)]">Network</div>
                 <div className="font-medium flex items-center gap-1">
-                  <Wifi className="h-3.5 w-3.5 text-cyan-400" />
+                  <Wifi className="h-3.5 w-3.5 text-[#2563EB] dark:text-blue-400" />
                   {latestTel?.activeInterface ?? hw?.activeInterface ?? 'Unknown'}
                 </div>
               </div>
@@ -882,7 +882,7 @@ export function SessionDetailView({
       <Card className="p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold flex items-center gap-2">
-            <Cpu className="h-4 w-4 text-cyan-400" />
+            <Cpu className="h-4 w-4 text-[#2563EB] dark:text-blue-400" />
             CPU / RAM / Battery Samples ({telemetryQuery.data?.totalRawSamples ?? 0})
           </h3>
           <div className="flex gap-1.5">
@@ -893,7 +893,7 @@ export function SessionDetailView({
                 onClick={() => setTelemetryInterval(iv)}
                 className={`rounded px-2.5 py-1 text-[11px] border cursor-pointer ${
                   telemetryInterval === iv
-                    ? 'border-cyan-500/60 bg-cyan-500/15 text-cyan-200'
+                    ? 'border-cyan-500/60 bg-[#2563EB]/15 text-cyan-200'
                     : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'
                 }`}
               >
@@ -956,7 +956,7 @@ export function SessionDetailView({
 
         <Card className="p-5 space-y-2 text-xs">
           <h3 className="text-sm font-semibold flex items-center gap-2">
-            <HardDrive className="h-4 w-4 text-cyan-400" />
+            <HardDrive className="h-4 w-4 text-[#2563EB] dark:text-blue-400" />
             Correction &amp; Audit History
           </h3>
           {(auditQuery.data?.corrections.length ?? 0) === 0 &&

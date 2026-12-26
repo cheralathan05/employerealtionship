@@ -230,16 +230,16 @@ export function PreDashboardLanding() {
   const activeTile = STACK_PRIVACY_TILES[tileIdx];
 
   return (
-    <div className="tekzow-grid-paper min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[#7546FF] selection:text-white">
+    <div className="tekzow-grid-paper min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[#2563EB] selection:text-white">
       <PublicNavbar />
 
       {/* 1. RETRO PIXEL HERO (VICTOR.DEV + PixelFolio Inspired) */}
-      <section className="relative overflow-hidden border-b-2 border-[var(--border-ink)] py-8 sm:py-14 md:py-24">
+      <section className="relative overflow-hidden border-b-2 border-[var(--border-subtle)] py-8 sm:py-14 md:py-24">
         <div className="mx-auto max-w-6xl px-4 sm:px-8">
           {/* Top Chip Pill */}
           <div className="flex justify-center">
-            <div className="inline-flex items-center gap-2 rounded-md border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] px-3 py-1 font-pixel text-[9px] sm:text-[10px] uppercase tracking-[0.12em] sm:tracking-[0.16em] text-[var(--text-primary)] shadow-[3px_3px_0_var(--shadow-ink)] text-center">
-              <span className="h-2 w-2 shrink-0 bg-[#7546FF]" />
+            <div className="inline-flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-semibold tracking-wider text-[9px] sm:text-[10px] uppercase tracking-[0.12em] sm:tracking-[0.16em] text-[var(--text-primary)] shadow-sm text-center">
+              <span className="h-2 w-2 shrink-0 bg-[#2563EB]" />
               <span>WINDOWS DESKTOP · NEXT.JS · POSTGRESQL 17</span>
             </div>
           </div>
@@ -247,10 +247,10 @@ export function PreDashboardLanding() {
           {/* Floating Tilted Sticker Tags (Desktop) */}
           <div className="relative mx-auto mt-6 md:mt-10 max-w-4xl">
             <div className="hidden md:flex justify-between items-center mb-3 px-4">
-              <span className="-rotate-2 inline-flex items-center gap-1.5 rounded-md border-2 border-[#0a0a0a] bg-[#FEF08A] px-3 py-1 font-pixel text-[10px] text-[#0a0a0a] shadow-[3px_3px_0_#0a0a0a]">
+              <span className="-rotate-2 inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-amber-50 dark:bg-amber-500/15 px-3 py-1 font-semibold tracking-wider text-[10px] text-[var(--text-primary)] shadow-sm">
                 ★ REAL TELEMETRY
               </span>
-              <span className="rotate-2 inline-flex items-center gap-1.5 rounded-md border-2 border-[#0a0a0a] bg-[#FBCFE8] px-3 py-1 font-pixel text-[10px] text-[#0a0a0a] shadow-[3px_3px_0_#0a0a0a]">
+              <span className="rotate-2 inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[#FBCFE8] px-3 py-1 font-semibold tracking-wider text-[10px] text-[var(--text-primary)] shadow-sm">
                 ♥ UTC · ASIA/KOLKATA
               </span>
             </div>
@@ -262,13 +262,13 @@ export function PreDashboardLanding() {
               <span className="hidden sm:block absolute bottom-0 left-0 h-5 w-5 border-b-4 border-l-4 border-[#00E5FF]" />
               <span className="hidden sm:block absolute bottom-0 right-0 h-5 w-5 border-b-4 border-r-4 border-[#00E5FF]" />
 
-              <div className="font-pixel text-[11px] uppercase tracking-[0.2em] text-[var(--text-secondary)]">
+              <div className="font-semibold tracking-wider text-[11px] uppercase tracking-[0.2em] text-[var(--text-secondary)]">
                 TEKZOW WORKFORCE OPERATING SYSTEM
               </div>
 
               <h1 className="mt-3 sm:mt-4 font-display text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.08] text-[var(--text-primary)]">
                 Understand Work.{' '}
-                <span className="text-[#7546FF] drop-shadow-[2px_2px_0_#0a0a0a]">Manage Time.</span>{' '}
+                <span className="text-[#2563EB] drop-shadow-sm">Manage Time.</span>{' '}
                 Build Accountability.
               </h1>
 
@@ -282,20 +282,20 @@ export function PreDashboardLanding() {
               <div className="mt-6 sm:mt-8 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-center gap-2.5 sm:gap-3">
                 <a
                   href="#cartridges"
-                  className="inline-flex h-11 sm:h-12 items-center justify-center gap-2 rounded-lg border-2 border-[#0a0a0a] bg-[#7546FF] px-6 font-pixel text-[11px] uppercase tracking-wider text-white shadow-[4px_4px_0_#0a0a0a] transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5"
+                  className="inline-flex h-11 sm:h-12 items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[#2563EB] px-6 font-semibold tracking-wider text-[11px] uppercase tracking-wider text-white shadow-sm transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5"
                 >
                   <span>Browse Portals</span>
                   <ArrowRight className="h-4 w-4" />
                 </a>
                 <Link
                   href="/admin/login"
-                  className="inline-flex h-11 sm:h-12 items-center justify-center gap-2 rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] px-5 font-pixel text-[10px] uppercase tracking-wider text-[var(--text-primary)] shadow-[4px_4px_0_var(--shadow-ink)] hover:bg-[var(--bg-elevated)]"
+                  className="inline-flex h-11 sm:h-12 items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 font-semibold tracking-wider text-[10px] uppercase tracking-wider text-[var(--text-primary)] shadow-sm hover:bg-[var(--bg-elevated)]"
                 >
                   <span>Admin Console</span>
                 </Link>
                 <Link
                   href="/employee/login"
-                  className="inline-flex h-11 sm:h-12 items-center justify-center gap-2 rounded-lg border-2 border-[#0a0a0a] bg-[#FACC15] px-5 font-pixel text-[10px] uppercase tracking-wider text-[#0a0a0a] shadow-[4px_4px_0_#0a0a0a] hover:-translate-x-0.5 hover:-translate-y-0.5 transition-transform"
+                  className="inline-flex h-11 sm:h-12 items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[#FACC15] px-5 font-semibold tracking-wider text-[10px] uppercase tracking-wider text-[var(--text-primary)] shadow-sm hover:-translate-x-0.5 hover:-translate-y-0.5 transition-transform"
                 >
                   <span>Employee Hub</span>
                 </Link>
@@ -303,10 +303,10 @@ export function PreDashboardLanding() {
             </div>
 
             <div className="hidden md:flex justify-between items-center mt-2 px-4">
-              <span className="-rotate-1 inline-flex items-center gap-1.5 rounded-md border-2 border-[#0a0a0a] bg-[#BBF7D0] px-3 py-1 font-pixel text-[10px] text-[#0a0a0a] shadow-[3px_3px_0_#0a0a0a]">
+              <span className="-rotate-1 inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[#BBF7D0] px-3 py-1 font-semibold tracking-wider text-[10px] text-[var(--text-primary)] shadow-sm">
                 🪙 8 CORE SUBSYSTEMS
               </span>
-              <span className="rotate-1 inline-flex items-center gap-1.5 rounded-md border-2 border-[#0a0a0a] bg-[var(--bg-surface)] px-3 py-1 font-pixel text-[10px] text-[var(--text-primary)] shadow-[3px_3px_0_var(--shadow-ink)]">
+              <span className="rotate-1 inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-semibold tracking-wider text-[10px] text-[var(--text-primary)] shadow-sm">
                 ● ZERO SCREENSHOTS
               </span>
             </div>
@@ -315,15 +315,15 @@ export function PreDashboardLanding() {
       </section>
 
       {/* 2. 01 SELECT CARTRIDGE — THREE DISTINCT VISUAL WORLDS (PixelFolio Video 1 Exact Model) */}
-      <section id="cartridges" className="border-b-2 border-[var(--border-ink)] py-10 md:py-20">
+      <section id="cartridges" className="border-b-2 border-[var(--border-subtle)] py-10 md:py-20">
         <div className="mx-auto max-w-6xl px-4 sm:px-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <div className="inline-flex items-center gap-2">
-                <span className="rounded border-2 border-[#0a0a0a] bg-[#FACC15] px-2 py-0.5 font-pixel text-[10px] font-bold text-[#0a0a0a] shadow-[2px_2px_0_#0a0a0a]">
+                <span className="rounded border border-[var(--border-subtle)] bg-[#FACC15] px-2 py-0.5 font-semibold tracking-wider text-[10px] font-bold text-[var(--text-primary)] shadow-sm">
                   01
                 </span>
-                <span className="font-pixel text-[11px] uppercase tracking-[0.18em] text-[#7546FF]">
+                <span className="font-semibold tracking-wider text-[11px] uppercase tracking-[0.18em] text-[#2563EB]">
                   SELECT CARTRIDGE
                 </span>
               </div>
@@ -338,18 +338,18 @@ export function PreDashboardLanding() {
 
           <div className="mt-8 grid gap-6 md:grid-cols-3">
             {/* Edition 01: Admin Colorful Arcade */}
-            <div className="flex flex-col overflow-hidden rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] shadow-[5px_5px_0_var(--shadow-ink)]">
-              <div className="flex items-center justify-between border-b-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] px-4 py-2.5">
+            <div className="flex flex-col overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm">
+              <div className="flex items-center justify-between border-b-2 border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2.5">
                 <div className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 border border-[#0a0a0a] bg-[#FF2A7A]" />
-                  <span className="h-2.5 w-2.5 border border-[#0a0a0a] bg-[#FACC15]" />
-                  <span className="h-2.5 w-2.5 border border-[#0a0a0a] bg-[#00E5FF]" />
+                  <span className="h-2.5 w-2.5 border border-[var(--border-subtle)] bg-[#DC2626]" />
+                  <span className="h-2.5 w-2.5 border border-[var(--border-subtle)] bg-[#FACC15]" />
+                  <span className="h-2.5 w-2.5 border border-[var(--border-subtle)] bg-[#00E5FF]" />
                 </div>
-                <span className="font-pixel text-[9px] text-[var(--text-muted)]">EDITION 01</span>
-                <span className="font-mono text-[10px] font-bold text-[#7546FF]">#7546FF</span>
+                <span className="font-semibold tracking-wider text-[9px] text-[var(--text-muted)]">EDITION 01</span>
+                <span className="font-mono text-[10px] font-bold text-[#2563EB]">#2563EB</span>
               </div>
-              <div className="tekzow-grid-paper border-b-2 border-[var(--border-ink)] bg-[#efe8ff] p-5 text-[#0a0a0a]">
-                <div className="font-pixel text-[9px] uppercase tracking-[0.16em] text-[#7546FF]">
+              <div className="tekzow-grid-paper border-b-2 border-[var(--border-subtle)] bg-[#efe8ff] p-5 text-[var(--text-primary)]">
+                <div className="font-semibold tracking-wider text-[9px] uppercase tracking-[0.16em] text-[#2563EB]">
                   ROLE: ADMIN
                 </div>
                 <h3 className="mt-1.5 font-display text-xl font-bold">Admin Operations</h3>
@@ -364,7 +364,7 @@ export function PreDashboardLanding() {
                 </div>
                 <Link
                   href="/admin/login"
-                  className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border-2 border-[#0a0a0a] bg-[#7546FF] font-pixel text-[10px] uppercase text-white shadow-[3px_3px_0_#0a0a0a] hover:-translate-x-0.5 hover:-translate-y-0.5 transition-transform"
+                  className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[#2563EB] font-semibold tracking-wider text-[10px] uppercase text-white shadow-sm hover:-translate-x-0.5 hover:-translate-y-0.5 transition-transform"
                 >
                   <span>Launch Admin Portal</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -373,18 +373,18 @@ export function PreDashboardLanding() {
             </div>
 
             {/* Edition 02: Employee Handheld Olive */}
-            <div className="flex flex-col overflow-hidden rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] shadow-[5px_5px_0_var(--shadow-ink)]">
-              <div className="flex items-center justify-between border-b-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] px-4 py-2.5">
+            <div className="flex flex-col overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm">
+              <div className="flex items-center justify-between border-b-2 border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2.5">
                 <div className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 border border-[#0a0a0a] bg-[#1A2E05]" />
-                  <span className="h-2.5 w-2.5 border border-[#0a0a0a] bg-[#365314]" />
-                  <span className="h-2.5 w-2.5 border border-[#0a0a0a] bg-[#DCE8B2]" />
+                  <span className="h-2.5 w-2.5 border border-[var(--border-subtle)] bg-[#1A2E05]" />
+                  <span className="h-2.5 w-2.5 border border-[var(--border-subtle)] bg-[#365314]" />
+                  <span className="h-2.5 w-2.5 border border-[var(--border-subtle)] bg-emerald-50 dark:bg-emerald-500/15" />
                 </div>
-                <span className="font-pixel text-[9px] text-[var(--text-muted)]">EDITION 02</span>
+                <span className="font-semibold tracking-wider text-[9px] text-[var(--text-muted)]">EDITION 02</span>
                 <span className="font-mono text-[10px] font-bold text-[#365314]">#8BAC0F</span>
               </div>
-              <div className="tekzow-grid-paper border-b-2 border-[var(--border-ink)] bg-[#DCE8B2] p-5 text-[#1A2E05]">
-                <div className="font-pixel text-[9px] uppercase tracking-[0.16em] text-[#365314]">
+              <div className="tekzow-grid-paper border-b-2 border-[var(--border-subtle)] bg-emerald-50 dark:bg-emerald-500/15 p-5 text-[#1A2E05]">
+                <div className="font-semibold tracking-wider text-[9px] uppercase tracking-[0.16em] text-[#365314]">
                   ROLE: EMPLOYEE
                 </div>
                 <h3 className="mt-1.5 font-display text-xl font-bold">Employee Self-Service</h3>
@@ -399,7 +399,7 @@ export function PreDashboardLanding() {
                 </div>
                 <Link
                   href="/employee/login"
-                  className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border-2 border-[#0a0a0a] bg-[#FACC15] font-pixel text-[10px] uppercase text-[#0a0a0a] shadow-[3px_3px_0_#0a0a0a] hover:-translate-x-0.5 hover:-translate-y-0.5 transition-transform"
+                  className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[#FACC15] font-semibold tracking-wider text-[10px] uppercase text-[var(--text-primary)] shadow-sm hover:-translate-x-0.5 hover:-translate-y-0.5 transition-transform"
                 >
                   <span>Launch Employee Portal</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -408,18 +408,18 @@ export function PreDashboardLanding() {
             </div>
 
             {/* Edition 03: Cyber Native Desktop */}
-            <div className="flex flex-col overflow-hidden rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] shadow-[5px_5px_0_var(--shadow-ink)]">
-              <div className="flex items-center justify-between border-b-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] px-4 py-2.5">
+            <div className="flex flex-col overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm">
+              <div className="flex items-center justify-between border-b-2 border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2.5">
                 <div className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 border border-[#0a0a0a] bg-[#00E5FF]" />
-                  <span className="h-2.5 w-2.5 border border-[#0a0a0a] bg-[#FF2A7A]" />
-                  <span className="h-2.5 w-2.5 border border-[#0a0a0a] bg-[#8BAC0F]" />
+                  <span className="h-2.5 w-2.5 border border-[var(--border-subtle)] bg-[#00E5FF]" />
+                  <span className="h-2.5 w-2.5 border border-[var(--border-subtle)] bg-[#DC2626]" />
+                  <span className="h-2.5 w-2.5 border border-[var(--border-subtle)] bg-[#16A34A]" />
                 </div>
-                <span className="font-pixel text-[9px] text-[var(--text-muted)]">EDITION 03</span>
+                <span className="font-semibold tracking-wider text-[9px] text-[var(--text-muted)]">EDITION 03</span>
                 <span className="font-mono text-[10px] font-bold text-[#0891b2]">#00E5FF</span>
               </div>
-              <div className="border-b-2 border-[var(--border-ink)] bg-[#080b16] p-5 text-white">
-                <div className="font-pixel text-[9px] uppercase tracking-[0.16em] text-[#00E5FF]">
+              <div className="border-b-2 border-[var(--border-subtle)] bg-[#080b16] p-5 text-white">
+                <div className="font-semibold tracking-wider text-[9px] uppercase tracking-[0.16em] text-[#00E5FF]">
                   WIN32 + TAURI 2
                 </div>
                 <h3 className="mt-1.5 font-display text-xl font-bold">Native Hardware Agent</h3>
@@ -434,7 +434,7 @@ export function PreDashboardLanding() {
                 </div>
                 <Link
                   href="/security"
-                  className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] font-pixel text-[10px] uppercase text-[var(--text-primary)] shadow-[3px_3px_0_var(--shadow-ink)] hover:bg-[var(--bg-elevated)]"
+                  className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] font-semibold tracking-wider text-[10px] uppercase text-[var(--text-primary)] shadow-sm hover:bg-[var(--bg-elevated)]"
                 >
                   <span>Inspect Security Model</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -446,11 +446,11 @@ export function PreDashboardLanding() {
       </section>
 
       {/* Mobile Expand Toggle for Architecture, Telemetry & FAQ */}
-      <div className="md:hidden border-b-2 border-[var(--border-ink)] bg-[var(--bg-surface)] px-4 py-4 text-center">
+      <div className="md:hidden border-b-2 border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-4 text-center">
         <button
           type="button"
           onClick={() => setShowMobileDetails((v) => !v)}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-canvas)] px-4 py-2.5 font-pixel text-[10px] uppercase tracking-wider text-[var(--text-primary)] shadow-[3px_3px_0_var(--shadow-ink)] cursor-pointer"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-2.5 font-semibold tracking-wider text-[10px] uppercase tracking-wider text-[var(--text-primary)] shadow-sm cursor-pointer"
         >
           <span>{showMobileDetails ? 'Hide Architecture & FAQ' : 'Explore Architecture, Telemetry & FAQ'}</span>
           <ChevronDown className={`h-4 w-4 transition-transform ${showMobileDetails ? 'rotate-180' : ''}`} />
@@ -459,15 +459,15 @@ export function PreDashboardLanding() {
 
       <div className={showMobileDetails ? 'block' : 'hidden md:block'}>
       {/* 3. INTERACTIVE PLATFORM CAPABILITIES WINDOW (Preserves Next/Previous Capability Test Selectors) */}
-      <section className="border-b-2 border-[var(--border-ink)] bg-[var(--bg-surface)] py-10 md:py-20">
+      <section className="border-b-2 border-[var(--border-subtle)] bg-[var(--bg-surface)] py-10 md:py-20">
         <div className="mx-auto max-w-6xl px-4 sm:px-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <div className="inline-flex items-center gap-2">
-                <span className="rounded border-2 border-[#0a0a0a] bg-[#00E5FF] px-2 py-0.5 font-pixel text-[10px] font-bold text-[#0a0a0a] shadow-[2px_2px_0_#0a0a0a]">
+                <span className="rounded border border-[var(--border-subtle)] bg-[#00E5FF] px-2 py-0.5 font-semibold tracking-wider text-[10px] font-bold text-[var(--text-primary)] shadow-sm">
                   02
                 </span>
-                <span className="font-pixel text-[11px] uppercase tracking-[0.18em] text-[#7546FF]">
+                <span className="font-semibold tracking-wider text-[11px] uppercase tracking-[0.18em] text-[#2563EB]">
                   PLATFORM ARCHITECTURE
                 </span>
               </div>
@@ -483,31 +483,31 @@ export function PreDashboardLanding() {
                 onClick={() =>
                   setSlideIdx((prev) => (prev === 0 ? PLATFORM_CAPABILITIES.length - 1 : prev - 1))
                 }
-                className="flex h-10 w-10 items-center justify-center rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-canvas)] text-[var(--text-primary)] shadow-[2px_2px_0_var(--shadow-ink)] hover:bg-[#FEF08A] hover:text-[#0a0a0a] cursor-pointer"
+                className="flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)] shadow-sm hover:bg-amber-50 dark:bg-amber-500/15 hover:text-[var(--text-primary)] cursor-pointer"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <span className="rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-canvas)] px-3 py-2 font-pixel text-[10px] text-[var(--text-primary)] tabular-nums">
+              <span className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 font-semibold tracking-wider text-[10px] text-[var(--text-primary)] tabular-nums">
                 {currentCapability.code} / 08
               </span>
               <button
                 type="button"
                 aria-label="Next capability"
                 onClick={() => setSlideIdx((prev) => (prev + 1) % PLATFORM_CAPABILITIES.length)}
-                className="flex h-10 w-10 items-center justify-center rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-canvas)] text-[var(--text-primary)] shadow-[2px_2px_0_var(--shadow-ink)] hover:bg-[#FEF08A] hover:text-[#0a0a0a] cursor-pointer"
+                className="flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)] shadow-sm hover:bg-amber-50 dark:bg-amber-500/15 hover:text-[var(--text-primary)] cursor-pointer"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>
           </div>
 
-          <div className="mt-8 overflow-hidden rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-canvas)] shadow-[6px_6px_0_var(--shadow-ink)]">
-            <div className="flex items-center justify-between border-b-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] px-5 py-2.5">
+          <div className="mt-8 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] shadow-sm">
+            <div className="flex items-center justify-between border-b-2 border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-5 py-2.5">
               <div className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 border border-[#0a0a0a] bg-[#FF2A7A]" />
-                <span className="h-2.5 w-2.5 border border-[#0a0a0a] bg-[#FACC15]" />
-                <span className="h-2.5 w-2.5 border border-[#0a0a0a] bg-[#00E5FF]" />
-                <span className="ml-2 font-pixel text-[9px] uppercase text-[var(--text-secondary)]">
+                <span className="h-2.5 w-2.5 border border-[var(--border-subtle)] bg-[#DC2626]" />
+                <span className="h-2.5 w-2.5 border border-[var(--border-subtle)] bg-[#FACC15]" />
+                <span className="h-2.5 w-2.5 border border-[var(--border-subtle)] bg-[#00E5FF]" />
+                <span className="ml-2 font-semibold tracking-wider text-[9px] uppercase text-[var(--text-secondary)]">
                   SUBSYSTEM://{currentCapability.code}.SYS
                 </span>
               </div>
@@ -518,7 +518,7 @@ export function PreDashboardLanding() {
 
             <div className="grid gap-8 p-6 sm:p-8 lg:grid-cols-12 items-start">
               <div className="lg:col-span-7 space-y-4">
-                <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl border-2 border-[#0a0a0a] bg-[#7546FF] text-white shadow-[3px_3px_0_#0a0a0a]">
+                <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[#2563EB] text-white shadow-sm">
                   <CapIcon className="h-6 w-6" />
                 </div>
                 <h3 className="font-display text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
@@ -531,7 +531,7 @@ export function PreDashboardLanding() {
                   {currentCapability.highlights.map((h) => (
                     <div
                       key={h}
-                      className="flex items-center gap-2.5 rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)]"
+                      className="flex items-center gap-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)]"
                     >
                       <Check className="h-4 w-4 shrink-0 text-[#059669]" />
                       <span>{h}</span>
@@ -548,11 +548,11 @@ export function PreDashboardLanding() {
                     onClick={() => setSlideIdx(idx)}
                     className={`rounded-lg border-2 p-3 text-left transition-all cursor-pointer ${
                       idx === slideIdx
-                        ? 'border-[#0a0a0a] bg-[#FEF08A] text-[#0a0a0a] shadow-[3px_3px_0_#0a0a0a]'
-                        : 'border-[var(--border-ink)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+                        ? 'border-[var(--border-subtle)] bg-amber-50 dark:bg-amber-500/15 text-[var(--text-primary)] shadow-sm'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
                     }`}
                   >
-                    <div className="font-pixel text-[9px] text-[#7546FF]">{cap.code}</div>
+                    <div className="font-semibold tracking-wider text-[9px] text-[#2563EB]">{cap.code}</div>
                     <div className="mt-1 text-xs font-bold line-clamp-2">{cap.title}</div>
                   </button>
                 ))}
@@ -563,13 +563,13 @@ export function PreDashboardLanding() {
       </section>
 
       {/* 4. PICK A POWER-UP / HARDWARE & PRIVACY MATRIX (VICTOR.DEV Controller Section) */}
-      <section className="border-b-2 border-[var(--border-ink)] py-10 md:py-20">
+      <section className="border-b-2 border-[var(--border-subtle)] py-10 md:py-20">
         <div className="mx-auto max-w-6xl px-4 sm:px-8">
           <div className="text-center max-w-2xl mx-auto">
-            <span className="rounded border-2 border-[#0a0a0a] bg-[#FBCFE8] px-3 py-1 font-pixel text-[10px] text-[#0a0a0a] shadow-[2px_2px_0_#0a0a0a]">
+            <span className="rounded border border-[var(--border-subtle)] bg-[#FBCFE8] px-3 py-1 font-semibold tracking-wider text-[10px] text-[var(--text-primary)] shadow-sm">
               03 · TELEMETRY &amp; PRIVACY POWER-UPS
             </span>
-            <h2 className="mt-4 font-pixel text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
+            <h2 className="mt-4 font-semibold tracking-wider text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
               Pick a Telemetry Layer
             </h2>
             <p className="mt-2 text-xs font-mono text-[var(--text-secondary)]">
@@ -579,16 +579,16 @@ export function PreDashboardLanding() {
 
           <div className="mt-10 grid gap-8 lg:grid-cols-12 items-center">
             {/* Pixel Controller Widget */}
-            <div className="lg:col-span-5 mx-auto w-full max-w-[380px] rounded-2xl border-2 border-[#0a0a0a] bg-[#f5f3eb] p-5 shadow-[6px_6px_0_#0a0a0a]">
+            <div className="lg:col-span-5 mx-auto w-full max-w-[380px] rounded-2xl border border-[var(--border-subtle)] bg-[#f5f3eb] p-5 shadow-sm">
               <div className="rounded-xl border-4 border-[#00E5FF] bg-[#ffffff] p-4 shadow-[inset_0_0_0_2px_#0a0a0a]">
-                <div className="rounded-lg border-2 border-[#0a0a0a] bg-[#8BAC0F] p-4 text-[#0F380F]">
-                  <div className="flex items-center justify-between font-pixel text-[9px]">
+                <div className="rounded-lg border border-[var(--border-subtle)] bg-[#16A34A] p-4 text-[#0F380F]">
+                  <div className="flex items-center justify-between font-semibold tracking-wider text-[9px]">
                     <span>{activeTile.category}</span>
                     <span>
                       0{tileIdx + 1}/0{STACK_PRIVACY_TILES.length}
                     </span>
                   </div>
-                  <div className="mt-3 font-pixel text-sm font-bold">{activeTile.label}</div>
+                  <div className="mt-3 font-semibold tracking-wider text-sm font-bold">{activeTile.label}</div>
                   <p className="mt-2 text-xs font-medium leading-relaxed">{activeTile.detail}</p>
                 </div>
 
@@ -602,7 +602,7 @@ export function PreDashboardLanding() {
                           prev === 0 ? STACK_PRIVACY_TILES.length - 1 : prev - 1,
                         )
                       }
-                      className="flex h-9 w-9 items-center justify-center rounded-md border-2 border-[#0a0a0a] bg-[#18181b] text-white shadow-[2px_2px_0_#0a0a0a] cursor-pointer"
+                      className="flex h-9 w-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[#18181b] text-white shadow-sm cursor-pointer"
                     >
                       ◀
                     </button>
@@ -610,7 +610,7 @@ export function PreDashboardLanding() {
                       type="button"
                       aria-label="Next power-up"
                       onClick={() => setTileIdx((prev) => (prev + 1) % STACK_PRIVACY_TILES.length)}
-                      className="flex h-9 w-9 items-center justify-center rounded-md border-2 border-[#0a0a0a] bg-[#18181b] text-white shadow-[2px_2px_0_#0a0a0a] cursor-pointer"
+                      className="flex h-9 w-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[#18181b] text-white shadow-sm cursor-pointer"
                     >
                       ▶
                     </button>
@@ -620,7 +620,7 @@ export function PreDashboardLanding() {
                     <button
                       type="button"
                       onClick={() => setTileIdx((prev) => (prev + 1) % STACK_PRIVACY_TILES.length)}
-                      className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#0a0a0a] bg-[#FACC15] font-pixel text-[10px] text-[#0a0a0a] shadow-[2px_2px_0_#0a0a0a] cursor-pointer"
+                      className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[#FACC15] font-semibold tracking-wider text-[10px] text-[var(--text-primary)] shadow-sm cursor-pointer"
                     >
                       B
                     </button>
@@ -631,7 +631,7 @@ export function PreDashboardLanding() {
                           prev === 0 ? STACK_PRIVACY_TILES.length - 1 : prev - 1,
                         )
                       }
-                      className="-mt-3 flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#0a0a0a] bg-[#FF2A7A] font-pixel text-[10px] text-white shadow-[2px_2px_0_#0a0a0a] cursor-pointer"
+                      className="-mt-3 flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[#DC2626] font-semibold tracking-wider text-[10px] text-white shadow-sm cursor-pointer"
                     >
                       A
                     </button>
@@ -649,11 +649,11 @@ export function PreDashboardLanding() {
                   onClick={() => setTileIdx(idx)}
                   className={`rounded-xl border-2 p-4 text-left transition-all cursor-pointer ${
                     idx === tileIdx
-                      ? 'border-[#0a0a0a] bg-[#FEF08A] text-[#0a0a0a] shadow-[4px_4px_0_#0a0a0a]'
-                      : 'border-[var(--border-ink)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[2px_2px_0_var(--shadow-ink)] hover:bg-[var(--bg-elevated)]'
+                      ? 'border-[var(--border-subtle)] bg-amber-50 dark:bg-amber-500/15 text-[var(--text-primary)] shadow-sm'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm hover:bg-[var(--bg-elevated)]'
                   }`}
                 >
-                  <div className="font-pixel text-[9px] text-[#7546FF]">{tile.category}</div>
+                  <div className="font-semibold tracking-wider text-[9px] text-[#2563EB]">{tile.category}</div>
                   <div className="mt-1 font-display text-sm font-bold">{tile.label}</div>
                 </button>
               ))}
@@ -663,16 +663,16 @@ export function PreDashboardLanding() {
       </section>
 
       {/* 5. EXPLORE ALL INNER PAGES MAP + 10-STEP WORKFLOW */}
-      <section className="border-b-2 border-[var(--border-ink)] bg-[var(--bg-surface)] py-10 md:py-16">
+      <section className="border-b-2 border-[var(--border-subtle)] bg-[var(--bg-surface)] py-10 md:py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-8 space-y-8">
-          <div className="rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-canvas)] p-6 shadow-[5px_5px_0_var(--shadow-ink)]">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="rounded border-2 border-[#0a0a0a] bg-[#FACC15] px-2 py-0.5 font-pixel text-[9px] text-[#0a0a0a]">
+                  <span className="rounded border border-[var(--border-subtle)] bg-[#FACC15] px-2 py-0.5 font-semibold tracking-wider text-[9px] text-[var(--text-primary)]">
                     MAP
                   </span>
-                  <span className="font-pixel text-[10px] text-[#7546FF]">
+                  <span className="font-semibold tracking-wider text-[10px] text-[#2563EB]">
                     COMPLETE TEKZOW SYSTEM DIRECTORY
                   </span>
                 </div>
@@ -683,20 +683,20 @@ export function PreDashboardLanding() {
               <button
                 type="button"
                 onClick={() => setShowWorkflowDrawer((v) => !v)}
-                className="rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] px-4 py-2 font-pixel text-[10px] uppercase text-[var(--text-primary)] shadow-[2px_2px_0_var(--shadow-ink)] hover:bg-[#FEF08A] hover:text-[#0a0a0a] cursor-pointer"
+                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 font-semibold tracking-wider text-[10px] uppercase text-[var(--text-primary)] shadow-sm hover:bg-amber-50 dark:bg-amber-500/15 hover:text-[var(--text-primary)] cursor-pointer"
               >
                 {showWorkflowDrawer ? 'Hide 10-Step Pipeline' : 'Show 10-Step Pipeline'}
               </button>
             </div>
 
             {showWorkflowDrawer && (
-              <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-5 border-t-2 border-[var(--border-ink)] pt-5">
+              <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-5 border-t-2 border-[var(--border-subtle)] pt-5">
                 {WORKFLOW_STEPS.map((s) => (
                   <div
                     key={s.step}
-                    className="rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] p-3"
+                    className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3"
                   >
-                    <div className="font-pixel text-[9px] text-[#7546FF]">
+                    <div className="font-semibold tracking-wider text-[9px] text-[#2563EB]">
                       {s.step} · {s.actor}
                     </div>
                     <div className="mt-1 text-xs font-semibold text-[var(--text-primary)]">
@@ -721,7 +721,7 @@ export function PreDashboardLanding() {
                 <Link
                   key={href}
                   href={href}
-                  className="flex items-center justify-between rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] px-4 py-3 text-xs font-semibold text-[var(--text-primary)] shadow-[2px_2px_0_var(--shadow-ink)] hover:bg-[#FEF08A] hover:text-[#0a0a0a] transition-colors"
+                  className="flex items-center justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 text-xs font-semibold text-[var(--text-primary)] shadow-sm hover:bg-amber-50 dark:bg-amber-500/15 hover:text-[var(--text-primary)] transition-colors"
                 >
                   <span>{label}</span>
                   <span>↗</span>
@@ -733,7 +733,7 @@ export function PreDashboardLanding() {
           {/* 6. FAQ + CONTACT INQUIRY FORM */}
           <div className="grid gap-8 lg:grid-cols-12 items-start">
             <div className="lg:col-span-6 space-y-3">
-              <div className="font-pixel text-[10px] uppercase tracking-[0.16em] text-[#7546FF]">
+              <div className="font-semibold tracking-wider text-[10px] uppercase tracking-[0.16em] text-[#2563EB]">
                 FAQ · TELEMETRY POLICY
               </div>
               <h2 className="font-display text-2xl font-bold text-[var(--text-primary)]">
@@ -745,7 +745,7 @@ export function PreDashboardLanding() {
                   return (
                     <div
                       key={item.q}
-                      className="overflow-hidden rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-canvas)] shadow-[3px_3px_0_var(--shadow-ink)]"
+                      className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] shadow-sm"
                     >
                       <button
                         type="button"
@@ -770,8 +770,8 @@ export function PreDashboardLanding() {
               </div>
             </div>
 
-            <div className="lg:col-span-6 rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-canvas)] p-6 shadow-[5px_5px_0_var(--shadow-ink)]">
-              <div className="font-pixel text-[10px] uppercase tracking-[0.16em] text-[#7546FF]">
+            <div className="lg:col-span-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 shadow-sm">
+              <div className="font-semibold tracking-wider text-[10px] uppercase tracking-[0.16em] text-[#2563EB]">
                 DEPLOYMENT INQUIRY · POSTGRESQL
               </div>
               <h3 className="mt-1 font-display text-xl font-bold text-[var(--text-primary)]">

@@ -35,7 +35,7 @@ export default function ContactPage() {
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
           <div className="grid gap-12 lg:grid-cols-[0.95fr_1.05fr]">
             <div className="animate-panel-enter">
-              <div className="inline-flex items-center gap-2 rounded border-2 border-[#0a0a0a] bg-[#FEF08A] px-3 py-1 font-pixel text-[10px] uppercase tracking-[0.16em] text-[#0a0a0a] shadow-[2px_2px_0_#0a0a0a]">
+              <div className="inline-flex items-center gap-2 rounded border border-[var(--border-subtle)] bg-amber-50 dark:bg-amber-500/15 px-3 py-1 font-semibold tracking-wider text-[10px] uppercase tracking-[0.16em] text-[var(--text-primary)] shadow-sm">
                 Enterprise Inquiries &amp; Walkthroughs
               </div>
               <h1 className="mt-4 font-display text-4xl font-bold tracking-tight text-[var(--text-primary)]">
@@ -47,8 +47,8 @@ export default function ContactPage() {
               </p>
 
               <div className="mt-8 space-y-3">
-                <div className="rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] p-4 flex items-start gap-3 shadow-[3px_3px_0_var(--shadow-ink)]">
-                  <MailCheck className="h-5 w-5 text-[#7546FF] shrink-0 mt-0.5" />
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 flex items-start gap-3 shadow-sm">
+                  <MailCheck className="h-5 w-5 text-[#2563EB] shrink-0 mt-0.5" />
                   <div>
                     <div className="text-xs font-bold text-[var(--text-primary)]">
                       Persisted Reference IDs
@@ -59,8 +59,8 @@ export default function ContactPage() {
                     </div>
                   </div>
                 </div>
-                <div className="rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] p-4 flex items-start gap-3 shadow-[3px_3px_0_var(--shadow-ink)]">
-                  <Shield className="h-5 w-5 text-[#7546FF] shrink-0 mt-0.5" />
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 flex items-start gap-3 shadow-sm">
+                  <Shield className="h-5 w-5 text-[#2563EB] shrink-0 mt-0.5" />
                   <div>
                     <div className="text-xs font-bold text-[var(--text-primary)]">
                       Existing Employees &amp; Admins
@@ -74,14 +74,14 @@ export default function ContactPage() {
               </div>
 
               <div className="mt-10">
-                <h2 className="font-pixel text-xl font-bold text-[var(--text-muted)]">FAQ</h2>
+                <h2 className="font-semibold tracking-wider text-xl font-bold text-[var(--text-muted)]">FAQ</h2>
                 <div className="mt-4 space-y-2.5">
                   {FAQS.map((item, idx) => {
                     const open = openFaq === idx;
                     return (
                       <div
                         key={item.q}
-                        className="rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] shadow-[2px_2px_0_var(--shadow-ink)]"
+                        className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm"
                       >
                         <button
                           type="button"
@@ -107,8 +107,8 @@ export default function ContactPage() {
               </div>
             </div>
 
-            <div className="rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] p-7 md:p-9 h-fit shadow-[6px_6px_0_var(--shadow-ink)]">
-              <h2 className="font-pixel text-xl font-bold uppercase text-[var(--text-primary)]">
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-7 md:p-9 h-fit shadow-sm">
+              <h2 className="font-semibold tracking-wider text-xl font-bold uppercase text-[var(--text-primary)]">
                 Walkthrough
               </h2>
               <p className="mt-1.5 text-xs text-[var(--text-secondary)]">

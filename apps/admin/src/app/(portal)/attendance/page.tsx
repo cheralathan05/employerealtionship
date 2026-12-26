@@ -580,7 +580,7 @@ export default function AttendancePage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] p-0.5 shadow-[2px_2px_0_var(--shadow-ink)]">
+          <div className="flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 shadow-xs">
             {(
               [
                 { id: 'live', label: 'Live Overview', icon: List },
@@ -1388,7 +1388,7 @@ export default function AttendancePage() {
                       }}
                       className={`rounded-lg border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
                         active
-                          ? 'bg-[#2563EB] text-white border-[#0a0a0a]'
+                          ? 'bg-[#2563EB] text-white border-[#2563EB]'
                           : 'bg-[var(--bg-canvas)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
                       }`}
                     >

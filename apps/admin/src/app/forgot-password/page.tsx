@@ -64,7 +64,7 @@ function ForgotPasswordInner() {
       <div className="animate-panel-enter">
         <Link
           href={isEmployee ? '/employee/login' : '/admin/login'}
-          className="inline-flex items-center gap-1.5 font-pixel text-[10px] uppercase text-[var(--text-secondary)] hover:text-[#7546FF] transition-colors"
+          className="inline-flex items-center gap-1.5 font-semibold tracking-wider text-[10px] uppercase text-[var(--text-secondary)] hover:text-[#2563EB] transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Back to{' '}
           {isEmployee ? 'Employee Login' : 'Owner Login'}
@@ -79,13 +79,13 @@ function ForgotPasswordInner() {
         </p>
 
         {/* Role Selector for Password Recovery */}
-        <div className="mt-4 grid grid-cols-2 gap-1.5 rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] p-1">
+        <div className="mt-4 grid grid-cols-2 gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1">
           <button
             type="button"
             onClick={() => setPortalRole('OWNER')}
             className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
               !isEmployee
-                ? 'border border-[#0a0a0a] bg-[#7546FF] text-white'
+                ? 'border border-[var(--border-subtle)] bg-[#2563EB] text-white'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -97,7 +97,7 @@ function ForgotPasswordInner() {
             onClick={() => setPortalRole('EMPLOYEE')}
             className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
               isEmployee
-                ? 'border border-[#0a0a0a] bg-[#8BAC0F] text-[#0a0a0a] font-bold'
+                ? 'border border-[var(--border-subtle)] bg-[#16A34A] text-[var(--text-primary)] font-bold'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -129,13 +129,13 @@ function ForgotPasswordInner() {
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} className="mt-5 space-y-4">
             <div>
-              <label className="mb-1.5 block font-pixel text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
+              <label className="mb-1.5 block font-semibold tracking-wider text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
                 Email Address
               </label>
               <input
                 type="email"
                 placeholder="name@tekzow.com"
-                className="h-11 w-full rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-canvas)] px-4 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] shadow-[2px_2px_0_var(--shadow-ink)] focus:outline-none focus:ring-2 focus:ring-[#7546FF]/40"
+                className="h-11 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] shadow-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]/40"
                 {...register('email')}
               />
               {errors.email && (
@@ -146,8 +146,8 @@ function ForgotPasswordInner() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className={`flex h-11 w-full items-center justify-center gap-2 rounded-lg border-2 border-[#0a0a0a] font-pixel text-xs uppercase tracking-wider shadow-[4px_4px_0_#0a0a0a] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 disabled:opacity-60 cursor-pointer ${
-                isEmployee ? 'bg-[#8BAC0F] text-[#0a0a0a]' : 'bg-[#7546FF] text-white'
+              className={`flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] font-semibold tracking-wider text-xs uppercase tracking-wider shadow-sm transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 disabled:opacity-60 cursor-pointer ${
+                isEmployee ? 'bg-[#16A34A] text-[var(--text-primary)]' : 'bg-[#2563EB] text-white'
               }`}
             >
               <Mail className="h-4 w-4" />

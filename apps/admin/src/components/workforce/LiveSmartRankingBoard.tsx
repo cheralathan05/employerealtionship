@@ -234,7 +234,7 @@ export function LiveSmartRankingBoard({ isManagement }: { isManagement: boolean 
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2.5">
-              <Award className="h-5 w-5 text-[#7546FF]" />
+              <Award className="h-5 w-5 text-[#2563EB]" />
               <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
                 Smart Employee Ranking — Live Leaderboard
               </h2>
@@ -264,7 +264,7 @@ export function LiveSmartRankingBoard({ isManagement }: { isManagement: boolean 
               aria-label="Filter ranking by department"
               value={department}
               onChange={(e) => setDepartment(e.target.value)}
-              className="h-8 rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+              className="h-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
             >
               <option value="">All Departments</option>
               {data.departments.map((d) => (
@@ -310,10 +310,10 @@ export function LiveSmartRankingBoard({ isManagement }: { isManagement: boolean 
       {data.teamLeaderboard && data.teamLeaderboard.length > 0 && (
         <div className="space-y-6">
           {!isManagement && data.myTeamEntry && (
-            <div className="rounded-xl border-2 border-[#0a0a0a] bg-[#0a0a0a] p-6 text-white shadow-[4px_4px_0_#D4AF37]">
+            <div className="rounded-xl border border-blue-200 bg-[#EFF6FF] dark:border-blue-500/30 dark:bg-blue-500/10 p-6 text-slate-900 dark:text-white shadow-xs">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <span className="inline-flex h-9 min-w-9 items-center justify-center rounded-md border-2 border-[#D4AF37] bg-[#D4AF37] px-2.5 text-sm font-extrabold text-[#0a0a0a]">
+                  <span className="inline-flex h-9 min-w-9 items-center justify-center rounded-md border-2 border-[#D4AF37] bg-[#D4AF37] px-2.5 text-sm font-extrabold text-[var(--text-primary)]">
                     #{data.myTeamEntry.rank}
                   </span>
                   <div>
@@ -354,7 +354,7 @@ export function LiveSmartRankingBoard({ isManagement }: { isManagement: boolean 
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2.5">
-                  <Users className="h-5 w-5 text-[#7546FF]" />
+                  <Users className="h-5 w-5 text-[#2563EB]" />
                   <h3 className="text-base font-bold text-[var(--text-primary)]">
                     Team Productivity Leaderboard (Combined)
                   </h3>
@@ -456,10 +456,10 @@ export function LiveSmartRankingBoard({ isManagement }: { isManagement: boolean 
         <div className="space-y-6">
           {/* Employee Self-Service Compact Rank Banner */}
           {!isManagement && data.myEntry && (
-            <div className="rounded-xl border-2 border-[#0a0a0a] bg-[#0a0a0a] p-6 text-white shadow-[4px_4px_0_#D4AF37]">
+            <div className="rounded-xl border border-blue-200 bg-[#EFF6FF] dark:border-blue-500/30 dark:bg-blue-500/10 p-6 text-slate-900 dark:text-white shadow-xs">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <span className="inline-flex h-10 min-w-10 items-center justify-center rounded-lg border-2 border-[#D4AF37] bg-[#D4AF37] px-2.5 text-base font-extrabold text-[#0a0a0a]">
+                  <span className="inline-flex h-10 min-w-10 items-center justify-center rounded-lg border-2 border-[#D4AF37] bg-[#D4AF37] px-2.5 text-base font-extrabold text-[var(--text-primary)]">
                     #{data.myEntry.rank}
                   </span>
                   <div>
@@ -504,13 +504,6 @@ export function LiveSmartRankingBoard({ isManagement }: { isManagement: boolean 
                       <span className="text-xs font-normal text-zinc-400">/100</span>
                     </div>
                   </div>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => setBreakdownEmpId(data.myEntry!.employeeId)}
-                  >
-                    Score Breakdown
-                  </Button>
                 </div>
               </div>
             </div>
@@ -531,8 +524,8 @@ export function LiveSmartRankingBoard({ isManagement }: { isManagement: boolean 
                     }}
                     className={`rounded-xl border-2 p-6 cursor-pointer transition-all hover:-translate-y-0.5 ${
                       isFirst
-                        ? 'border-[#D4AF37] bg-[#0a0a0a] text-white shadow-[4px_4px_0_#D4AF37]'
-                        : 'border-[var(--border-ink)] bg-[var(--bg-surface)] shadow-[4px_4px_0_var(--shadow-ink)]'
+                        ? 'border-[#D4AF37] bg-[#0a0a0a] text-white shadow-xs'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xs'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -540,8 +533,8 @@ export function LiveSmartRankingBoard({ isManagement }: { isManagement: boolean 
                         <span
                           className={`inline-flex h-8 min-w-8 shrink-0 items-center justify-center rounded-md border-2 px-2 text-xs font-extrabold ${
                             isFirst
-                              ? 'border-[#D4AF37] bg-[#D4AF37] text-[#0a0a0a]'
-                              : 'border-[#0a0a0a] bg-[#FEF08A] text-[#0a0a0a]'
+                              ? 'border-[#D4AF37] bg-[#D4AF37] text-[var(--text-primary)]'
+                              : 'border-[var(--border-subtle)] bg-amber-50 dark:bg-amber-500/15 text-[var(--text-primary)]'
                           }`}
                         >
                           #{entry.rank}
@@ -587,7 +580,7 @@ export function LiveSmartRankingBoard({ isManagement }: { isManagement: boolean 
                   <p className="text-[11px] text-[var(--text-muted)]">
                     {isManagement && data.teamLeaderboard.length > 0 && !showAllIndividuals
                       ? `Showing unassigned individuals (${data.unassignedLeaderboard.length}); assigned team members are ranked together by team above.`
-                      : `Click Score Breakdown on any row to inspect score factors & tips (${data.totalParticipants} participants).`}
+                      : `Live productivity rankings across ${data.totalParticipants} participants.`}
                   </p>
                 </div>
                 {isManagement && data.teamLeaderboard.length > 0 && (
@@ -629,7 +622,6 @@ export function LiveSmartRankingBoard({ isManagement }: { isManagement: boolean 
                           <th className="py-3 pr-3">Tasks</th>
                           <th className="py-3 pr-3">Att.</th>
                           <th className="py-3 pr-3 text-right">Score</th>
-                          <th className="py-3 text-right">Breakdown</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[var(--border-subtle)]">
@@ -681,19 +673,6 @@ export function LiveSmartRankingBoard({ isManagement }: { isManagement: boolean 
                               <td className="py-4 pr-3 tabular-nums">{row.attendancePct}%</td>
                               <td className="py-4 pr-3 text-right text-base font-extrabold tabular-nums text-[var(--text-primary)]">
                                 {row.productivityScore.toFixed(1)}
-                              </td>
-                              <td className="py-4 text-right">
-                                <Button
-                                  size="sm"
-                                  variant="secondary"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setSelectedEmpId(row.employeeId);
-                                    setBreakdownEmpId(row.employeeId);
-                                  }}
-                                >
-                                  Score Breakdown
-                                </Button>
                               </td>
                             </tr>
                           );
@@ -776,7 +755,7 @@ export function LiveSmartRankingBoard({ isManagement }: { isManagement: boolean 
                     </div>
                     <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-canvas)]">
                       <div
-                        className="h-full rounded-full bg-[#7546FF] transition-all duration-300"
+                        className="h-full rounded-full bg-[#2563EB] transition-all duration-300"
                         style={{ width: `${widthPct}%` }}
                       />
                     </div>
@@ -913,7 +892,7 @@ export function LiveSmartRankingBoard({ isManagement }: { isManagement: boolean 
                   leaderboardVisibility: e.target.value as 'FULL' | 'ANONYMIZED_PEERS' | 'SELF_ONLY',
                 }))
               }
-              className="h-9 w-full rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] px-3 text-xs"
+              className="h-9 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs"
             >
               <option value="FULL">Full Organization Leaderboard</option>
               <option value="ANONYMIZED_PEERS">Anonymized Peer Names</option>

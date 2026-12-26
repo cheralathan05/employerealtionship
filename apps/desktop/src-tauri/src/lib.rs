@@ -170,22 +170,33 @@ fn load_portal_url(app: tauri::AppHandle) -> Result<Option<String>, String> {
     Ok(if trimmed.is_empty() { None } else { Some(trimmed) })
 }
 
+#[tauri::command]
+fn sync_agent_runtime_state(state: agent_server::RuntimeStatusUpdate) {
+    agent_server::update_runtime_status(state);
+}
+
+#[tauri::command]
+fn get_installation_id(app: tauri::AppHandle) -> Result<String, String> {
+    let dir = app_data_path(&app)?;
+    Ok(agent_server::init_installation_id(&dir))
+}
+
 fn build_tray_icon() -> Image<'static> {
-    // 32x32 Tekzow olive/emerald badge with dark border
+    // 32x32 Tekzow royal blue badge with subtle dark border
     let mut rgba = vec![0u8; 32 * 32 * 4];
     for y in 0..32 {
         for x in 0..32 {
             let idx = (y * 32 + x) * 4;
             let is_border = x < 2 || x >= 30 || y < 2 || y >= 30;
             if is_border {
-                rgba[idx] = 10;
-                rgba[idx + 1] = 10;
-                rgba[idx + 2] = 10;
+                rgba[idx] = 29;
+                rgba[idx + 1] = 78;
+                rgba[idx + 2] = 216;
                 rgba[idx + 3] = 255;
             } else {
-                rgba[idx] = 139;
-                rgba[idx + 1] = 172;
-                rgba[idx + 2] = 15;
+                rgba[idx] = 37;
+                rgba[idx + 1] = 99;
+                rgba[idx + 2] = 235;
                 rgba[idx + 3] = 255;
             }
         }
@@ -197,6 +208,9 @@ fn build_tray_icon() -> Image<'static> {
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
+            if let Ok(dir) = app_data_path(app.handle()) {
+                agent_server::init_installation_id(&dir);
+            }
             agent_server::spawn_agent_server();
 
             let open_item = MenuItem::with_id(app, "open", "Open Tekzow Portal", true, None::<&str>)?;
@@ -270,7 +284,9 @@ pub fn run() {
             get_offline_queue,
             acknowledge_offline_batches,
             save_portal_url,
-            load_portal_url
+            load_portal_url,
+            sync_agent_runtime_state,
+            get_installation_id
         ])
         .run(tauri::generate_context!())
         .expect("error while running Tekzow Desktop application");

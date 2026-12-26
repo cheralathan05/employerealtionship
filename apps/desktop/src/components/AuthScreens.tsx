@@ -229,7 +229,7 @@ export function AuthScreens({
       <div className="w-full max-w-[430px] relative z-10 space-y-5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-500/35 bg-cyan-500/10 font-mono text-sm font-bold text-cyan-300">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-500/35 bg-blue-50 dark:bg-blue-500/10 font-mono text-sm font-bold text-[#2563EB] dark:text-blue-300">
               TZ
             </div>
             <div>
@@ -307,7 +307,7 @@ export function AuthScreens({
                       setNotice(null);
                       setMode('forgot');
                     }}
-                    className="text-[11px] text-cyan-400 hover:text-cyan-300 cursor-pointer"
+                    className="text-[11px] text-[#2563EB] dark:text-blue-400 hover:text-[#2563EB] dark:text-blue-300 cursor-pointer"
                   >
                     Forgot password?
                   </button>
@@ -353,7 +353,7 @@ export function AuthScreens({
                     setNotice(null);
                     setMode('invite');
                   }}
-                  className="text-xs text-cyan-400 hover:text-cyan-300 cursor-pointer"
+                  className="text-xs text-[#2563EB] dark:text-blue-400 hover:text-[#2563EB] dark:text-blue-300 cursor-pointer"
                 >
                   Have an invitation link or token? Activate account →
                 </button>
@@ -389,7 +389,7 @@ export function AuthScreens({
                 <button
                   type="button"
                   onClick={() => setMode('reset')}
-                  className="text-[11px] text-cyan-400 hover:underline cursor-pointer"
+                  className="text-[11px] text-[#2563EB] dark:text-blue-400 hover:underline cursor-pointer"
                 >
                   Already have a reset token? Enter it here
                 </button>
@@ -513,7 +513,7 @@ export function AuthScreens({
         </Card>
 
         <div className="flex items-center justify-center gap-2 text-[11px] text-[var(--text-muted)]">
-          <ShieldCheck className="h-3.5 w-3.5 text-cyan-400" />
+          <ShieldCheck className="h-3.5 w-3.5 text-[#2563EB] dark:text-blue-400" />
           <span>Encrypted local vault · Argon2id · Strict Employee RBAC</span>
         </div>
       </div>

@@ -805,3 +805,21 @@ export async function acknowledgeOfflineBatches(batchIds: string[]): Promise<num
   }
   return memoryQueue.length;
 }
+
+export interface AgentRuntimeStatePayload {
+  authenticated: boolean;
+  employeeId: string | null;
+  deviceId: string | null;
+  backendConnected: boolean;
+  lastHeartbeatAt: string | null;
+  lastError: string | null;
+}
+
+export async function syncAgentRuntimeState(state: AgentRuntimeStatePayload): Promise<void> {
+  if (!isTauriRuntime()) return;
+  try {
+    await invoke<void>('sync_agent_runtime_state', { state });
+  } catch {
+    // Ignore when running outside Tauri
+  }
+}

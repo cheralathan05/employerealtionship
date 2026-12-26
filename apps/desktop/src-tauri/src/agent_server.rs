@@ -6,9 +6,95 @@ use crate::hardware::{
     get_hardware_inventory, get_monitoring_capabilities, get_monitoring_diagnostics,
     sample_hardware_telemetry,
 };
+use rand::RngCore;
+use serde::Deserialize;
 use serde_json::{json, Value};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
+use std::path::Path;
+use std::sync::{Mutex, OnceLock};
+
+#[derive(Default, Clone)]
+pub struct RuntimeStatus {
+    pub authenticated: bool,
+    pub employee_id: Option<String>,
+    pub device_id: Option<String>,
+    pub backend_connected: bool,
+    pub last_heartbeat_at: Option<String>,
+    pub last_error: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RuntimeStatusUpdate {
+    pub authenticated: bool,
+    pub employee_id: Option<String>,
+    pub device_id: Option<String>,
+    pub backend_connected: bool,
+    pub last_heartbeat_at: Option<String>,
+    pub last_error: Option<String>,
+}
+
+static RUNTIME_STATUS: OnceLock<Mutex<RuntimeStatus>> = OnceLock::new();
+static INSTALLATION_ID: OnceLock<String> = OnceLock::new();
+
+fn status_lock() -> &'static Mutex<RuntimeStatus> {
+    RUNTIME_STATUS.get_or_init(|| Mutex::new(RuntimeStatus::default()))
+}
+
+fn generate_uuid_v4() -> String {
+    let mut b = [0u8; 16];
+    rand::thread_rng().fill_bytes(&mut b);
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    format!(
+        "{:02x}{:02x}{:02x}{:02x}-{:02x}{:02x}-{:02x}{:02x}-{:02x}{:02x}-{:02x}{:02x}{:02x}{:02x}{:02x}{:02x}",
+        b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8], b[9], b[10], b[11], b[12], b[13], b[14], b[15]
+    )
+}
+
+pub fn init_installation_id(app_data_dir: &Path) -> String {
+    INSTALLATION_ID
+        .get_or_init(|| {
+            let file_path = app_data_dir.join("installation_id.txt");
+            if let Ok(existing) = std::fs::read_to_string(&file_path) {
+                let trimmed = existing.trim().to_string();
+                if trimmed.len() >= 16 {
+                    return trimmed;
+                }
+            }
+            let created = generate_uuid_v4();
+            let _ = std::fs::create_dir_all(app_data_dir);
+            let _ = std::fs::write(&file_path, &created);
+            created
+        })
+        .clone()
+}
+
+pub fn get_installation_id() -> String {
+    INSTALLATION_ID
+        .get()
+        .cloned()
+        .unwrap_or_else(|| "uninitialized".to_string())
+}
+
+pub fn update_runtime_status(next: RuntimeStatusUpdate) {
+    if let Ok(mut guard) = status_lock().lock() {
+        guard.authenticated = next.authenticated;
+        guard.employee_id = next.employee_id;
+        guard.device_id = next.device_id;
+        guard.backend_connected = next.backend_connected;
+        guard.last_heartbeat_at = next.last_heartbeat_at;
+        guard.last_error = next.last_error;
+    }
+}
+
+fn read_runtime_status() -> RuntimeStatus {
+    status_lock()
+        .lock()
+        .map(|g| g.clone())
+        .unwrap_or_default()
+}
 
 pub fn spawn_agent_server() {
     std::thread::spawn(|| {
@@ -27,6 +113,21 @@ pub fn spawn_agent_server() {
     });
 }
 
+fn is_allowed_origin(origin: &str) -> bool {
+    let lower = origin.trim().to_ascii_lowercase();
+    if lower.is_empty() {
+        return true;
+    }
+    lower.starts_with("http://localhost:")
+        || lower == "http://localhost"
+        || lower.starts_with("http://127.0.0.1:")
+        || lower == "http://127.0.0.1"
+        || lower.starts_with("https://localhost:")
+        || lower == "tauri://localhost"
+        || lower == "http://tauri.localhost"
+        || (lower.starts_with("https://") && lower.ends_with(".onrender.com"))
+}
+
 fn handle_connection(mut stream: TcpStream) {
     let mut buf = [0u8; 16384];
     let n = match stream.read(&mut buf) {
@@ -41,8 +142,33 @@ fn handle_connection(mut stream: TcpStream) {
     let raw_path = parts.next().unwrap_or("/");
     let path = raw_path.split('?').next().unwrap_or("/");
 
+    let mut origin_header: Option<String> = None;
+    for line in lines {
+        if line.trim().is_empty() {
+            break;
+        }
+        if let Some((k, v)) = line.split_once(':') {
+            if k.trim().eq_ignore_ascii_case("origin") {
+                origin_header = Some(v.trim().to_string());
+            }
+        }
+    }
+
+    let origin_str = origin_header.as_deref().unwrap_or("");
+    if !is_allowed_origin(origin_str) {
+        let forbidden = json!({ "ok": false, "error": "Origin not allowed" }).to_string();
+        write_response(&mut stream, 403, &forbidden, None);
+        return;
+    }
+
+    let allowed_cors_origin = if origin_str.is_empty() {
+        None
+    } else {
+        Some(origin_str)
+    };
+
     if method == "OPTIONS" {
-        write_response(&mut stream, 204, "");
+        write_response(&mut stream, 204, "", allowed_cors_origin);
         return;
     }
 
@@ -53,18 +179,66 @@ fn handle_connection(mut stream: TcpStream) {
         serde_json::from_str(body_str).unwrap_or(Value::Null)
     };
 
+    let rt = read_runtime_status();
+    let installation_id = get_installation_id();
+
     let (status, payload): (u16, Value) = match (method, path) {
         ("GET", "/health") => (
             200,
             json!({
                 "ok": true,
+                "installed": true,
+                "appId": "com.tekzow.workforce.desktop",
                 "source": "tekzow-tauri-native",
+                "installationId": installation_id,
+                "processState": "RUNNING",
+                "authenticated": rt.authenticated,
+                "employeeId": rt.employee_id,
+                "deviceId": rt.device_id,
+                "backendConnected": rt.backend_connected,
+                "lastHeartbeatAt": rt.last_heartbeat_at,
+                "lastError": rt.last_error,
                 "collecting": is_collecting(),
                 "lifecycleState": current_lifecycle_state(),
                 "permissionLost": hook_permission_lost(),
                 "appVersion": env!("CARGO_PKG_VERSION"),
             }),
         ),
+        ("POST", "/handshake") => {
+            let challenge = body_json
+                .get("challenge")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .trim();
+            if challenge.len() < 8 || challenge.len() > 128 {
+                (
+                    400,
+                    json!({ "ok": false, "error": "Invalid handshake challenge" }),
+                )
+            } else {
+                (
+                    200,
+                    json!({
+                        "ok": true,
+                        "challenge": challenge,
+                        "source": "tekzow-tauri-native",
+                        "appId": "com.tekzow.workforce.desktop",
+                        "appVersion": env!("CARGO_PKG_VERSION"),
+                        "installationId": installation_id,
+                        "processState": "RUNNING",
+                        "authenticated": rt.authenticated,
+                        "employeeId": rt.employee_id,
+                        "deviceId": rt.device_id,
+                        "backendConnected": rt.backend_connected,
+                        "lastHeartbeatAt": rt.last_heartbeat_at,
+                        "lastError": rt.last_error,
+                        "collecting": is_collecting(),
+                        "lifecycleState": current_lifecycle_state(),
+                        "permissionLost": hook_permission_lost(),
+                    }),
+                )
+            }
+        }
         ("POST", "/collector/start") => {
             start_collection();
             (
@@ -144,21 +318,27 @@ fn handle_connection(mut stream: TcpStream) {
     };
 
     let json_body = serde_json::to_string(&payload).unwrap_or_else(|_| "{}".to_string());
-    write_response(&mut stream, status, &json_body);
+    write_response(&mut stream, status, &json_body, allowed_cors_origin);
 }
 
-fn write_response(stream: &mut TcpStream, status: u16, body: &str) {
+fn write_response(stream: &mut TcpStream, status: u16, body: &str, cors_origin: Option<&str>) {
     let reason = match status {
         200 => "OK",
         204 => "No Content",
+        400 => "Bad Request",
+        403 => "Forbidden",
         404 => "Not Found",
         _ => "Internal Server Error",
+    };
+    let cors_line = match cors_origin {
+        Some(origin) => format!("Access-Control-Allow-Origin: {origin}\r\nVary: Origin\r\n"),
+        None => String::new(),
     };
     let resp = format!(
         "HTTP/1.1 {status} {reason}\r\n\
          Content-Type: application/json\r\n\
          Content-Length: {len}\r\n\
-         Access-Control-Allow-Origin: *\r\n\
+         {cors_line}\
          Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n\
          Access-Control-Allow-Headers: Content-Type\r\n\
          Access-Control-Allow-Private-Network: true\r\n\

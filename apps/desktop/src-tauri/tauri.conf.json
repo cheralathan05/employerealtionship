@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Tekzow Workforce",
+  "productName": "Tekzow Desktop",
   "version": "1.0.0",
   "identifier": "com.tekzow.workforce.desktop",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Tekzow Workforce",
+        "title": "Tekzow Desktop",
         "width": 1180,
         "height": 780,
         "minWidth": 940,
@@ -27,10 +27,28 @@
   "bundle": {
     "active": true,
     "targets": ["nsis", "msi"],
+    "publisher": "Tekzow",
+    "copyright": "Copyright © 2026 Tekzow",
+    "shortDescription": "Tekzow Workforce Employee Desktop Application",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
     "windows": {
       "certificateThumbprint": null,
       "digestAlgorithm": "sha256",
-      "timestampUrl": ""
+      "timestampUrl": "",
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      },
+      "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "installMode": "both",
+        "displayLanguageSelector": false
+      }
     }
   }
 }

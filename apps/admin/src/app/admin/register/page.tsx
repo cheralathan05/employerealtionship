@@ -79,17 +79,17 @@ function OwnerRegisterInner() {
         <div className="mb-3 flex items-center justify-between gap-2">
           <Link
             href="/admin/login"
-            className="inline-flex items-center gap-1.5 font-pixel text-[10px] uppercase text-[var(--text-secondary)] hover:text-[#7546FF] transition-colors"
+            className="inline-flex items-center gap-1.5 font-semibold tracking-wider text-[10px] uppercase text-[var(--text-secondary)] hover:text-[#2563EB] transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Owner Login
           </Link>
-          <span className="inline-flex items-center gap-1.5 rounded-md border-2 border-[#0a0a0a] bg-[#FEF08A] px-2 py-0.5 font-pixel text-[9px] uppercase text-[#0a0a0a] shadow-[2px_2px_0_#0a0a0a]">
+          <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-amber-50 dark:bg-amber-500/15 px-2 py-0.5 font-semibold tracking-wider text-[9px] uppercase text-[var(--text-primary)] shadow-sm">
             <Building2 className="h-3 w-3" /> Owner Setup
           </span>
         </div>
 
         {createdOwner ? (
-          <div className="space-y-4 rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] p-4 animate-panel-enter">
+          <div className="space-y-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 animate-panel-enter">
             <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300">
               <CheckCircle2 className="h-5 w-5 shrink-0" />
               <h1 className="font-display text-xl font-bold text-[var(--text-primary)]">
@@ -102,7 +102,7 @@ function OwnerRegisterInner() {
               <strong className="text-[var(--text-primary)]">{createdOwner.organizationName}</strong> is
               active and verified.
             </p>
-            <div className="rounded-lg border border-[var(--border-ink)] bg-[var(--bg-canvas)] p-3 text-xs space-y-1">
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-xs space-y-1">
               <div>
                 <span className="text-[var(--text-muted)]">Official Email:</span>{' '}
                 <span className="font-mono font-semibold text-[var(--text-primary)]">
@@ -111,13 +111,13 @@ function OwnerRegisterInner() {
               </div>
               <div>
                 <span className="text-[var(--text-muted)]">Role Assigned:</span>{' '}
-                <span className="font-mono font-bold text-[#7546FF]">ADMIN (Owner)</span>
+                <span className="font-mono font-bold text-[#2563EB]">ADMIN (Owner)</span>
               </div>
             </div>
             <button
               type="button"
               onClick={() => router.replace('/onboarding/admin')}
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-lg border-2 border-[#0a0a0a] bg-[#7546FF] font-pixel text-xs uppercase tracking-wider text-white shadow-[4px_4px_0_#0a0a0a] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 cursor-pointer"
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[#2563EB] font-semibold tracking-wider text-xs uppercase tracking-wider text-white shadow-sm transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 cursor-pointer"
             >
               <span>Continue to Owner Onboarding</span>
               <ArrowRight className="h-4 w-4" />
@@ -141,13 +141,13 @@ function OwnerRegisterInner() {
             <form onSubmit={handleSubmit(onSubmit)} className="mt-3.5 space-y-2.5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="mb-1 block font-pixel text-[9px] uppercase tracking-wider text-[var(--text-secondary)]">
+                  <label className="mb-1 block font-semibold tracking-wider text-[9px] uppercase tracking-wider text-[var(--text-secondary)]">
                     Full Name
                   </label>
                   <input
                     type="text"
                     placeholder="Arjun Nair"
-                    className="h-9 w-full rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-canvas)] px-3 text-xs text-[var(--text-primary)] shadow-[2px_2px_0_var(--shadow-ink)] focus:outline-none focus:ring-2 focus:ring-[#7546FF]/40"
+                    className="h-9 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-xs text-[var(--text-primary)] shadow-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]/40"
                     {...register('fullName')}
                   />
                   {errors.fullName && (
@@ -156,13 +156,13 @@ function OwnerRegisterInner() {
                 </div>
 
                 <div>
-                  <label className="mb-1 block font-pixel text-[9px] uppercase tracking-wider text-[var(--text-secondary)]">
+                  <label className="mb-1 block font-semibold tracking-wider text-[9px] uppercase tracking-wider text-[var(--text-secondary)]">
                     Organization Name
                   </label>
                   <input
                     type="text"
                     placeholder="Tekzow Labs"
-                    className="h-9 w-full rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-canvas)] px-3 text-xs text-[var(--text-primary)] shadow-[2px_2px_0_var(--shadow-ink)] focus:outline-none focus:ring-2 focus:ring-[#7546FF]/40"
+                    className="h-9 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-xs text-[var(--text-primary)] shadow-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]/40"
                     {...register('organizationName')}
                   />
                   {errors.organizationName && (
@@ -174,14 +174,14 @@ function OwnerRegisterInner() {
               </div>
 
               <div>
-                <label className="mb-1 block font-pixel text-[9px] uppercase tracking-wider text-[var(--text-secondary)]">
+                <label className="mb-1 block font-semibold tracking-wider text-[9px] uppercase tracking-wider text-[var(--text-secondary)]">
                   Official Email
                 </label>
                 <input
                   type="email"
                   autoComplete="email"
                   placeholder="owner@company.com"
-                  className="h-9 w-full rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-canvas)] px-3 text-xs text-[var(--text-primary)] shadow-[2px_2px_0_var(--shadow-ink)] focus:outline-none focus:ring-2 focus:ring-[#7546FF]/40"
+                  className="h-9 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-xs text-[var(--text-primary)] shadow-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]/40"
                   {...register('email')}
                 />
                 {errors.email && (
@@ -191,7 +191,7 @@ function OwnerRegisterInner() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="mb-1 block font-pixel text-[9px] uppercase tracking-wider text-[var(--text-secondary)]">
+                  <label className="mb-1 block font-semibold tracking-wider text-[9px] uppercase tracking-wider text-[var(--text-secondary)]">
                     Password
                   </label>
                   <div className="relative">
@@ -199,7 +199,7 @@ function OwnerRegisterInner() {
                       type={showPassword ? 'text' : 'password'}
                       autoComplete="new-password"
                       placeholder="12+ characters"
-                      className="h-9 w-full rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-canvas)] pl-3 pr-9 text-xs text-[var(--text-primary)] shadow-[2px_2px_0_var(--shadow-ink)] focus:outline-none focus:ring-2 focus:ring-[#7546FF]/40"
+                      className="h-9 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] pl-3 pr-9 text-xs text-[var(--text-primary)] shadow-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]/40"
                       {...register('password')}
                     />
                     <button
@@ -214,7 +214,7 @@ function OwnerRegisterInner() {
                 </div>
 
                 <div>
-                  <label className="mb-1 block font-pixel text-[9px] uppercase tracking-wider text-[var(--text-secondary)]">
+                  <label className="mb-1 block font-semibold tracking-wider text-[9px] uppercase tracking-wider text-[var(--text-secondary)]">
                     Confirm Password
                   </label>
                   <div className="relative">
@@ -222,7 +222,7 @@ function OwnerRegisterInner() {
                       type={showConfirm ? 'text' : 'password'}
                       autoComplete="new-password"
                       placeholder="Re-enter password"
-                      className="h-9 w-full rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-canvas)] pl-3 pr-9 text-xs text-[var(--text-primary)] shadow-[2px_2px_0_var(--shadow-ink)] focus:outline-none focus:ring-2 focus:ring-[#7546FF]/40"
+                      className="h-9 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] pl-3 pr-9 text-xs text-[var(--text-primary)] shadow-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]/40"
                       {...register('confirmPassword')}
                     />
                     <button
@@ -248,16 +248,16 @@ function OwnerRegisterInner() {
               <label className="flex items-start gap-2 text-[11px] text-[var(--text-secondary)] cursor-pointer select-none pt-0.5">
                 <input
                   type="checkbox"
-                  className="mt-0.5 h-3.5 w-3.5 rounded border-2 border-[var(--border-ink)] accent-[#7546FF]"
+                  className="mt-0.5 h-3.5 w-3.5 rounded border border-[var(--border-subtle)] accent-[#2563EB]"
                   {...register('acceptTerms')}
                 />
                 <span>
                   I agree to Tekzow&apos;s{' '}
-                  <Link href="/terms" className="underline hover:text-[#7546FF]">
+                  <Link href="/terms" className="underline hover:text-[#2563EB]">
                     Terms
                   </Link>{' '}
                   &amp;{' '}
-                  <Link href="/privacy" className="underline hover:text-[#7546FF]">
+                  <Link href="/privacy" className="underline hover:text-[#2563EB]">
                     Privacy Policy
                   </Link>
                   .
@@ -270,7 +270,7 @@ function OwnerRegisterInner() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border-2 border-[#0a0a0a] bg-[#7546FF] font-pixel text-xs uppercase tracking-wider text-white shadow-[4px_4px_0_#0a0a0a] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 disabled:opacity-60 cursor-pointer"
+                className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[#2563EB] font-semibold tracking-wider text-xs uppercase tracking-wider text-white shadow-sm transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 disabled:opacity-60 cursor-pointer"
               >
                 <ShieldCheck className="h-4 w-4" />
                 <span>{isSubmitting ? 'Creating Owner Account...' : 'Create Owner Account'}</span>

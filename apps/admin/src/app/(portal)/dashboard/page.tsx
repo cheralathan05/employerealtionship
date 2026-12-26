@@ -272,8 +272,8 @@ export default function DashboardOverviewPage() {
                 </div>
                 <ChartLegendPills
                   items={[
-                    { label: 'Net Work', color: '#06b6d4' },
-                    { label: 'Target', color: '#7546FF' },
+                    { label: 'Net Work', color: '#0284C7' },
+                    { label: 'Target', color: '#2563EB' },
                   ]}
                 />
               </div>
@@ -300,8 +300,6 @@ export default function DashboardOverviewPage() {
                         dataKey="netWorkHours"
                         name="Net Work (h)"
                         fill="url(#tkzCyanGrad)"
-                        stroke="#0a0a0a"
-                        strokeWidth={1.5}
                         radius={[6, 6, 0, 0]}
                         maxBarSize={42}
                         minPointSize={3}
@@ -310,10 +308,10 @@ export default function DashboardOverviewPage() {
                         type="monotone"
                         dataKey="targetHours"
                         name="Target (h)"
-                        stroke="#7546FF"
+                        stroke="#2563EB"
                         strokeWidth={2.5}
                         strokeDasharray="5 4"
-                        dot={{ r: 3, fill: '#7546FF', stroke: '#0a0a0a', strokeWidth: 1 }}
+                        dot={{ r: 3.5, fill: '#2563EB', stroke: '#ffffff', strokeWidth: 1.5 }}
                       />
                     </ComposedChart>
                   </ResponsiveContainer>

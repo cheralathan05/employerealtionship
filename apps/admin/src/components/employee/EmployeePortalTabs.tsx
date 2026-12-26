@@ -865,7 +865,7 @@ export function WebAnalyticsTab() {
                 <ChartLegendPills
                   items={[
                     { label: 'Net Work', color: '#06b6d4' },
-                    { label: 'Target', color: '#7546FF' },
+                    { label: 'Target', color: '#2563EB' },
                   ]}
                 />
               </div>
@@ -902,10 +902,10 @@ export function WebAnalyticsTab() {
                         type="monotone"
                         dataKey="targetHours"
                         name="Target (h)"
-                        stroke="#7546FF"
+                        stroke="#2563EB"
                         strokeWidth={2.5}
                         strokeDasharray="5 4"
-                        dot={{ r: 3, fill: '#7546FF', stroke: '#0a0a0a', strokeWidth: 1 }}
+                        dot={{ r: 3, fill: '#2563EB', stroke: '#0a0a0a', strokeWidth: 1 }}
                       />
                     </ComposedChart>
                   </ResponsiveContainer>
@@ -2213,7 +2213,7 @@ export function WebReportsTab() {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <FileBarChart2 className="h-5 w-5 text-[#7546FF]" />
+            <FileBarChart2 className="h-5 w-5 text-[#2563EB]" />
             <h2 className="text-lg font-bold tracking-tight">My Personal Reports &amp; Exports</h2>
             {compReport?.reportId && <Badge tone="indigo">{compReport.reportId}</Badge>}
           </div>
@@ -2251,7 +2251,7 @@ export function WebReportsTab() {
             size="sm"
             disabled={exportState.busy}
             onClick={() => triggerExport('pdf')}
-            className="bg-[#7546FF] text-white hover:bg-[#6435ee] border-[#0a0a0a]"
+            className="bg-[#2563EB] text-white hover:bg-[#1D4ED8] border-[var(--border-subtle)]"
           >
             {exportState.busy ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -2265,7 +2265,7 @@ export function WebReportsTab() {
 
       {/* Live Export Progress & Confirmation Banner */}
       {(exportState.busy || exportState.lastResult) && (
-        <div className="rounded-xl border-2 border-[#0a0a0a] bg-[#0a0a0a] px-4 py-3 text-xs text-white flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-xl border border-blue-200 bg-[#EFF6FF] dark:border-blue-500/30 dark:bg-blue-500/10 px-4 py-3 text-xs text-slate-900 dark:text-white flex flex-wrap items-center justify-between gap-3">
           {exportState.busy ? (
             <div className="flex items-center gap-3 flex-1">
               <Loader2 className="h-4 w-4 animate-spin text-[#c4b5fd]" />
@@ -2274,7 +2274,7 @@ export function WebReportsTab() {
               </span>
               <div className="h-2 w-36 overflow-hidden rounded-full bg-zinc-800">
                 <div
-                  className="h-full bg-[#7546FF] transition-all"
+                  className="h-full bg-[#2563EB] transition-all"
                   style={{ width: `${exportState.progressPct}%` }}
                 />
               </div>
@@ -2389,9 +2389,9 @@ export function WebReportsTab() {
 
           {/* Executive Summary Narrative */}
           {es && (
-            <Card className="p-4 flex flex-col gap-2 md:flex-row md:items-center md:justify-between border-l-4 border-l-[#7546FF]">
+            <Card className="p-4 flex flex-col gap-2 md:flex-row md:items-center md:justify-between border-l-4 border-l-[#2563EB]">
               <div className="space-y-1">
-                <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#7546FF]">
+                <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#2563EB]">
                   <ShieldCheck className="h-3.5 w-3.5" />
                   Personal Executive Summary ({compReport?.categoryLabel ?? 'Report'})
                 </div>
@@ -2434,7 +2434,7 @@ export function WebReportsTab() {
                 </div>
                 <ChartLegendPills
                   items={[
-                    { label: 'Active', color: '#7546FF' },
+                    { label: 'Active', color: '#2563EB' },
                     { label: 'Idle', color: '#f59e0b' },
                     { label: 'Break', color: '#06b6d4' },
                   ]}
@@ -2454,7 +2454,7 @@ export function WebReportsTab() {
                       <XAxis dataKey="date" tick={CHART_AXIS_TICK} />
                       <YAxis tick={CHART_AXIS_TICK} />
                       <Tooltip cursor={CHART_CURSOR_STYLE} content={<ChartTooltip />} />
-                      <Bar dataKey="Active" stackId="a" fill="#7546FF" radius={[0, 0, 0, 0]} />
+                      <Bar dataKey="Active" stackId="a" fill="#2563EB" radius={[0, 0, 0, 0]} />
                       <Bar dataKey="Idle" stackId="a" fill="#f59e0b" radius={[0, 0, 0, 0]} />
                       <Bar dataKey="Break" stackId="a" fill="#06b6d4" radius={[4, 4, 0, 0]} />
                     </BarChart>
@@ -2490,7 +2490,7 @@ export function WebReportsTab() {
                       <Line
                         type="monotone"
                         dataKey="TargetPct"
-                        stroke="#7546FF"
+                        stroke="#2563EB"
                         strokeWidth={2}
                         dot={{ r: 3 }}
                       />
@@ -2686,7 +2686,7 @@ export function WebReportsTab() {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
                     <div className="text-[11px] text-[var(--text-muted)]">Personal Productivity Score</div>
-                    <div className="mt-1 text-lg font-bold font-mono text-[#7546FF]">
+                    <div className="mt-1 text-lg font-bold font-mono text-[#2563EB]">
                       {empProfile?.productivityScore ?? 0} / 100
                     </div>
                     <div className="text-[11px] text-[var(--text-secondary)]">
@@ -2902,7 +2902,7 @@ export function WebReportsTab() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5">
                 <div className="text-[10px] text-[var(--text-muted)]">Report Ref</div>
-                <div className="font-mono font-bold text-[#7546FF]">{compReport.reportId}</div>
+                <div className="font-mono font-bold text-[#2563EB]">{compReport.reportId}</div>
               </div>
               <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5">
                 <div className="text-[10px] text-[var(--text-muted)]">Net Work Total</div>
@@ -2927,8 +2927,8 @@ export function WebReportsTab() {
               </div>
             </div>
 
-            <div className="rounded-lg border border-[#7546FF]/40 bg-[#7546FF]/5 p-3 space-y-1">
-              <div className="font-semibold text-[#7546FF] flex items-center gap-1.5">
+            <div className="rounded-lg border border-[#2563EB]/40 bg-[#2563EB]/5 p-3 space-y-1">
+              <div className="font-semibold text-[#2563EB] flex items-center gap-1.5">
                 <Target className="h-3.5 w-3.5" /> Scoped Employee Verification
               </div>
               <p className="text-[var(--text-secondary)]">
@@ -2967,7 +2967,7 @@ export function WebReportsTab() {
                 size="sm"
                 disabled={exportState.busy}
                 onClick={() => triggerExport('pdf')}
-                className="bg-[#7546FF] text-white hover:bg-[#6435ee] border-[#0a0a0a]"
+                className="bg-[#2563EB] text-white hover:bg-[#1D4ED8] border-[var(--border-subtle)]"
               >
                 <FileText className="h-3.5 w-3.5" /> Download Corporate PDF
               </Button>

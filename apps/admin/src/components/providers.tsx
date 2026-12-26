@@ -73,9 +73,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
           toastOptions={{
             style: {
               background: 'var(--bg-surface)',
-              border: '2px solid var(--border-ink)',
-              boxShadow: '3px 3px 0 var(--shadow-ink)',
+              border: '1px solid var(--border-subtle)',
+              boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
               color: 'var(--text-primary)',
+              borderRadius: '10px',
             },
           }}
         />

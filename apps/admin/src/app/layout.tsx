@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 const GOOGLE_FONTS_HREF =
-  'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400..700&family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Silkscreen:wght@400;700&family=Space+Grotesk:wght@500;600;700&display=swap';
+  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400..700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap';
 
 function isLoopbackOrInternalHost(urlOrHost: string): boolean {
   const withoutProto = urlOrHost.replace(/^https?:\/\//i, '');

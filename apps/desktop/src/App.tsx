@@ -72,6 +72,7 @@ import {
   setCollectorBreakState,
   startActivityCollector,
   stopActivityCollector,
+  syncAgentRuntimeState,
 } from './lib/tauri-bridge';
 
 function createBatchId(): string {
@@ -145,7 +146,7 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [notifDrawerOpen, setNotifDrawerOpen] = useState(false);
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  const [theme, setTheme] = useState<'dark' | 'light'>('light');
 
   // Tracking, connectivity & sync state
   const [online, setOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
@@ -349,6 +350,22 @@ export default function App() {
       setTheme(pref);
     }
   }, [dashboardQuery.data?.employee?.preferredTheme]);
+
+  // Keep native Rust agent_server runtime state synchronized with auth, device & backend connectivity
+  useEffect(() => {
+    const authenticated = Boolean(user && vault?.accessToken);
+    const employeeId = user?.employeeId ?? null;
+    const deviceId = deviceCache.deviceId ?? vault?.deviceId ?? null;
+    const backendConnected = Boolean(authenticated && online && !lastSyncError);
+    void syncAgentRuntimeState({
+      authenticated,
+      employeeId,
+      deviceId,
+      backendConnected,
+      lastHeartbeatAt: backendConnected ? new Date().toISOString() : null,
+      lastError: lastSyncError,
+    });
+  }, [user, vault?.accessToken, vault?.deviceId, deviceCache.deviceId, online, lastSyncError]);
 
   // Notifications summary query (for unread badge & topbar dropdown)
   const notificationsQuery = useQuery<{
@@ -1021,13 +1038,13 @@ export default function App() {
         <div className="h-14 flex items-center justify-between px-3 border-b border-[var(--border-subtle)] shrink-0">
           {!sidebarCollapsed && (
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="h-8 w-8 rounded-lg bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 font-bold text-xs shrink-0">
-                TZ
+              <div className="h-8 w-8 rounded-lg bg-[#2563EB] flex items-center justify-center text-white font-bold text-xs shrink-0 shadow-xs">
+                T
               </div>
               <div className="min-w-0">
-                <div className="text-sm font-semibold tracking-tight truncate">Tekzow</div>
+                <div className="text-sm font-bold tracking-tight truncate">Tekzow</div>
                 <div className="text-[10px] text-[var(--text-muted)] truncate">
-                  Employee Portal • v1.0.0
+                  Desktop App • v1.0.0
                 </div>
               </div>
             </div>
@@ -1099,18 +1116,22 @@ export default function App() {
                   setMobileMenuOpen(false);
                 }}
                 aria-current={active ? 'page' : undefined}
-                className={`w-full flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium transition-colors ${
+                className={`w-full flex items-center justify-between rounded-lg px-2.5 py-2 text-xs transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#2563EB] text-white font-semibold border border-[#1D4ED8]'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] border border-transparent'
+                    ? 'bg-[var(--accent-soft)] text-[#2563EB] dark:text-blue-400 font-semibold'
+                    : 'text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
                 }`}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
-                  <Icon className="h-4 w-4 shrink-0" />
+                  <Icon
+                    className={`h-4 w-4 shrink-0 ${
+                      active ? 'text-[#2563EB] dark:text-blue-400' : 'text-[var(--text-muted)]'
+                    }`}
+                  />
                   {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
                 </span>
                 {!sidebarCollapsed && item.id === 'notifications' && unreadCount > 0 && (
-                  <span className="rounded-full bg-cyan-500/20 text-cyan-300 px-1.5 py-0.5 text-[10px] font-mono">
+                  <span className="rounded-full bg-[#2563EB] text-white px-1.5 py-0.5 text-[10px] font-semibold">
                     {unreadCount}
                   </span>
                 )}

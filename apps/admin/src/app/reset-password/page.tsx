@@ -93,10 +93,10 @@ function ResetPasswordInner() {
             </div>
             <Link
               href={donePath}
-              className={`flex h-11 w-full items-center justify-center gap-2 rounded-lg border-2 border-[#0a0a0a] font-pixel text-xs uppercase tracking-wider shadow-[4px_4px_0_#0a0a0a] ${
+              className={`flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] font-semibold tracking-wider text-xs uppercase tracking-wider shadow-sm ${
                 donePath === '/employee/login'
-                  ? 'bg-[#8BAC0F] text-[#0a0a0a]'
-                  : 'bg-[#7546FF] text-white'
+                  ? 'bg-[#16A34A] text-[var(--text-primary)]'
+                  : 'bg-[#2563EB] text-white'
               }`}
             >
               <span>Continue to Sign in</span>
@@ -111,7 +111,7 @@ function ResetPasswordInner() {
               </div>
             )}
             <div>
-              <label className="mb-1 block font-pixel text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
+              <label className="mb-1 block font-semibold tracking-wider text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
                 New Password
               </label>
               <div className="relative">
@@ -119,7 +119,7 @@ function ResetPasswordInner() {
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="new-password"
                   placeholder="12+ characters or passphrase"
-                  className="h-10 w-full rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-canvas)] pl-3.5 pr-10 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] shadow-[2px_2px_0_var(--shadow-ink)] focus:outline-none focus:ring-2 focus:ring-[#7546FF]/40"
+                  className="h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] pl-3.5 pr-10 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] shadow-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]/40"
                   {...register('newPassword')}
                 />
                 <button
@@ -138,7 +138,7 @@ function ResetPasswordInner() {
               )}
             </div>
             <div>
-              <label className="mb-1 block font-pixel text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
+              <label className="mb-1 block font-semibold tracking-wider text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
                 Confirm New Password
               </label>
               <div className="relative">
@@ -146,7 +146,7 @@ function ResetPasswordInner() {
                   type={showConfirm ? 'text' : 'password'}
                   autoComplete="new-password"
                   placeholder="••••••••••••"
-                  className="h-10 w-full rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-canvas)] pl-3.5 pr-10 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] shadow-[2px_2px_0_var(--shadow-ink)] focus:outline-none focus:ring-2 focus:ring-[#7546FF]/40"
+                  className="h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] pl-3.5 pr-10 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] shadow-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]/40"
                   {...register('confirmPassword')}
                 />
                 <button
@@ -170,7 +170,7 @@ function ResetPasswordInner() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="mt-1 flex h-11 w-full items-center justify-center gap-2 rounded-lg border-2 border-[#0a0a0a] bg-[#7546FF] font-pixel text-xs uppercase tracking-wider text-white shadow-[4px_4px_0_#0a0a0a] transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 disabled:opacity-60 cursor-pointer"
+              className="mt-1 flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[#2563EB] font-semibold tracking-wider text-xs uppercase tracking-wider text-white shadow-sm transition-all hover:-translate-x-0.5 hover:-translate-y-0.5 disabled:opacity-60 cursor-pointer"
             >
               <KeyRound className="h-4 w-4" />
               <span>{isSubmitting ? 'Updating...' : 'Reset password'}</span>

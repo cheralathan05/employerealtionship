@@ -98,7 +98,7 @@ export function NewDirectChatModal({
                 className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2.5"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0a0a0a] text-xs font-bold text-white border border-[#7546FF]">
+                  <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0a0a0a] text-xs font-bold text-white border border-[#2563EB]">
                     {c.fullName
                       .split(' ')
                       .map((p) => p[0])
@@ -261,7 +261,7 @@ export function NewGroupChatModal({
                   setDescription(p.description);
                   setIsAnnouncementOnly(Boolean(p.announcementOnly));
                 }}
-                className="rounded-full border border-[var(--border-ink)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[11px] font-medium hover:border-[#7546FF] hover:text-[#7546FF] transition-colors cursor-pointer"
+                className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[11px] font-medium hover:border-[#2563EB] hover:text-[#2563EB] transition-colors cursor-pointer"
               >
                 + {p.name}
               </button>
@@ -271,7 +271,7 @@ export function NewGroupChatModal({
 
         {/* Avatar & Name */}
         <div className="flex items-center gap-3">
-          <label className="relative flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-[#7546FF] bg-[#0a0a0a] text-white">
+          <label className="relative flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-[#2563EB] bg-[#0a0a0a] text-white">
             {avatarAttachmentId ? (
               <img
                 src={attachmentUrl(avatarAttachmentId)}
@@ -279,7 +279,7 @@ export function NewGroupChatModal({
                 className="h-full w-full object-cover"
               />
             ) : (
-              <Camera className="h-5 w-5 text-[#7546FF]" />
+              <Camera className="h-5 w-5 text-[#2563EB]" />
             )}
             <input
               type="file"
@@ -301,7 +301,7 @@ export function NewGroupChatModal({
             />
           </div>
         </div>
-        {uploadingAvatar && <div className="text-[11px] text-[#7546FF]">Uploading group image...</div>}
+        {uploadingAvatar && <div className="text-[11px] text-[#2563EB]">Uploading group image...</div>}
 
         <div className="grid gap-2 sm:grid-cols-2">
           <SelectInput value={category} onChange={(e) => setCategory(e.target.value)}>
@@ -336,7 +336,7 @@ export function NewGroupChatModal({
               type="checkbox"
               checked={isAnnouncementOnly}
               onChange={(e) => setIsAnnouncementOnly(e.target.checked)}
-              className="accent-[#7546FF]"
+              className="accent-[#2563EB]"
             />
             <span>Announcement-only (Admins post)</span>
           </label>
@@ -346,13 +346,13 @@ export function NewGroupChatModal({
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs font-semibold">
             <span className="flex items-center gap-1.5">
-              <Users className="h-3.5 w-3.5 text-[#7546FF]" />
+              <Users className="h-3.5 w-3.5 text-[#2563EB]" />
               Assign Employees ({selectedEmpIds.length} selected)
             </span>
             {(directory?.employees ?? []).length > 0 && (
               <button
                 type="button"
-                className="text-[11px] text-[#7546FF] hover:underline cursor-pointer"
+                className="text-[11px] text-[#2563EB] hover:underline cursor-pointer"
                 onClick={() =>
                   setSelectedEmpIds((prev) =>
                     prev.length === (directory?.employees.length ?? 0)
@@ -382,7 +382,7 @@ export function NewGroupChatModal({
                   onClick={() => toggleMember(emp.employeeId)}
                   className={`w-full flex items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs transition-colors cursor-pointer ${
                     checked
-                      ? 'bg-[#7546FF]/15 border border-[#7546FF] text-[var(--text-primary)]'
+                      ? 'bg-[#2563EB]/15 border border-[#2563EB] text-[var(--text-primary)]'
                       : 'hover:bg-[var(--bg-elevated)] border border-transparent'
                   }`}
                 >
@@ -392,7 +392,7 @@ export function NewGroupChatModal({
                       {emp.employeeCode} · {emp.department}
                     </div>
                   </div>
-                  {checked && <Check className="h-4 w-4 text-[#7546FF]" />}
+                  {checked && <Check className="h-4 w-4 text-[#2563EB]" />}
                 </button>
               );
             })}
@@ -474,7 +474,7 @@ export function ForwardMessageModal({
                 onClick={() => toggle(r.id)}
                 className={`w-full flex items-center justify-between rounded-lg border px-3 py-2 text-left text-xs cursor-pointer ${
                   checked
-                    ? 'border-[#7546FF] bg-[#7546FF]/15 font-semibold'
+                    ? 'border-[#2563EB] bg-[#2563EB]/15 font-semibold'
                     : 'border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)]'
                 }`}
               >
@@ -482,7 +482,7 @@ export function ForwardMessageModal({
                   <div>{r.displayTitle}</div>
                   <div className="text-[10px] text-[var(--text-muted)]">{r.displaySubtitle}</div>
                 </div>
-                {checked && <Check className="h-4 w-4 text-[#7546FF]" />}
+                {checked && <Check className="h-4 w-4 text-[#2563EB]" />}
               </button>
             );
           })}
@@ -529,7 +529,7 @@ export function MediaLightboxModal({
           <a
             href={attachmentUrl(attachment.id, true)}
             download={attachment.originalName}
-            className="inline-flex items-center rounded-lg border-2 border-[#0a0a0a] bg-[#7546FF] px-3.5 py-2 text-xs font-semibold text-white"
+            className="inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-[#2563EB] px-3.5 py-2 text-xs font-semibold text-white"
           >
             Download Original
           </a>

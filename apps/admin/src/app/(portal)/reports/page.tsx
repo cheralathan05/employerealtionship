@@ -394,7 +394,7 @@ export default function ReportsPage() {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <div className="flex items-center gap-2.5">
-            <FileBarChart2 className="h-5 w-5 text-[#7546FF]" />
+            <FileBarChart2 className="h-5 w-5 text-[#2563EB]" />
             <h1 className="text-xl font-bold tracking-tight">Reports Center</h1>
             {report?.reportId && (
               <Badge tone="indigo">{report.reportId}</Badge>
@@ -455,16 +455,16 @@ export default function ReportsPage() {
 
       {/* Export Progress & Completion Feedback */}
       {(exportState.busy || exportState.lastResult) && (
-        <div className="rounded-xl border-2 border-[#0a0a0a] bg-[#0a0a0a] px-4 py-3 text-xs text-white flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-xl border border-blue-200 bg-[#EFF6FF] px-4 py-3 text-xs text-slate-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-slate-100 flex flex-wrap items-center justify-between gap-3">
           {exportState.busy ? (
             <div className="flex items-center gap-3 flex-1">
-              <Loader2 className="h-4 w-4 animate-spin text-[#c4b5fd]" />
+              <Loader2 className="h-4 w-4 animate-spin text-[#2563EB]" />
               <span>
                 Compiling <strong>{exportState.formatLabel}</strong> across all matching PostgreSQL records...
               </span>
-              <div className="h-2 w-36 overflow-hidden rounded-full bg-zinc-800">
+              <div className="h-2 w-36 overflow-hidden rounded-full bg-blue-100 dark:bg-slate-800">
                 <div
-                  className="h-full bg-[#7546FF] transition-all"
+                  className="h-full bg-[#2563EB] transition-all"
                   style={{ width: `${exportState.progressPct}%` }}
                 />
               </div>
@@ -472,13 +472,13 @@ export default function ReportsPage() {
           ) : exportState.lastResult ? (
             <>
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                 <span>
                   Exported <strong>{exportState.lastResult.filename}</strong> ({exportState.lastResult.count} records) · Ref:{' '}
-                  <span className="font-mono text-[#c4b5fd]">{exportState.lastResult.reportId}</span>
+                  <span className="font-mono text-[#2563EB] dark:text-blue-400">{exportState.lastResult.reportId}</span>
                 </span>
               </div>
-              <span className="text-[11px] text-zinc-400">Logged in Audit History</span>
+              <span className="text-[11px] text-[var(--text-muted)]">Logged in Audit History</span>
             </>
           ) : null}
         </div>
@@ -513,7 +513,7 @@ export default function ReportsPage() {
                 if (e.target.value) setCustomRange(e.target.value, to);
                 setPageIdx(0);
               }}
-              className="rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
+              className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
             />
             <span className="text-[var(--text-muted)]">to</span>
             <input
@@ -524,7 +524,7 @@ export default function ReportsPage() {
                 if (e.target.value) setCustomRange(from, e.target.value);
                 setPageIdx(0);
               }}
-              className="rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
+              className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
             />
           </div>
         </div>
@@ -573,21 +573,21 @@ export default function ReportsPage() {
       {/* Executive Summary KPI Strip */}
       {es && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl border-2 border-[#0a0a0a] bg-[#0a0a0a] p-4 text-white shadow-[4px_4px_0_#7546FF]">
-            <div className="flex items-center justify-between text-[11px] font-mono uppercase text-[#c4b5fd]">
+          <div className="rounded-xl border border-blue-200 bg-[#EFF6FF] p-4 text-slate-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-white shadow-xs">
+            <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#2563EB] dark:text-blue-400">
               <span>Employees / Attendance</span>
               <Users className="h-4 w-4" />
             </div>
             <div className="mt-1.5 text-2xl font-bold tabular-nums">
               {es.totalEmployees} · {es.attendancePct}%
             </div>
-            <div className="text-[11px] text-zinc-400">Active staff &amp; period compliance</div>
+            <div className="text-[11px] text-[var(--text-secondary)]">Active staff &amp; period compliance</div>
           </div>
 
-          <div className="rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] p-4 shadow-[4px_4px_0_var(--shadow-ink)]">
-            <div className="flex items-center justify-between text-[11px] font-mono uppercase text-[var(--text-muted)]">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-xs">
+            <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               <span>Net Work / Breaks</span>
-              <Clock className="h-4 w-4 text-[#7546FF]" />
+              <Clock className="h-4 w-4 text-[#2563EB]" />
             </div>
             <div className="mt-1.5 text-2xl font-bold tabular-nums">
               {formatMinutes(es.totalWorkingMinutes)}
@@ -597,10 +597,10 @@ export default function ReportsPage() {
             </div>
           </div>
 
-          <div className="rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] p-4 shadow-[4px_4px_0_var(--shadow-ink)]">
-            <div className="flex items-center justify-between text-[11px] font-mono uppercase text-[var(--text-muted)]">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-xs">
+            <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               <span>Active / Idle Time</span>
-              <Activity className="h-4 w-4 text-emerald-500" />
+              <Activity className="h-4 w-4 text-emerald-600" />
             </div>
             <div className="mt-1.5 text-2xl font-bold tabular-nums">
               {formatMinutes(es.totalActiveMinutes)} / {formatMinutes(es.totalIdleMinutes)}
@@ -610,10 +610,10 @@ export default function ReportsPage() {
             </div>
           </div>
 
-          <div className="rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] p-4 shadow-[4px_4px_0_var(--shadow-ink)]">
-            <div className="flex items-center justify-between text-[11px] font-mono uppercase text-[var(--text-muted)]">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-xs">
+            <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               <span>Goals &amp; Bonuses</span>
-              <Target className="h-4 w-4 text-[#7546FF]" />
+              <Target className="h-4 w-4 text-[#2563EB]" />
             </div>
             <div className="mt-1.5 text-2xl font-bold tabular-nums">
               {es.completedTasks} / {es.completedTasks + es.pendingTasks}
@@ -647,7 +647,7 @@ export default function ReportsPage() {
                   <XAxis dataKey="date" tick={{ fontSize: 11 }} />
                   <YAxis tick={{ fontSize: 11 }} />
                   <Tooltip />
-                  <Bar dataKey="Active" fill="#7546FF" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="Active" fill="#2563EB" radius={[4, 4, 0, 0]} />
                   <Bar dataKey="Idle" fill="#71717A" radius={[4, 4, 0, 0]} />
                   <Bar dataKey="Break" fill="#D4AF37" radius={[4, 4, 0, 0]} />
                 </BarChart>
@@ -675,7 +675,7 @@ export default function ReportsPage() {
                   <YAxis tick={{ fontSize: 11 }} />
                   <Tooltip />
                   <Bar dataKey="NetMinutes" name="Net Work (min)" fill="#0a0a0a" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="AvgTargetPct" name="Avg Target %" fill="#7546FF" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="AvgTargetPct" name="Avg Target %" fill="#2563EB" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -703,7 +703,7 @@ export default function ReportsPage() {
                 onClick={() => setTableSection(key)}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                   tableSection === key
-                    ? 'bg-[#7546FF] text-white'
+                    ? 'bg-[#2563EB] text-white'
                     : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'
                 }`}
               >
@@ -933,7 +933,7 @@ export default function ReportsPage() {
                       <span className="font-bold">#{r.rank} {r.fullName}</span>{' '}
                       <span className="text-[11px] text-[var(--text-muted)]">({r.employeeCode})</span>
                     </div>
-                    <span className="font-mono font-bold text-[#7546FF]">{r.score.toFixed(1)}/100</span>
+                    <span className="font-mono font-bold text-[#2563EB]">{r.score.toFixed(1)}/100</span>
                   </div>
                 ))}
               </div>
@@ -1026,13 +1026,13 @@ export default function ReportsPage() {
       >
         {report && (
           <div className="space-y-4 text-xs max-h-[72vh] overflow-y-auto pr-1">
-            <div className="rounded-xl border-2 border-[#0a0a0a] bg-[#0a0a0a] p-4 text-white space-y-1.5">
-              <div className="font-mono text-[10px] uppercase text-[#c4b5fd]">
+            <div className="rounded-xl border border-blue-200 bg-[#EFF6FF] p-4 text-slate-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-white space-y-1.5">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-[#2563EB] dark:text-blue-400">
                 Cover Page Specification
               </div>
               <div className="text-base font-bold">{report.organizationName}</div>
-              <div className="text-xs text-zinc-300">{report.reportTitle}</div>
-              <div className="grid grid-cols-2 gap-2 pt-2 text-[11px] text-zinc-300 border-t border-zinc-800">
+              <div className="text-xs text-[var(--text-secondary)]">{report.reportTitle}</div>
+              <div className="grid grid-cols-2 gap-2 pt-2 text-[11px] text-[var(--text-secondary)] border-t border-blue-200/70 dark:border-blue-500/20">
                 <div>Range: {report.range.from} to {report.range.to}</div>
                 <div>Generated By: {report.generatedByAdmin.name}</div>
                 <div>Department: {report.filters.department ?? 'All Departments'}</div>
@@ -1042,7 +1042,7 @@ export default function ReportsPage() {
 
             <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5 space-y-1.5">
               <div className="flex items-center gap-1.5 font-bold text-[var(--text-primary)]">
-                <ShieldCheck className="h-4 w-4 text-[#7546FF]" />
+                <ShieldCheck className="h-4 w-4 text-[#2563EB]" />
                 Executive Summary (Included in PDF Page 2)
               </div>
               <p className="text-[var(--text-secondary)]">{report.executiveSummary.narrativeSummary}</p>
@@ -1050,7 +1050,7 @@ export default function ReportsPage() {
 
             <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 space-y-2">
               <div className="flex items-center gap-1.5 font-bold">
-                <Layers className="h-4 w-4 text-[#7546FF]" />
+                <Layers className="h-4 w-4 text-[#2563EB]" />
                 Datasets Included in Complete Export
               </div>
               <div className="grid grid-cols-2 gap-2 text-[11px]">

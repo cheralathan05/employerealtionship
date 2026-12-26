@@ -14,16 +14,16 @@ export function PasswordStrengthMeter({
   confirmPassword,
 }: PasswordStrengthMeterProps) {
   const status = evaluatePasswordPolicy(password);
-  const barColors = ['bg-rose-500', 'bg-amber-500', 'bg-cyan-500', 'bg-[#8BAC0F]'];
+  const barColors = ['bg-rose-500', 'bg-amber-500', 'bg-cyan-500', 'bg-[#16A34A]'];
   const strengthLabels = ['Too weak', 'Weak', 'Good', 'Strong', 'Enterprise Strong'];
   const activeColor = barColors[Math.max(0, status.score - 1)] ?? 'bg-rose-500';
   const showMatch = confirmPassword !== undefined && confirmPassword.length > 0;
   const matches = showMatch && password === confirmPassword;
 
   return (
-    <div className="mt-2 rounded-lg border border-[var(--border-ink)] bg-[var(--bg-elevated)] p-2.5 text-[11px]">
+    <div className="mt-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5 text-[11px]">
       <div className="mb-2 flex items-center justify-between">
-        <span className="font-pixel text-[9px] uppercase tracking-wider text-[var(--text-muted)]">
+        <span className="font-semibold tracking-wider text-[9px] uppercase tracking-wider text-[var(--text-muted)]">
           Password Strength
         </span>
         <span className="font-semibold text-[var(--text-primary)]">
@@ -34,7 +34,7 @@ export function PasswordStrengthMeter({
         {[1, 2, 3, 4].map((level) => (
           <div
             key={level}
-            className={`h-1.5 rounded-sm border border-[var(--border-ink)]/40 transition-colors ${
+            className={`h-1.5 rounded-sm border border-[var(--border-subtle)]/40 transition-colors ${
               status.score >= level ? activeColor : 'bg-[var(--bg-canvas)]'
             }`}
           />

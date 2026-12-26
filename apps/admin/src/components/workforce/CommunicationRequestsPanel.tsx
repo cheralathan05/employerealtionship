@@ -102,13 +102,13 @@ export function CommunicationRequestsPanel({ isManagement }: { isManagement: boo
     >
       {/* Mode Switcher: Full WhatsApp-Style Communication Centre vs Support Requests */}
       <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <div className="inline-flex rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-surface)] p-1 shadow-[3px_3px_0_var(--shadow-ink)]">
+        <div className="inline-flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 shadow-xs">
           <button
             type="button"
             onClick={() => setSection('CHAT')}
             className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
               section === 'CHAT'
-                ? 'bg-[#7546FF] text-white'
+                ? 'bg-[#2563EB] text-white'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -123,7 +123,7 @@ export function CommunicationRequestsPanel({ isManagement }: { isManagement: boo
             }}
             className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
               section === 'REQUESTS'
-                ? 'bg-[#7546FF] text-white'
+                ? 'bg-[#2563EB] text-white'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -160,11 +160,11 @@ export function CommunicationRequestsPanel({ isManagement }: { isManagement: boo
         <Card
           title="Employee Request & Resolution Centre"
           subtitle="7-status support lifecycle with transparent comments & management-only internal notes"
-          action={<Ticket className="h-4 w-4 text-[#7546FF]" />}
+          action={<Ticket className="h-4 w-4 text-[#2563EB]" />}
         >
           {!isManagement && (
-            <div className="rounded-lg border-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] p-4 space-y-3 mb-5">
-              <div className="font-pixel text-[10px] uppercase text-[#7546FF]">
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 space-y-3 mb-5">
+              <div className="font-semibold tracking-wider text-[10px] uppercase text-[#2563EB]">
                 Submit Support / Clarification Request
               </div>
               <div className="grid gap-2 sm:grid-cols-3">
@@ -214,7 +214,7 @@ export function CommunicationRequestsPanel({ isManagement }: { isManagement: boo
               {(requestsQuery.data ?? []).map((r) => (
                 <div
                   key={r.id}
-                  className="rounded-xl border-2 border-[var(--border-ink)] bg-[var(--bg-elevated)] p-4 space-y-3"
+                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 space-y-3"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
@@ -223,7 +223,7 @@ export function CommunicationRequestsPanel({ isManagement }: { isManagement: boo
                         <Badge tone={r.status === 'ESCALATED' ? 'danger' : 'emerald'}>
                           {r.status}
                         </Badge>
-                        <span className="font-mono text-[10px] font-bold text-[#7546FF]">
+                        <span className="font-mono text-[10px] font-bold text-[#2563EB]">
                           {r.category} · {r.priority}
                         </span>
                       </div>
@@ -259,15 +259,15 @@ export function CommunicationRequestsPanel({ isManagement }: { isManagement: boo
 
                   {/* Public Comments */}
                   <div className="space-y-2">
-                    <div className="font-pixel text-[9px] uppercase text-[var(--text-secondary)]">
+                    <div className="font-semibold tracking-wider text-[9px] uppercase text-[var(--text-secondary)]">
                       Shared Conversation Comments
                     </div>
                     {(r.comments ?? []).map((cm: any) => (
                       <div
                         key={cm.id}
-                        className="rounded-md border border-[var(--border-ink)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
+                        className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
                       >
-                        <span className="font-bold text-[#7546FF]">{cm.authorName}: </span>
+                        <span className="font-bold text-[#2563EB]">{cm.authorName}: </span>
                         <span>{cm.body}</span>
                       </div>
                     ))}
@@ -294,7 +294,7 @@ export function CommunicationRequestsPanel({ isManagement }: { isManagement: boo
                   {/* Internal Administrative Notes */}
                   {isManagement && (
                     <div className="rounded-lg border-2 border-amber-600/60 bg-amber-50/70 dark:bg-amber-950/30 p-3 space-y-2">
-                      <div className="flex items-center gap-1.5 font-pixel text-[9px] uppercase text-amber-800 dark:text-amber-300">
+                      <div className="flex items-center gap-1.5 font-semibold tracking-wider text-[9px] uppercase text-amber-800 dark:text-amber-300">
                         <Lock className="h-3 w-3" /> Private Management Internal Notes (Hidden from Employee)
                       </div>
                       {(r.internalNotes ?? []).map((n: any) => (
