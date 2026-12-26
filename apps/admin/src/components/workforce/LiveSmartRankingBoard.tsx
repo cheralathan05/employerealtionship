@@ -310,39 +310,39 @@ export function LiveSmartRankingBoard({ isManagement }: { isManagement: boolean 
       {data.teamLeaderboard && data.teamLeaderboard.length > 0 && (
         <div className="space-y-6">
           {!isManagement && data.myTeamEntry && (
-            <div className="rounded-xl border border-blue-200 bg-[#EFF6FF] dark:border-blue-500/30 dark:bg-blue-500/10 p-6 text-slate-900 dark:text-white shadow-xs">
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 text-[var(--text-primary)] shadow-xs">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <span className="inline-flex h-9 min-w-9 items-center justify-center rounded-md border-2 border-[#D4AF37] bg-[#D4AF37] px-2.5 text-sm font-extrabold text-[var(--text-primary)]">
+                  <span className="inline-flex h-9 min-w-9 items-center justify-center rounded-lg bg-[#2563EB] px-2.5 text-sm font-extrabold text-white">
                     #{data.myTeamEntry.rank}
                   </span>
                   <div>
-                    <div className="font-mono text-[10px] uppercase tracking-wider text-[#D4AF37]">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                       Your Team Ranking Breakdown
                     </div>
-                    <div className="text-base font-bold">
+                    <div className="text-base font-bold text-[var(--text-primary)]">
                       {data.myTeamEntry.teamName} · {data.myTeamEntry.memberCount} Members
                     </div>
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-4 text-xs">
+                <div className="flex flex-wrap items-center gap-5 text-xs">
                   <div>
-                    <div className="text-[10px] text-zinc-400">Team Active</div>
-                    <div className="font-mono font-bold text-emerald-400">
+                    <div className="text-[10px] text-[var(--text-muted)]">Team Active</div>
+                    <div className="font-mono font-bold text-emerald-600">
                       {formatSeconds(data.myTeamEntry.combinedActiveSeconds)}
                     </div>
                   </div>
                   <div>
-                    <div className="text-[10px] text-zinc-400">Tasks</div>
-                    <div className="font-mono font-bold">
+                    <div className="text-[10px] text-[var(--text-muted)]">Tasks</div>
+                    <div className="font-mono font-bold text-[var(--text-primary)]">
                       {data.myTeamEntry.completedTasks}/{data.myTeamEntry.totalTasks}
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="text-[10px] text-[#D4AF37]">Combined Score</div>
-                    <div className="font-display text-2xl font-extrabold tabular-nums">
+                    <div className="text-[10px] font-semibold text-[#2563EB]">Combined Score</div>
+                    <div className="font-display text-2xl font-extrabold tabular-nums text-[var(--text-primary)]">
                       {data.myTeamEntry.productivityScore.toFixed(1)}
-                      <span className="text-xs font-normal text-zinc-400">/100</span>
+                      <span className="text-xs font-normal text-[var(--text-muted)]">/100</span>
                     </div>
                   </div>
                 </div>
