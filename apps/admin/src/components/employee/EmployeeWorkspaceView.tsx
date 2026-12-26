@@ -497,6 +497,17 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
   });
 
   const openSession = dashboardQuery.data?.openSession ?? null;
+  const openSessionRef = useRef(openSession);
+  const webDeviceCredRef = useRef(webDeviceCred);
+  const flushActivityBucketRef = useRef<(opts?: { keepalive?: boolean; force?: boolean }) => Promise<void>>(
+    async () => {},
+  );
+  useEffect(() => {
+    openSessionRef.current = openSession;
+  }, [openSession]);
+  useEffect(() => {
+    webDeviceCredRef.current = webDeviceCred;
+  }, [webDeviceCred]);
 
   const queryAgent = async <T,>(path: string, init?: RequestInit): Promise<T | null> => {
     const knownPort =
@@ -1053,12 +1064,27 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
           },
           body: JSON.stringify({ batches: batchesToSend }),
         });
-        await Promise.all([
-          queryClient.refetchQueries({ queryKey: ['web-emp-dashboard'] }),
-          queryClient.invalidateQueries({ queryKey: ['web-emp-sessions'] }),
-        ]);
+        // Immediately clear acknowledged queue & merge confirmed increments into local cache
         pendingBatchesRef.current = [];
         persistBufferToStorage(openSession.id);
+        queryClient.setQueryData<EmpDashboardPayload>(['web-emp-dashboard'], (old) => {
+          if (!old?.openSession || old.openSession.id !== openSession.id) return old;
+          return {
+            ...old,
+            openSession: {
+              ...old.openSession,
+              activeSeconds: old.openSession.activeSeconds + activeSecs,
+              idleSeconds: old.openSession.idleSeconds + idleSecs,
+              unclassifiedSeconds: old.openSession.unclassifiedSeconds + unclSecs,
+              keyboardCount: old.openSession.keyboardCount + finalKeys,
+              mouseClickCount: old.openSession.mouseClickCount + finalClicks,
+              mouseMovementCount: old.openSession.mouseMovementCount + finalMoves,
+              mouseScrollCount: (old.openSession.mouseScrollCount ?? 0) + finalScrolls,
+            },
+          };
+        });
+        void queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
+        void queryClient.invalidateQueries({ queryKey: ['web-emp-sessions'] });
       } catch {
         pendingBatchesRef.current = batchesToSend.slice(-50);
         persistBufferToStorage(openSession.id);
@@ -1069,6 +1095,10 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
       flushingRef.current = false;
     }
   }, [openSession, webDeviceCred, agentOnline, dashboardQuery.data?.settings?.idleThresholdSeconds, queryClient, persistBufferToStorage]);
+
+  useEffect(() => {
+    flushActivityBucketRef.current = flushActivityBucket;
+  }, [flushActivityBucket]);
 
   // Flush pending activity immediately before tab hides, navigates away, or closes
   useEffect(() => {
@@ -1135,7 +1165,10 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
         setAgentOnline(true);
         setAgentTelemetry(tel);
         if (typeof tel.secondsSinceLastInput === 'number' && Number.isFinite(tel.secondsSinceLastInput)) {
-          lastInputAtRef.current = Date.now() - Math.max(0, tel.secondsSinceLastInput) * 1000;
+          const nativeLastInputMs = Date.now() - Math.max(0, tel.secondsSinceLastInput) * 1000;
+          if (nativeLastInputMs > lastInputAtRef.current) {
+            lastInputAtRef.current = nativeLastInputMs;
+          }
         }
         await apiFetch(`/devices/${webDeviceCred.deviceId}/telemetry`, {
           method: 'POST',
@@ -1200,13 +1233,13 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
     void pushInventoryAndCaps();
     void sampleAndHeartbeat();
 
-    const actTimer = window.setInterval(() => void flushActivityBucket(), 15000);
+    const actTimer = window.setInterval(() => void flushActivityBucketRef.current(), 15000);
     const hwTimer = window.setInterval(() => void sampleAndHeartbeat(), 10000);
     return () => {
       window.clearInterval(actTimer);
       window.clearInterval(hwTimer);
     };
-  }, [webDeviceCred, openSession?.id, flushActivityBucket]);
+  }, [webDeviceCred?.deviceId, openSession?.id]);
 
   const handleRegisterWebDevice = async () => {
     setActionBusy(true);
