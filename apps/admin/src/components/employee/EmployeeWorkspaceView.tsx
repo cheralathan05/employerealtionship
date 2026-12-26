@@ -963,9 +963,9 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
         } else if (
           typeof agentSample?.activeSeconds === 'number' &&
           typeof agentSample?.idleSeconds === 'number' &&
-          (agentSample.activeSeconds + agentSample.idleSeconds + (agentSample.unclassifiedSeconds ?? 0)) > 0
+          (agentSample.activeSeconds + agentSample.idleSeconds) > 0
         ) {
-          // Use the unthrottled 1Hz native Windows agent counts directly!
+          // Use native agent active/idle counts only when non-zero; otherwise fall through to 1Hz monotonic segSnap
           const natAct = Math.max(0, Math.floor(agentSample.activeSeconds));
           const natIdl = Math.max(0, Math.floor(agentSample.idleSeconds));
           const natUnc = Math.max(0, Math.floor(agentSample.unclassifiedSeconds ?? 0));
@@ -980,13 +980,21 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
             idleSecs = natIdl;
             unclSecs = natUnc;
           }
+        } else if (segSnap.active + segSnap.idle + segSnap.unverified > 0) {
+          const segSum = segSnap.active + segSnap.idle + segSnap.unverified;
+          if (segSum > targetDuration) {
+            const scale = targetDuration / segSum;
+            activeSecs = Math.floor(segSnap.active * scale);
+            idleSecs = Math.floor(segSnap.idle * scale);
+            unclSecs = Math.max(0, targetDuration - activeSecs - idleSecs);
+          } else {
+            activeSecs = segSnap.active;
+            idleSecs = segSnap.idle;
+            unclSecs = segSnap.unverified;
+          }
         } else if (osIdleSec >= idleThreshold) {
-          // Exact timestamp split fallback: idle began at (lastInput + idleThreshold)
           const idleInBucket = Math.min(targetDuration, Math.max(1, osIdleSec - idleThreshold));
-          idleSecs = Math.max(idleInBucket, Math.min(targetDuration, segSnap.idle));
-          activeSecs = Math.max(0, targetDuration - idleSecs);
-        } else if (segSnap.idle > 0 && segSnap.active + segSnap.idle <= targetDuration) {
-          idleSecs = segSnap.idle;
+          idleSecs = idleInBucket;
           activeSecs = Math.max(0, targetDuration - idleSecs);
         } else {
           activeSecs = targetDuration;
@@ -1595,20 +1603,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
             lastInputAtRef.current = nativeLastInputMs;
           }
         }
-        if (
-          typeof tel.activeSeconds === 'number' &&
-          typeof tel.idleSeconds === 'number' &&
-          typeof tel.unclassifiedSeconds === 'number'
-        ) {
-          liveSegmentRef.current.active = Math.max(0, Math.floor(tel.activeSeconds));
-          liveSegmentRef.current.idle = Math.max(0, Math.floor(tel.idleSeconds));
-          liveSegmentRef.current.unverified = Math.max(0, Math.floor(tel.unclassifiedSeconds));
-          setLiveSegmentState({
-            active: liveSegmentRef.current.active,
-            idle: liveSegmentRef.current.idle,
-            unverified: liveSegmentRef.current.unverified,
-          });
-        }
+        // NOTE: Do NOT overwrite liveSegmentRef.current here — the single 1Hz step() accumulator owns active/idle/unverified.
       } else {
         setAgentOnline(false);
       }
