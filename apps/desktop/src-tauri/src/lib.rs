@@ -219,7 +219,7 @@ pub fn run() {
 
             let icon = app
                 .default_window_icon()
-                .cloned()
+                .map(|i| Image::new_owned(i.rgba().to_vec(), i.width(), i.height()))
                 .unwrap_or_else(build_tray_icon);
 
             TrayIconBuilder::new()
