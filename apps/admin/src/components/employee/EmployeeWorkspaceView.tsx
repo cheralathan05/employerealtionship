@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { TekzowLogo } from '@/components/brand/TekzowLogo';
+import { DesktopTrackerBanner } from '@/components/DesktopTrackerBanner';
 import { EmployeeLearningPanel } from '@/components/employee/EmployeeLearningPanel';
 import {
   ApprovedLeaveTodayBanner,
@@ -2136,6 +2137,13 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
               <>
                 {tab === 'overview' && data && (
                   <>
+                    {/* Same compact Desktop App status bar as Admin Portal */}
+                    <DesktopTrackerBanner
+                      fetchEmployeeStatus
+                      externalOnline={agentOnline}
+                      onOpenDevices={() => navigateTab('devices')}
+                    />
+
                     {/* Declared Holiday / Approved Leave Banners (backend priority: Holiday -> Leave) */}
                     {myLeavesQuery.data?.todayHoliday ? (
                       <CompanyHolidayTodayBanner holiday={myLeavesQuery.data.todayHoliday} />
