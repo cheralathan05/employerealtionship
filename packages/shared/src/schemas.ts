@@ -129,8 +129,8 @@ export const createEmployeeSchema = z.object({
   designation: z.string().trim().min(2).max(100).optional().default('Team Member'),
   reportingManagerId: z.string().uuid().optional().nullable(),
   joiningDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Joining date must be YYYY-MM-DD'),
-  dailyTargetMinutes: z.coerce.number().int().min(60).max(1440).default(480),
-  weeklyTargetMinutes: z.coerce.number().int().min(60).max(10080).default(2400),
+  dailyTargetMinutes: z.coerce.number().int().min(1).max(1440).default(480),
+  weeklyTargetMinutes: z.coerce.number().int().min(1).max(10080).default(2400),
   status: z.enum(['ACTIVE', 'INVITED']).optional(),
   initialPassword: passwordPolicySchema.optional(),
 });
@@ -149,8 +149,8 @@ export const updateEmployeeSchema = z.object({
   department: z.string().trim().min(2).max(100).optional(),
   designation: z.string().trim().min(2).max(100).optional(),
   joiningDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  dailyTargetMinutes: z.coerce.number().int().min(60).max(1440).optional(),
-  weeklyTargetMinutes: z.coerce.number().int().min(60).max(10080).optional(),
+  dailyTargetMinutes: z.coerce.number().int().min(1).max(1440).optional(),
+  weeklyTargetMinutes: z.coerce.number().int().min(1).max(10080).optional(),
 });
 
 export const updateEmployeeStatusSchema = z.object({
@@ -171,8 +171,8 @@ export const createInvitationSchema = z.object({
   designation: z.string().trim().min(2).max(100).optional().default('Team Member'),
   reportingManagerId: z.string().uuid().optional().nullable(),
   joiningDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Joining date must be YYYY-MM-DD'),
-  dailyTargetMinutes: z.coerce.number().int().min(60).max(1440).default(480),
-  weeklyTargetMinutes: z.coerce.number().int().min(60).max(10080).default(2400),
+  dailyTargetMinutes: z.coerce.number().int().min(1).max(1440).default(480),
+  weeklyTargetMinutes: z.coerce.number().int().min(1).max(10080).default(2400),
   idempotencyKey: z.string().trim().min(8).max(128).optional(),
 });
 
@@ -300,8 +300,8 @@ export const employeeCorrectionRequestSchema = z.object({
 export const updateSettingsSchema = z.object({
   organizationName: z.string().trim().min(2).max(150).optional(),
   timezone: z.string().trim().min(3).max(64).optional(),
-  defaultDailyTargetMinutes: z.coerce.number().int().min(60).max(1440).optional(),
-  defaultWeeklyTargetMinutes: z.coerce.number().int().min(60).max(10080).optional(),
+  defaultDailyTargetMinutes: z.coerce.number().int().min(1).max(1440).optional(),
+  defaultWeeklyTargetMinutes: z.coerce.number().int().min(1).max(10080).optional(),
   idleThresholdSeconds: z.coerce.number().int().min(10).max(3600).optional(),
   activityBucketSeconds: z.coerce.number().int().min(15).max(300).optional(),
   heartbeatIntervalSeconds: z.coerce.number().int().min(10).max(300).optional(),
