@@ -71,6 +71,9 @@ async function bootstrap() {
     ...(process.env.CORS_ORIGINS ?? 'http://localhost:3000,http://localhost:1420').split(','),
     process.env.ADMIN_WEB_URL ?? '',
     process.env.RENDER_EXTERNAL_URL ?? '',
+    'tauri://localhost',
+    'http://tauri.localhost',
+    'https://tauri.localhost',
   ];
   const allowedOrigins = Array.from(
     new Set(rawOrigins.map(normalizeOrigin).filter(Boolean)),

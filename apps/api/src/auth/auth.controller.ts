@@ -114,7 +114,17 @@ export class AuthController {
       result.refreshExpiresAt,
     );
 
-    return { user: result.user };
+    const isDesktopClient = req.headers['x-client-type'] === 'desktop';
+    return {
+      user: result.user,
+      ...(isDesktopClient
+        ? {
+            accessToken: result.accessToken,
+            refreshToken: result.refreshToken,
+            accessExpiresInSeconds: result.accessExpiresInSeconds,
+          }
+        : {}),
+    };
   }
 
   @Post('employee/login')
