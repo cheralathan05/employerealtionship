@@ -1416,35 +1416,7 @@ export default function AttendancePage() {
             </div>
           </Card>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Card className="p-4 space-y-3">
-              <h3 className="text-sm font-bold">Weekly Days Off</h3>
-              <div className="flex flex-wrap gap-2">
-                {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((label, dayIdx) => {
-                  const active = draftConfig.weeklyOffDays.includes(dayIdx);
-                  return (
-                    <button
-                      key={label}
-                      type="button"
-                      onClick={() => {
-                        const next = active
-                          ? draftConfig.weeklyOffDays.filter((d) => d !== dayIdx)
-                          : [...draftConfig.weeklyOffDays, dayIdx].sort();
-                        setDraftConfig({ ...draftConfig, weeklyOffDays: next });
-                      }}
-                      className={`rounded-lg border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
-                        active
-                          ? 'bg-[#2563EB] text-white border-[#2563EB]'
-                          : 'bg-[var(--bg-canvas)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
-            </Card>
-
+          <div className="grid grid-cols-1 gap-4">
             <Card className="p-4 space-y-3">
               <h3 className="text-sm font-bold">Holidays</h3>
               <div className="flex gap-2">
