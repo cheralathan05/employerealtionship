@@ -1,6 +1,7 @@
 use crate::activity::{
     current_lifecycle_state, drain_system_events, hook_permission_lost, is_collecting,
-    set_break_state, start_collection, stop_collection, take_snapshot_and_reset_bucket,
+    peek_live_activity, set_break_state, start_collection, stop_collection,
+    take_snapshot_and_reset_bucket,
 };
 use crate::hardware::{
     get_hardware_inventory, get_monitoring_capabilities, get_monitoring_diagnostics,
@@ -335,7 +336,29 @@ fn handle_connection(mut stream: TcpStream) {
         }
         ("GET", "/inventory") => (200, json!(get_hardware_inventory())),
         ("GET", "/capabilities") => (200, json!(get_monitoring_capabilities())),
-        ("GET", "/telemetry") => (200, json!(sample_hardware_telemetry())),
+        ("GET", "/live-status") => (200, json!(peek_live_activity())),
+        ("GET", "/telemetry") => {
+            let mut val = json!(sample_hardware_telemetry());
+            let live = peek_live_activity();
+            if let Some(obj) = val.as_object_mut() {
+                obj.insert("rawInputActive".to_string(), json!(live.raw_input_active));
+                obj.insert("isCollecting".to_string(), json!(live.is_collecting));
+                obj.insert("isOnBreak".to_string(), json!(live.is_on_break));
+                obj.insert("permissionLost".to_string(), json!(live.permission_lost));
+                obj.insert("isScreenLocked".to_string(), json!(live.is_screen_locked));
+                obj.insert("isDisplaySleeping".to_string(), json!(live.is_display_sleeping));
+                obj.insert("keyboardCount".to_string(), json!(live.keyboard_count));
+                obj.insert("mouseClickCount".to_string(), json!(live.mouse_click_count));
+                obj.insert("mouseMovementCount".to_string(), json!(live.mouse_movement_count));
+                obj.insert("mouseScrollCount".to_string(), json!(live.mouse_scroll_count));
+                obj.insert(
+                    "secondsSinceLastInput".to_string(),
+                    json!(live.seconds_since_last_input),
+                );
+                obj.insert("activeAppName".to_string(), json!(live.active_app_name));
+            }
+            (200, val)
+        }
         ("GET", "/diagnostics") => (200, json!(get_monitoring_diagnostics())),
         ("GET", "/events") => (200, json!(drain_system_events())),
         _ => (404, json!({ "error": "Not found" })),

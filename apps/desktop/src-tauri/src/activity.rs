@@ -662,6 +662,62 @@ pub fn set_break_state(on_break: bool) {
     }
 }
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LiveActivityPeek {
+    pub raw_input_active: bool,
+    pub is_collecting: bool,
+    pub is_on_break: bool,
+    pub permission_lost: bool,
+    pub is_screen_locked: bool,
+    pub is_display_sleeping: bool,
+    pub keyboard_count: u32,
+    pub mouse_click_count: u32,
+    pub mouse_movement_count: u32,
+    pub mouse_scroll_count: u32,
+    pub seconds_since_last_input: u64,
+    pub active_app_name: Option<String>,
+}
+
+pub fn peek_live_activity() -> LiveActivityPeek {
+    let now = monotonic_ms();
+    let collecting = IS_COLLECTING.load(Ordering::Relaxed);
+    let on_break = IS_ON_BREAK.load(Ordering::Relaxed);
+    let last_hook_ms = LAST_INPUT_MONO_MS.load(Ordering::Relaxed);
+    let hook_idle_sec = if now >= last_hook_ms {
+        (now - last_hook_ms) / 1000
+    } else {
+        0
+    };
+
+    #[cfg(target_os = "windows")]
+    let seconds_since_last_input = match win_hooks::os_idle_seconds() {
+        Some(os_idle) => os_idle.min(hook_idle_sec),
+        None => {
+            PERMISSION_LOST.store(true, Ordering::Relaxed);
+            hook_idle_sec
+        }
+    };
+
+    #[cfg(not(target_os = "windows"))]
+    let seconds_since_last_input = hook_idle_sec;
+
+    LiveActivityPeek {
+        raw_input_active: true,
+        is_collecting: collecting,
+        is_on_break: on_break,
+        permission_lost: PERMISSION_LOST.load(Ordering::Relaxed),
+        is_screen_locked: current_screen_locked(),
+        is_display_sleeping: current_display_sleeping(),
+        keyboard_count: KEYBOARD_COUNT.load(Ordering::Relaxed),
+        mouse_click_count: MOUSE_CLICK_COUNT.load(Ordering::Relaxed),
+        mouse_movement_count: MOUSE_MOVE_COUNT.load(Ordering::Relaxed),
+        mouse_scroll_count: MOUSE_SCROLL_COUNT.load(Ordering::Relaxed),
+        seconds_since_last_input,
+        active_app_name: current_active_app(),
+    }
+}
+
 pub fn take_snapshot_and_reset_bucket() -> ActivitySnapshot {
     let now = monotonic_ms();
     let collecting = IS_COLLECTING.load(Ordering::Relaxed);

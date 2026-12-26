@@ -182,6 +182,9 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
   const [liveSegmentState, setLiveSegmentState] = useState({ active: 0, idle: 0, unverified: 0 });
   const pendingBatchesRef = useRef<Array<Record<string, unknown>>>([]);
   const [agentTelemetry, setAgentTelemetry] = useState<Record<string, any> | null>(null);
+  const agentTelemetryRef = useRef<Record<string, any> | null>(null);
+  const agentOnlineRef = useRef<boolean>(false);
+  const idleThresholdRef = useRef<number>(300);
   const [agentDiagnostics, setAgentDiagnostics] = useState<Record<string, any> | null>(null);
   const lastInputAtRef = useRef<number>(Date.now());
   const lastFlushAtRef = useRef<number>(Date.now());
@@ -741,6 +744,17 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
     };
   }, [openSession?.id]);
 
+  // Keep live refs synced so the 1Hz accumulator never tears down/recreates its interval
+  useEffect(() => {
+    agentTelemetryRef.current = agentTelemetry;
+  }, [agentTelemetry]);
+  useEffect(() => {
+    agentOnlineRef.current = agentOnline;
+  }, [agentOnline]);
+  useEffect(() => {
+    idleThresholdRef.current = dashboardQuery.data?.settings?.idleThresholdSeconds ?? 300;
+  }, [dashboardQuery.data?.settings?.idleThresholdSeconds]);
+
   // 1-second exact active/idle/unverified accumulator while WORKING (paused during BREAK)
   useEffect(() => {
     if (!openSession || openSession.status !== 'WORKING') {
@@ -748,7 +762,6 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
       setLiveSegmentState({ active: 0, idle: 0, unverified: 0 });
       return;
     }
-    const threshold = dashboardQuery.data?.settings?.idleThresholdSeconds ?? 300;
     if (!liveSegmentRef.current.lastTickMs) {
       liveSegmentRef.current.lastTickMs = Date.now();
     }
@@ -762,19 +775,19 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
 
       if (!isLeaderTabRef.current) return;
 
+      const isAgentLive = agentOnlineRef.current;
+      const tel = agentTelemetryRef.current;
+      const threshold = idleThresholdRef.current;
+
       const isHiddenWithoutAgent =
-        !agentOnline && typeof document !== 'undefined' && document.visibilityState === 'hidden';
-      const isHwUnavailable = Boolean(
-        agentTelemetry?.isScreenLocked || agentTelemetry?.isDisplaySleeping,
-      );
+        !isAgentLive && typeof document !== 'undefined' && document.visibilityState === 'hidden';
+      const isHwUnavailable = Boolean(tel?.isScreenLocked || tel?.isDisplaySleeping || tel?.permissionLost);
 
       if (isHiddenWithoutAgent || isHwUnavailable) {
         liveSegmentRef.current.unverified += deltaSec;
       } else {
-        const idleAgeSec =
-          agentOnline && typeof agentTelemetry?.secondsSinceLastInput === 'number'
-            ? Math.max(0, Math.floor(agentTelemetry.secondsSinceLastInput as number))
-            : Math.max(0, Math.floor((nowMs - lastInputAtRef.current) / 1000));
+        // Always compute continuous inactivity from the authoritative last-input timestamp
+        const idleAgeSec = Math.max(0, Math.floor((nowMs - lastInputAtRef.current) / 1000));
         if (idleAgeSec >= threshold) {
           liveSegmentRef.current.idle += deltaSec;
         } else {
@@ -791,15 +804,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
 
     const id = window.setInterval(step, 1000);
     return () => window.clearInterval(id);
-  }, [
-    openSession?.id,
-    openSession?.status,
-    agentOnline,
-    agentTelemetry?.isScreenLocked,
-    agentTelemetry?.isDisplaySleeping,
-    agentTelemetry?.secondsSinceLastInput,
-    dashboardQuery.data?.settings?.idleThresholdSeconds,
-  ]);
+  }, [openSession?.id, openSession?.status]);
 
   // Attach DOM interaction listeners while session is WORKING
   useEffect(() => {
@@ -1551,7 +1556,11 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
       if (tel) {
         setAgentTelemetry(tel);
         if (typeof tel.secondsSinceLastInput === 'number' && Number.isFinite(tel.secondsSinceLastInput)) {
-          lastInputAtRef.current = Date.now() - Math.max(0, tel.secondsSinceLastInput) * 1000;
+          const nativeLastInputMs = Date.now() - Math.max(0, tel.secondsSinceLastInput) * 1000;
+          // Only move lastInputAtRef forward (more recent activity) so idle timer accumulates continuously without resetting
+          if (nativeLastInputMs > lastInputAtRef.current) {
+            lastInputAtRef.current = nativeLastInputMs;
+          }
         }
         if (
           typeof tel.activeSeconds === 'number' &&
