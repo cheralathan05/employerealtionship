@@ -586,11 +586,6 @@ export default function AttendancePage() {
               [
                 { id: 'live', label: 'Live Overview', icon: List },
                 { id: 'calendar', label: 'Monthly Calendar', icon: CalendarDays },
-                {
-                  id: 'review',
-                  label: `Review Queue${pendingReviewCount > 0 ? ` (${pendingReviewCount})` : ''}`,
-                  icon: ShieldAlert,
-                },
                 { id: 'leaves', label: 'Leave & Manual Attendance', icon: UserCheck },
                 { id: 'reports', label: 'Reports', icon: FileSpreadsheet },
                 { id: 'settings', label: 'Shifts & Rules', icon: Settings },
