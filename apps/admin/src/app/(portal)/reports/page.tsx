@@ -573,12 +573,12 @@ export default function ReportsPage() {
       {/* Executive Summary KPI Strip */}
       {es && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl border border-blue-200 bg-[#EFF6FF] p-4 text-slate-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-white shadow-xs">
-            <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#2563EB] dark:text-blue-400">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-xs">
+            <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               <span>Employees / Attendance</span>
-              <Users className="h-4 w-4" />
+              <Users className="h-4 w-4 text-[#2563EB]" />
             </div>
-            <div className="mt-1.5 text-2xl font-bold tabular-nums">
+            <div className="mt-1.5 text-2xl font-bold tabular-nums text-[var(--text-primary)]">
               {es.totalEmployees} · {es.attendancePct}%
             </div>
             <div className="text-[11px] text-[var(--text-secondary)]">Active staff &amp; period compliance</div>
