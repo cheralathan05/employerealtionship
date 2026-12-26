@@ -1305,8 +1305,6 @@ export default function AttendancePage() {
                     <th className="px-4 py-3">Net Work</th>
                     <th className="px-4 py-3">Active / Idle / Unverified</th>
                     <th className="px-4 py-3">Break</th>
-                    <th className="px-4 py-3">Target %</th>
-                    <th className="px-4 py-3">State</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-subtle)]">
@@ -1321,10 +1319,6 @@ export default function AttendancePage() {
                         {formatMinutes(r.unclassifiedMinutes)}
                       </td>
                       <td className="px-4 py-2.5 font-mono">{formatMinutes(r.breakMinutes)}</td>
-                      <td className="px-4 py-2.5 font-mono">{r.targetCompletionPct}%</td>
-                      <td className="px-4 py-2.5">
-                        <Badge tone={attendanceTone(r.attendanceState)}>{r.attendanceState}</Badge>
-                      </td>
                     </tr>
                   ))}
                 </tbody>
