@@ -535,18 +535,7 @@ export function DesktopTrackerBanner({
             <span className="text-sm font-semibold text-[var(--text-primary)] whitespace-nowrap">
               Tekzow Desktop App
             </span>
-            <Badge tone={installBadge.tone}>{installBadge.label}</Badge>
-            <Badge tone={processBadge.tone}>{processBadge.label}</Badge>
-            <Badge tone={connectionBadge.tone}>
-              {connectionState === 'DISCONNECTED' && <WifiOff className="h-3 w-3 mr-1" />}
-              {trackingState === 'PERMISSION_REQUIRED' && <ShieldAlert className="h-3 w-3 mr-1" />}
-              {connectionState === 'CONNECTING' && <Loader2 className="h-3 w-3 mr-1 animate-spin" />}
-              {connectionBadge.label}
-            </Badge>
           </div>
-          <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-            {statusDescription}
-          </p>
           {checkResult?.errorDetail && (
             <div className="flex items-center gap-1.5 text-[11px] text-amber-700 dark:text-amber-300">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
