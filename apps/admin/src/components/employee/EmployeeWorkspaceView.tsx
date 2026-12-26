@@ -1579,9 +1579,25 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
     const elapsed = Math.max(0, Math.floor((nowMs - new Date(openSession.clockInAt).getTime()) / 1000));
     let closedBreak = 0;
     let currentBreak = 0;
+    let foundOpenBreak = false;
     for (const b of openSession.breaks) {
       if (b.endedAt) closedBreak += b.durationSeconds;
-      else currentBreak += Math.max(0, Math.floor((nowMs - new Date(b.startedAt).getTime()) / 1000));
+      else {
+        foundOpenBreak = true;
+        currentBreak += Math.max(0, Math.floor((nowMs - new Date(b.startedAt).getTime()) / 1000));
+      }
+    }
+    if (
+      !foundOpenBreak &&
+      openSession.status === 'ON_BREAK' &&
+      (openSession as { openBreakStartedAt?: string | null }).openBreakStartedAt
+    ) {
+      const startedMs = new Date(
+        (openSession as { openBreakStartedAt?: string | null }).openBreakStartedAt!,
+      ).getTime();
+      if (Number.isFinite(startedMs)) {
+        currentBreak = Math.max(0, Math.floor((nowMs - startedMs) / 1000));
+      }
     }
     const breakTotal = Math.max(openSession.breakSeconds, closedBreak + currentBreak);
     return { elapsed, breakTotal, net: Math.max(0, elapsed - breakTotal), currentBreak };
@@ -2365,8 +2381,10 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                             value={formatMinutesAsHoursMinutes(liveBreakMin)}
                             sublabel={
                               openSession?.status === 'ON_BREAK'
-                                ? `On break: ${formatSecondsAsClock(liveTimers.currentBreak)}`
-                                : 'Scheduled & approved breaks'
+                                ? `On break: ${formatSecondsAsClock(liveTimers.currentBreak)} · Total: ${formatSecondsAsClock(liveTimers.breakTotal)}`
+                                : openSession && liveTimers.breakTotal > 0
+                                  ? `Session break: ${formatSecondsAsClock(liveTimers.breakTotal)}`
+                                  : 'Scheduled & approved breaks'
                             }
                             icon={<Coffee className="h-4 w-4 text-amber-500" />}
                             accent="amber"
