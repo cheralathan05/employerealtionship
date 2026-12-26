@@ -101,6 +101,7 @@ const NAV_ITEMS: Array<{
 }> = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'scheduler', label: 'Smart Scheduler', icon: CalendarClock },
+  { id: 'messages', label: 'Messages & Requests', icon: MessageSquare },
   { id: 'attendance', label: 'My Attendance', icon: Calendar },
   { id: 'leaves', label: 'My Leaves', icon: CalendarClock },
   { id: 'sessions', label: 'My Work Sessions', icon: Clock },
@@ -110,7 +111,6 @@ const NAV_ITEMS: Array<{
   { id: 'goals', label: 'My Goals', icon: Target },
   { id: 'learning', label: 'My Learning', icon: GraduationCap },
   { id: 'team', label: 'My Team & Manager', icon: GitBranch },
-  { id: 'messages', label: 'Messages & Requests', icon: MessageSquare },
   { id: 'reports', label: 'My Reports', icon: FileBarChart2 },
   { id: 'devices', label: 'My Devices & Hardware', icon: Laptop },
   { id: 'notifications', label: 'Notifications', icon: Bell },
