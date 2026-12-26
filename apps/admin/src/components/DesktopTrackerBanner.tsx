@@ -484,8 +484,15 @@ export function DesktopTrackerBanner({
           tone: 'emerald' as const,
         }
       : installationState === 'INSTALLATION_UNKNOWN'
-        ? { label: 'Previously Registered · Status Unknown', tone: 'amber' as const }
-        : { label: 'Not Detected', tone: 'rose' as const };
+        ? { label: 'Installed · Not Running', tone: 'amber' as const }
+        : { label: 'Not Installed', tone: 'rose' as const };
+
+  const processBadge =
+    processState === 'RUNNING'
+      ? { label: 'Running', tone: 'emerald' as const }
+      : processState === 'STARTING'
+        ? { label: 'Starting…', tone: 'cyan' as const }
+        : { label: 'Not Running', tone: 'neutral' as const };
 
   const connectionBadge =
     connectionState === 'CONNECTING'
@@ -529,15 +536,13 @@ export function DesktopTrackerBanner({
               Tekzow Desktop App
             </span>
             <Badge tone={installBadge.tone}>{installBadge.label}</Badge>
+            <Badge tone={processBadge.tone}>{processBadge.label}</Badge>
             <Badge tone={connectionBadge.tone}>
               {connectionState === 'DISCONNECTED' && <WifiOff className="h-3 w-3 mr-1" />}
               {trackingState === 'PERMISSION_REQUIRED' && <ShieldAlert className="h-3 w-3 mr-1" />}
               {connectionState === 'CONNECTING' && <Loader2 className="h-3 w-3 mr-1 animate-spin" />}
               {connectionBadge.label}
             </Badge>
-            {processState === 'RUNNING' && (
-              <Badge tone="neutral">Process Running</Badge>
-            )}
           </div>
           <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
             {statusDescription}

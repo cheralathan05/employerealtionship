@@ -204,10 +204,44 @@ fn build_tray_icon() -> Image<'static> {
     Image::new_owned(rgba, 32, 32)
 }
 
+#[cfg(target_os = "windows")]
+fn register_tekzow_protocol() {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let Ok(exe_path) = std::env::current_exe() else {
+        return;
+    };
+    let exe_str = exe_path.to_string_lossy();
+    let icon_val = format!("\"{exe_str}\",0");
+    let cmd_val = format!("\"{exe_str}\" \"%1\"");
+    let entries: &[(&str, &str, &str)] = &[
+        (r"HKCU\Software\Classes\tekzow", "", "URL:Tekzow Desktop Protocol"),
+        (r"HKCU\Software\Classes\tekzow", "URL Protocol", ""),
+        (r"HKCU\Software\Classes\tekzow\DefaultIcon", "", &icon_val),
+        (r"HKCU\Software\Classes\tekzow\shell\open\command", "", &cmd_val),
+    ];
+    for (key, value_name, data) in entries {
+        let mut cmd = std::process::Command::new("reg.exe");
+        cmd.arg("add").arg(key);
+        if value_name.is_empty() {
+            cmd.arg("/ve");
+        } else {
+            cmd.args(["/v", value_name]);
+        }
+        cmd.args(["/t", "REG_SZ", "/d", data, "/f"])
+            .creation_flags(CREATE_NO_WINDOW);
+        let _ = cmd.status();
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn register_tekzow_protocol() {}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
+            register_tekzow_protocol();
             if let Ok(dir) = app_data_path(app.handle()) {
                 agent_server::init_installation_id(&dir);
             }
