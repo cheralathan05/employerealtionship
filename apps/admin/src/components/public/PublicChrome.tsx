@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { TekzowLogo } from '@/components/brand/TekzowLogo';
 import { ArrowRight, Globe, LogIn, Mail, Menu, ShieldCheck, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -48,19 +49,9 @@ export function PublicNavbar() {
   return (
     <header className="sticky top-0 z-40 border-b-2 border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 sm:px-8 py-3">
-        {/* Retro Pixel Brand Emblem (inspired by VICTOR.DEV & PixelFolio) */}
-        <Link href="/" className="group flex items-center gap-2.5 shrink-0">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[#16A34A] shadow-sm transition-transform group-hover:-translate-x-0.5 group-hover:-translate-y-0.5">
-            <span className="font-semibold tracking-wider text-[11px] font-bold text-[var(--text-primary)]">TZ</span>
-          </div>
-          <div>
-            <div className="font-semibold tracking-wider text-xs font-bold tracking-wider text-[var(--text-primary)]">
-              TEKZOW.SYS
-            </div>
-            <div className="font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
-              WORKFORCE LEDGER
-            </div>
-          </div>
+        {/* Official Tekzow Brand Logo */}
+        <Link href="/" className="group flex items-center shrink-0 transition-transform hover:-translate-y-0.5">
+          <TekzowLogo variant="full" size={34} showTagline />
         </Link>
 
         {/* Center Numbered Pill Nav */}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { TekzowLogo } from '@/components/brand/TekzowLogo';
 import {
   AuthUser,
   formatMinutesAsHoursMinutes,
@@ -1942,15 +1943,8 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
       >
         <div className="h-14 flex items-center justify-between px-4 border-b border-[var(--border-subtle)] shrink-0">
           {!sidebarCollapsed && (
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="h-8 w-8 rounded-lg bg-[#2563EB] flex items-center justify-center text-white font-bold text-xs shadow-xs shrink-0">
-                T
-              </div>
-              <div className="min-w-0">
-                <div className="text-[15px] font-bold tracking-tight text-[var(--text-primary)] truncate">
-                  Tekzow
-                </div>
-              </div>
+            <div className="flex items-center min-w-0">
+              <TekzowLogo variant="full" size={30} />
             </div>
           )}
           <button

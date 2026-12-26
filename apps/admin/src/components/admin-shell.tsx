@@ -1,6 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { TekzowLogo } from '@/components/brand/TekzowLogo';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AuthUser, changePasswordSchema } from '@tekzow/shared';
 import {
@@ -362,17 +363,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           )}
         >
           <div className="h-14 flex items-center justify-between px-4 border-b border-[var(--border-subtle)]">
-            <Link href="/dashboard" className="flex items-center gap-2.5 overflow-hidden">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#2563EB] text-xs font-bold text-white shadow-xs">
-                T
-              </div>
-              {(!collapsed || mobileMenuOpen) && (
-                <div className="truncate">
-                  <div className="text-[15px] font-bold tracking-tight text-[var(--text-primary)]">
-                    Tekzow
-                  </div>
-                </div>
-              )}
+            <Link href="/dashboard" className="flex items-center overflow-hidden">
+              <TekzowLogo variant={!collapsed || mobileMenuOpen ? 'full' : 'mark'} size={32} />
             </Link>
             <button
               type="button"

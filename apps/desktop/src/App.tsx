@@ -1,5 +1,6 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { AuthUser } from '@tekzow/shared';
+import { TekzowLogo } from '@/components/brand/TekzowLogo';
 import { AdminShell } from '@/components/admin-shell';
 import { LoginExperience } from '@/components/auth/LoginExperience';
 import type { EmpPortalTab } from '@/components/employee/EmployeePortalTabs';
@@ -129,9 +130,7 @@ function DesktopRouter() {
   if (booting) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[var(--bg-canvas)] text-[var(--text-secondary)]">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#2563EB] text-sm font-bold text-white shadow-sm">
-          T
-        </div>
+        <TekzowLogo variant="full" size={44} showTagline />
         <div className="text-xs font-medium">Starting Tekzow Desktop...</div>
       </div>
     );
