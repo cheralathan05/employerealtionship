@@ -1263,6 +1263,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
   };
 
   const handleClockIn = async () => {
+    if (actionBusy || dashboardQuery.data?.openSession) return;
     if (!webDeviceCred) {
       toast.error('Register this workstation first or use the Tekzow Desktop App');
       return;
@@ -1277,23 +1278,73 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
       setAgentTelemetry(null);
       lastFlushAtRef.current = nowMs;
       lastInputAtRef.current = nowMs;
-      void queryAgent('/collector/start', {
-        method: 'POST',
-        body: JSON.stringify({
-          idleThresholdSeconds: dashboardQuery.data?.settings?.idleThresholdSeconds ?? 300,
-        }),
-      });
-      await apiFetch('/tracking/clock-in', {
+
+      // Persist authoritative clock-in on the server first (do not block on native agent)
+      const created = await apiFetch<{
+        id: string;
+        deviceId?: string | null;
+        clockInAt: string;
+        status: 'WORKING' | 'ON_BREAK' | 'COMPLETED' | 'INTERRUPTED';
+      }>('/tracking/clock-in', {
         method: 'POST',
         headers: { 'X-Device-Credential': webDeviceCred.deviceCredential },
         body: JSON.stringify({
           deviceId: webDeviceCred.deviceId,
           monitoringAcknowledged: true,
-          clientClockInAt: new Date().toISOString(),
+          clientClockInAt: new Date(nowMs).toISOString(),
         }),
       });
-      await queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
+
+      const confirmedMs = new Date(created.clockInAt).getTime();
+      liveSegmentRef.current = {
+        active: 0,
+        idle: 0,
+        unverified: 0,
+        lastTickMs: Number.isFinite(confirmedMs) ? confirmedMs : nowMs,
+      };
+      lastFlushAtRef.current = Number.isFinite(confirmedMs) ? confirmedMs : nowMs;
+      lastInputAtRef.current = Date.now();
+
+      // Immediately update dashboard cache with the server-confirmed session (0ms wait for refetch)
+      queryClient.setQueryData<EmpDashboardPayload>(['web-emp-dashboard'], (old) =>
+        old
+          ? {
+              ...old,
+              openSession: {
+                id: created.id,
+                deviceId: created.deviceId ?? webDeviceCred.deviceId,
+                clockInAt: created.clockInAt,
+                status: created.status ?? 'WORKING',
+                breakSeconds: 0,
+                activeSeconds: 0,
+                idleSeconds: 0,
+                unclassifiedSeconds: 0,
+                keyboardCount: 0,
+                mouseClickCount: 0,
+                mouseScrollCount: 0,
+                mouseMovementCount: 0,
+                lastInputAt: created.clockInAt,
+                breaks: [],
+              },
+            }
+          : old,
+      );
+
+      // Kick off native Windows tracker asynchronously after server confirms clock-in
+      void queryAgent('/collector/start', {
+        method: 'POST',
+        body: JSON.stringify({
+          sessionId: created.id,
+          idleThresholdSeconds: dashboardQuery.data?.settings?.idleThresholdSeconds ?? 300,
+        }),
+      });
+
       toast.success('Clocked in');
+
+      // Background reconciliation — never blocks button or timer start
+      void queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
+      void queryClient.invalidateQueries({ queryKey: ['desktop-banner-tracking-status'] });
+      void queryClient.invalidateQueries({ queryKey: ['web-emp-sessions'] });
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Clock-in failed');
     } finally {
@@ -1328,7 +1379,10 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
         method: 'POST',
         body: JSON.stringify({ onBreak: true }),
       });
-      await flushActivityBucket({ force: true });
+      await Promise.race([
+        flushActivityBucket({ force: true }),
+        new Promise((resolve) => setTimeout(resolve, 1200)),
+      ]);
       liveSegmentRef.current = { active: 0, idle: 0, unverified: 0, lastTickMs: Date.now() };
       setLiveSegmentState({ active: 0, idle: 0, unverified: 0 });
       await apiFetch('/tracking/break/start', {
@@ -1340,6 +1394,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
         body: JSON.stringify({ sessionId, note }),
       });
       void queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
+      void queryClient.invalidateQueries({ queryKey: ['desktop-banner-tracking-status'] });
       toast.success('Break started');
     } catch (err) {
       if (prevDashboard) {
@@ -1385,6 +1440,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
         body: JSON.stringify({ sessionId }),
       });
       void queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
+      void queryClient.invalidateQueries({ queryKey: ['desktop-banner-tracking-status'] });
       toast.success('Break ended');
     } catch (err) {
       if (prevDashboard) {
@@ -1404,8 +1460,11 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
     setActionBusy(true);
     try {
       void queryAgent('/collector/stop', { method: 'POST' });
-      // Flush final buffered activity before closing the session so totals reconcile cleanly
-      await flushActivityBucket({ force: true });
+      // Bound pre-clockout activity flush so slow network never stalls clock-out button
+      await Promise.race([
+        flushActivityBucket({ force: true }),
+        new Promise((resolve) => setTimeout(resolve, 1200)),
+      ]);
       liveSegmentRef.current = { active: 0, idle: 0, unverified: 0, lastTickMs: 0 };
       setLiveSegmentState({ active: 0, idle: 0, unverified: 0 });
       countsRef.current = { keys: 0, clicks: 0, moves: 0, scrolls: 0 };
@@ -1428,6 +1487,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
         // ignore
       }
       void queryClient.invalidateQueries({ queryKey: ['web-emp-dashboard'] });
+      void queryClient.invalidateQueries({ queryKey: ['desktop-banner-tracking-status'] });
       void queryClient.invalidateQueries({ queryKey: ['web-emp-sessions'] });
       toast.success('Clocked out — session saved');
     } catch (err) {
@@ -1697,43 +1757,45 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
 
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
-        <header className="h-14 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 md:px-6 flex items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="h-14 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 sm:px-5 flex items-center justify-between gap-2 shrink-0 overflow-x-hidden">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="md:hidden h-9 w-9 flex items-center justify-center rounded-lg border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)]"
+              className="md:hidden h-9 w-9 shrink-0 flex items-center justify-center rounded-lg border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)]"
             >
               <Menu className="h-4 w-4" />
             </button>
             <div className="min-w-0">
-              <div className="text-[11px] text-[var(--text-muted)]">
+              <div className="text-[11px] text-[var(--text-muted)] truncate">
                 {meQuery.data.designation} · {meQuery.data.department}
               </div>
               <h1 className="text-sm font-semibold text-[var(--text-primary)] truncate">{activeNav.label}</h1>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {data && (
-              <div className="hidden lg:inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-[#EFF6FF] dark:border-blue-500/30 dark:bg-blue-500/10 px-3 py-1.5 text-xs font-semibold text-[#2563EB] dark:text-blue-400">
+              <div className="hidden xl:inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-[#EFF6FF] dark:border-blue-500/30 dark:bg-blue-500/10 px-2.5 py-1 text-xs font-semibold text-[#2563EB] dark:text-blue-400 whitespace-nowrap">
                 <span>Daily Target: {formatMinutesAsHoursMinutes(data.employee.dailyTargetMinutes)}</span>
               </div>
             )}
             <button
               type="button"
               onClick={toggleTheme}
-              className="h-8.5 w-8.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
+              className="h-8 w-8 shrink-0 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
               title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             >
               {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
             <Button variant="secondary" size="sm" onClick={() => navigateTab('notifications')}>
               <Bell className="h-3.5 w-3.5" />
-              {unreadCount > 0 ? `${unreadCount} Unread` : 'Notifications'}
+              <span className="hidden sm:inline">{unreadCount > 0 ? `${unreadCount} Unread` : 'Notifications'}</span>
+              {unreadCount > 0 && <span className="sm:hidden">{unreadCount}</span>}
             </Button>
             <Button variant="secondary" size="sm" onClick={logout}>
-              <LogOut className="h-3.5 w-3.5" /> Sign Out
+              <LogOut className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Sign Out</span>
             </Button>
           </div>
         </header>
@@ -2034,7 +2096,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                               <Laptop className="h-4 w-4" /> Enable Web Clock-In on This Device
                             </Button>
                           ) : !openSession ? (
-                            <Button disabled={actionBusy} onClick={handleClockIn}>
+                            <Button loading={actionBusy} onClick={handleClockIn}>
                               <Play className="h-4 w-4" /> Clock In
                             </Button>
                           ) : (
@@ -2047,16 +2109,16 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                                     placeholder="Break note (optional)"
                                     className="w-52"
                                   />
-                                  <Button variant="secondary" disabled={actionBusy} onClick={handleStartBreak}>
+                                  <Button variant="secondary" loading={actionBusy} onClick={handleStartBreak}>
                                     <Coffee className="h-4 w-4" /> Start Break
                                   </Button>
                                 </>
                               ) : (
-                                <Button variant="primary" disabled={actionBusy} onClick={handleEndBreak}>
+                                <Button variant="primary" loading={actionBusy} onClick={handleEndBreak}>
                                   <Play className="h-4 w-4" /> End Break ({formatSecondsAsClock(liveTimers.currentBreak)})
                                 </Button>
                               )}
-                              <Button variant="danger" disabled={actionBusy} onClick={handleClockOut}>
+                              <Button variant="danger" loading={actionBusy} onClick={handleClockOut}>
                                 <Square className="h-4 w-4" /> Clock Out
                               </Button>
                             </>
