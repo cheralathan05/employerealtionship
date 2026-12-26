@@ -605,9 +605,9 @@ export function BonusPayoutWorkspace({ isManagement }: { isManagement: boolean }
                 ? overview.providerStatus.payment.details
                 : 'Direct Send (No Payment Gateway)'}
             </span>
-            <span className="text-zinc-500">|</span>
-            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-zinc-200">
-              <Mail className="h-3.5 w-3.5 text-[#D4AF37]" />
+            <span className="text-[var(--border-strong)]">|</span>
+            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
+              <Mail className="h-3.5 w-3.5 text-amber-600" />
               Email: {overview.providerStatus.email.details}
             </span>
           </div>
@@ -619,15 +619,15 @@ export function BonusPayoutWorkspace({ isManagement }: { isManagement: boolean }
       {/* Top 4 Admin Summary Cards */}
       {overview && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl border border-blue-200 bg-[#EFF6FF] dark:border-blue-500/30 dark:bg-blue-500/10 p-4 text-slate-900 dark:text-white shadow-xs">
-            <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[#D4AF37]">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-xs">
+            <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--text-muted)]">
               <span>Lifetime Paid Bonuses</span>
-              <Banknote className="h-4 w-4" />
+              <Banknote className="h-4 w-4 text-emerald-500" />
             </div>
-            <div className="mt-1.5 font-display text-2xl font-bold tabular-nums">
+            <div className="mt-1.5 font-display text-2xl font-bold tabular-nums text-[var(--text-primary)]">
               {formatMoney(overview.summary.totalPaidCents, currency)}
             </div>
-            <div className="text-xs text-zinc-300">{overview.summary.paidCount} confirmed payouts</div>
+            <div className="text-xs text-[var(--text-secondary)]">{overview.summary.paidCount} confirmed payouts</div>
           </div>
 
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-xs">
