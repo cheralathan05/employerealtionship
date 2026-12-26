@@ -119,44 +119,20 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div>
-            <label className="mb-1 block text-[var(--text-secondary)]">
-              Daily Target (min)
-            </label>
-            <Input
-              type="number"
-              value={form.defaultDailyTargetMinutes ?? 480}
-              onChange={(e) =>
-                setForm({ ...form, defaultDailyTargetMinutes: Number(e.target.value) })
-              }
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-[var(--text-secondary)]">
-              Weekly Target (min)
-            </label>
-            <Input
-              type="number"
-              value={form.defaultWeeklyTargetMinutes ?? 2400}
-              onChange={(e) =>
-                setForm({ ...form, defaultWeeklyTargetMinutes: Number(e.target.value) })
-              }
-            />
-          </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="mb-1 block text-[var(--text-secondary)]">
               Idle Threshold (sec)
             </label>
             <Input
               type="number"
-              min={15}
+              min={10}
               max={3600}
-              value={form.idleThresholdSeconds ?? 300}
+              value={form.idleThresholdSeconds ?? 10}
               onChange={(e) => setForm({ ...form, idleThresholdSeconds: Number(e.target.value) })}
             />
             <span className="mt-1 block text-[10px] text-[var(--text-muted)]">
-              Active -&gt; Idle trigger after 15–3600s inactivity (syncs live to portals &amp; rankings).
+              Default: 10s. Active -&gt; Idle trigger after 10–3600s inactivity (syncs live to portals &amp; rankings).
             </span>
           </div>
           <div>
