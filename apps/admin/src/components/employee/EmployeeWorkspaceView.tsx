@@ -2122,6 +2122,13 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                 : 'max-w-6xl mx-auto space-y-6'
             }
           >
+            {!isMessagesTab && (
+              <DesktopTrackerBanner
+                fetchEmployeeStatus
+                externalOnline={agentOnline}
+                onOpenDevices={() => navigateTab('devices')}
+              />
+            )}
             {dashboardQuery.isError && tab === 'overview' ? (
               <ErrorState
                 message={
@@ -2137,13 +2144,6 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
               <>
                 {tab === 'overview' && data && (
                   <>
-                    {/* Same compact Desktop App status bar as Admin Portal */}
-                    <DesktopTrackerBanner
-                      fetchEmployeeStatus
-                      externalOnline={agentOnline}
-                      onOpenDevices={() => navigateTab('devices')}
-                    />
-
                     {/* Declared Holiday / Approved Leave Banners (backend priority: Holiday -> Leave) */}
                     {myLeavesQuery.data?.todayHoliday ? (
                       <CompanyHolidayTodayBanner holiday={myLeavesQuery.data.todayHoliday} />
