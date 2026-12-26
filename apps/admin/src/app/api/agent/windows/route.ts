@@ -7,7 +7,16 @@ export const dynamic = 'force-dynamic';
 
 const DEFAULT_GITHUB_RELEASE_URL =
   'https://github.com/cheralathan05/employerealtionship/releases/latest/download/Tekzow-Desktop-Setup.exe';
-const EXPECTED_DESKTOP_VERSION = '1.0.0';
+const EXPECTED_DESKTOP_VERSION = process.env.WINDOWS_INSTALLER_VERSION?.trim() || '1.1.5';
+
+function isLocalhostUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
+  } catch {
+    return false;
+  }
+}
 
 function resolveBundledInstallerPath(): string | null {
   const candidates = [
@@ -107,10 +116,11 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  const candidateUrl =
-    configuredUrl && /^https?:\/\//i.test(configuredUrl)
-      ? configuredUrl
-      : DEFAULT_GITHUB_RELEASE_URL;
+  const allowConfigured =
+    Boolean(configuredUrl) &&
+    /^https?:\/\//i.test(configuredUrl) &&
+    !(process.env.NODE_ENV === 'production' && isLocalhostUrl(configuredUrl));
+  const candidateUrl = allowConfigured ? configuredUrl : DEFAULT_GITHUB_RELEASE_URL;
 
   const probe = await probeRemoteInstaller(candidateUrl);
   if (probe.available) {

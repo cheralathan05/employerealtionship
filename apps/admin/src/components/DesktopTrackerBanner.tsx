@@ -304,7 +304,7 @@ export function DesktopTrackerBanner({
         return;
       }
       const a = document.createElement('a');
-      a.href = WINDOWS_INSTALLER_URL;
+      a.href = data.downloadUrl || WINDOWS_INSTALLER_URL;
       a.download = data.filename || 'Tekzow-Desktop-Setup.exe';
       document.body.appendChild(a);
       a.click();
