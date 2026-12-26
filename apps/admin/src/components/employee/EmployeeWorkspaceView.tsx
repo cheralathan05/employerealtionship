@@ -1942,17 +1942,11 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
   const isMessagesTab = tab === 'messages';
 
   return (
-    <div
-      className={
-        isMessagesTab
-          ? 'h-dvh overflow-hidden flex tekzow-grid-paper text-[var(--text-primary)]'
-          : 'min-h-screen flex tekzow-grid-paper text-[var(--text-primary)]'
-      }
-    >
+    <div className="h-dvh overflow-hidden flex tekzow-grid-paper text-[var(--text-primary)]">
       {/* Sidebar */}
       <aside
         aria-label="Employee Navigation"
-        className={`fixed inset-y-0 left-0 z-40 flex flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-all duration-200 md:static ${
+        className={`fixed inset-y-0 left-0 z-40 flex flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-all duration-200 md:sticky md:top-0 md:h-dvh ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
         } ${sidebarCollapsed ? 'w-16' : 'w-60'}`}
       >
