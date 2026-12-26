@@ -270,76 +270,139 @@ export function AdminActivityMatrixPanel() {
           description="Adjust your department, search term, or date filters."
         />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="border-b border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)]">
-                <th className="py-2 pr-3">Employee &amp; Role</th>
-                <th className="py-2 pr-3">Status</th>
-                <th className="py-2 pr-3">Daily Active / Idle</th>
-                <th className="py-2 pr-3">Weekly Active / Idle</th>
-                <th className="py-2 pr-3">Breaks (History)</th>
-                <th className="py-2 pr-3">Login &amp; Session</th>
-                <th className="py-2 text-right">Productivity &amp; Rank</th>
+        <div className="overflow-x-auto rounded-lg border border-[var(--border-subtle)]">
+          <table className="w-full min-w-[860px] text-left text-xs">
+            <thead className="bg-[var(--bg-canvas)]/70">
+              <tr className="border-b border-[var(--border-subtle)] text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                <th className="py-2.5 pl-4 pr-3">Employee</th>
+                <th className="py-2.5 px-3">Status</th>
+                <th className="py-2.5 px-3">Today</th>
+                <th className="py-2.5 px-3">This Week</th>
+                <th className="py-2.5 px-3">Breaks</th>
+                <th className="py-2.5 px-3">Session</th>
+                <th className="py-2.5 pl-3 pr-4 text-right">Score &amp; Rank</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-subtle)]">
               {rows.map((row) => {
                 const st = STATUS_BADGE[row.currentStatus];
+                const dailyTotal = row.daily.activeSeconds + row.daily.idleSeconds;
+                const dailyFocusPct =
+                  dailyTotal > 0 ? Math.round((row.daily.activeSeconds / dailyTotal) * 100) : 0;
+                const weeklyTotal = row.weekly.activeSeconds + row.weekly.idleSeconds;
+                const weeklyFocusPct =
+                  weeklyTotal > 0 ? Math.round((row.weekly.activeSeconds / weeklyTotal) * 100) : 0;
+                const isSignedOut =
+                  row.currentStatus === 'NOT_CLOCKED_IN' || row.currentStatus === 'OFFLINE';
+                const connLabel =
+                  row.connectionState === 'CONNECTED'
+                    ? isSignedOut
+                      ? 'Device online'
+                      : 'Online'
+                    : row.connectionState === 'OFFLINE'
+                      ? 'Offline'
+                      : 'Not connected';
                 return (
                   <tr
                     key={row.employeeId}
                     onClick={() => setInspected(row)}
                     className="cursor-pointer transition-colors hover:bg-[var(--bg-canvas)]"
                   >
-                    <td className="py-2.5 pr-3">
-                      <div className="font-semibold text-[var(--text-primary)]">{row.fullName}</div>
-                      <div className="text-[10px] text-[var(--text-muted)]">
+                    <td className="py-3 pl-4 pr-3">
+                      <div className="font-semibold text-[var(--text-primary)] whitespace-nowrap">
+                        {row.fullName}
+                      </div>
+                      <div className="mt-0.5 text-[11px] text-[var(--text-muted)] whitespace-nowrap">
                         {row.employeeCode} · {row.department} · {row.designation}
                       </div>
                     </td>
-                    <td className="py-2.5 pr-3">
+                    <td className="py-3 px-3 whitespace-nowrap">
                       <Badge tone={st.tone}>{st.label}</Badge>
-                      <div className="mt-0.5 text-[10px] text-[var(--text-muted)]">{row.connectionState}</div>
-                    </td>
-                    <td className="py-2.5 pr-3 tabular-nums">
-                      <div>
-                        <span className="font-semibold text-emerald-500">
-                          {formatSeconds(row.daily.activeSeconds)}
-                        </span>{' '}
-                        / {formatSeconds(row.daily.idleSeconds)}
-                      </div>
-                      <div className="text-[10px] text-[var(--text-muted)]">
-                        {row.daily.activePct}% active focus
+                      <div className="mt-1 flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+                        <span
+                          className={`inline-block h-1.5 w-1.5 rounded-full ${
+                            row.connectionState === 'CONNECTED' ? 'bg-emerald-500' : 'bg-slate-400'
+                          }`}
+                        />
+                        <span>{connLabel}</span>
                       </div>
                     </td>
-                    <td className="py-2.5 pr-3 tabular-nums">
-                      <div>
-                        <span className="font-semibold">{formatSeconds(row.weekly.activeSeconds)}</span> /{' '}
-                        {formatSeconds(row.weekly.idleSeconds)}
+                    <td className="py-3 px-3 tabular-nums whitespace-nowrap">
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[10px] font-medium uppercase text-[var(--text-muted)] w-9">
+                            Active
+                          </span>
+                          <span className="font-semibold text-emerald-500">
+                            {formatSeconds(row.daily.activeSeconds)}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[10px] font-medium uppercase text-[var(--text-muted)] w-9">
+                            Idle
+                          </span>
+                          <span className="text-amber-500">
+                            {formatSeconds(row.daily.idleSeconds)}
+                          </span>
+                        </div>
                       </div>
-                      <div className="text-[10px] text-[var(--text-muted)]">
-                        {row.weekly.activePct}% active focus
+                      <div className="mt-1 text-[10px] text-[var(--text-muted)]">
+                        {dailyFocusPct}% active
                       </div>
                     </td>
-                    <td className="py-2.5 pr-3 tabular-nums">
-                      <div>{formatSeconds(row.overall.breakSeconds)}</div>
-                      <div className="text-[10px] text-[var(--text-muted)]">
-                        {row.breakHistory.length} break(s)
+                    <td className="py-3 px-3 tabular-nums whitespace-nowrap">
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[10px] font-medium uppercase text-[var(--text-muted)] w-9">
+                            Active
+                          </span>
+                          <span className="font-semibold text-[var(--text-primary)]">
+                            {formatSeconds(row.weekly.activeSeconds)}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[10px] font-medium uppercase text-[var(--text-muted)] w-9">
+                            Idle
+                          </span>
+                          <span className="text-[var(--text-secondary)]">
+                            {formatSeconds(row.weekly.idleSeconds)}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="mt-1 text-[10px] text-[var(--text-muted)]">
+                        {weeklyFocusPct}% active
                       </div>
                     </td>
-                    <td className="py-2.5 pr-3 text-[11px]">
-                      <div>In: {formatTs(row.clockInAt)}</div>
-                      <div className="text-[10px] text-[var(--text-muted)]">
-                        Login: {formatTs(row.lastLoginAt)}
+                    <td className="py-3 px-3 tabular-nums whitespace-nowrap">
+                      <div className="font-semibold text-[var(--text-primary)]">
+                        {formatSeconds(row.overall.breakSeconds)}
+                      </div>
+                      <div className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+                        {row.breakHistory.length} {row.breakHistory.length === 1 ? 'break' : 'breaks'}
                       </div>
                     </td>
-                    <td className="py-2.5 text-right tabular-nums">
-                      <div className="font-extrabold text-[var(--text-primary)]">
-                        {row.overall.score.toFixed(1)}% · #{row.overall.rank}
+                    <td className="py-3 px-3 text-[11px] whitespace-nowrap">
+                      <div className="text-[var(--text-primary)]">
+                        <span className="text-[var(--text-muted)]">Clock In: </span>
+                        {formatTs(row.clockInAt)}
                       </div>
-                      <div className="text-[10px] text-[var(--text-muted)]">
-                        D #{row.daily.rank} · W #{row.weekly.rank} · {row.overall.attendancePct}% att.
+                      <div className="mt-0.5 text-[var(--text-secondary)]">
+                        <span className="text-[var(--text-muted)]">Last Login: </span>
+                        {formatTs(row.lastLoginAt)}
+                      </div>
+                    </td>
+                    <td className="py-3 pl-3 pr-4 text-right tabular-nums whitespace-nowrap">
+                      <div className="inline-flex items-center justify-end gap-1.5">
+                        <span className="text-sm font-extrabold text-[var(--text-primary)]">
+                          {row.overall.score.toFixed(1)}%
+                        </span>
+                        <span className="rounded-md bg-[var(--bg-canvas)] border border-[var(--border-subtle)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--text-secondary)]">
+                          #{row.overall.rank}
+                        </span>
+                      </div>
+                      <div className="mt-1 text-[11px] text-[var(--text-muted)]">
+                        Daily #{row.daily.rank} · Weekly #{row.weekly.rank} · Att.{' '}
+                        {row.overall.attendancePct}%
                       </div>
                     </td>
                   </tr>
