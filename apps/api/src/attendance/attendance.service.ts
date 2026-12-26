@@ -538,18 +538,16 @@ export class AttendanceService {
             openSession.status === SessionStatus.ON_BREAK ||
             openSession.breaks.some((b) => b.endedAt === null)
               ? 'ON_BREAK'
-              : lateByMinutes > 0
-                ? 'LATE'
-                : 'PRESENT';
+              : 'PRESENT';
         } else {
           attendanceStatus = 'CLOCKED_OUT';
         }
-      } else if (onApprovedLeave) {
-        attendanceStatus = 'ON_LEAVE';
       } else if (holiday) {
         attendanceStatus = 'HOLIDAY';
+      } else if (onApprovedLeave) {
+        attendanceStatus = 'ON_LEAVE';
       } else if (isWeeklyOff) {
-        attendanceStatus = 'WEEKLY_OFF';
+        attendanceStatus = 'NOT_CLOCKED_IN';
       } else if (isPastDate || (isToday && nowMinutesOfDay > shiftEndMin)) {
         attendanceStatus = 'ABSENT';
       } else {
@@ -576,10 +574,10 @@ export class AttendanceService {
         idleSeconds,
         breakSeconds,
         unverifiedSeconds,
-        lateByMinutes,
+        lateByMinutes: 0,
         earlyByMinutes,
-        needsReview,
-        reviewReasons,
+        needsReview: false,
+        reviewReasons: [],
         shiftStarted,
         onApprovedLeave,
         deviceName: latestDevice?.deviceName ?? null,
@@ -601,7 +599,7 @@ export class AttendanceService {
       onBreak: rows.filter((r) => r.attendanceStatus === 'ON_BREAK').length,
       clockedOut: rows.filter((r) => r.attendanceStatus === 'CLOCKED_OUT').length,
       onApprovedLeave: rows.filter((r) => r.onApprovedLeave).length,
-      needsReview: rows.filter((r) => r.needsReview).length,
+      needsReview: 0,
     };
 
     const filtered = rows.filter((r) => {
@@ -795,15 +793,13 @@ export class AttendanceService {
             | 'UPCOMING' = 'UPCOMING';
 
           if (daySess.length > 0 || (sum && sum.totalMinutes > 0)) {
-            if (hasPendingCorr) status = 'PENDING_REVIEW';
-            else if (isLate) status = 'LATE';
-            else status = 'PRESENT';
+            status = 'PRESENT';
           } else if (holidayMap.has(dKey)) {
             status = 'HOLIDAY';
-          } else if (config.weeklyOffDays.includes(getLocalWeekday(dKey))) {
-            status = 'WEEKLY_OFF';
           } else if (leaveEmpIds.has(emp.id) && dKey <= todayKey) {
             status = 'APPROVED_LEAVE';
+          } else if (config.weeklyOffDays.includes(getLocalWeekday(dKey))) {
+            status = 'UPCOMING';
           } else if (dKey < todayKey) {
             status = 'ABSENT';
           } else {

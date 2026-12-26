@@ -566,9 +566,6 @@ export default function AttendancePage() {
             {liveQuery.data?.holiday && (
               <Badge tone="cyan">Holiday: {liveQuery.data.holiday.name}</Badge>
             )}
-            {liveQuery.data?.isWeeklyOff && !liveQuery.data?.holiday && (
-              <Badge tone="neutral">Weekly Off</Badge>
-            )}
           </div>
           <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
             Authoritative attendance records kept separate from activity verification · Last updated:{' '}
@@ -749,16 +746,10 @@ export default function AttendancePage() {
               }}
             >
               <option value="">All Statuses</option>
-              <option value="PRESENT_TODAY">Present Today</option>
-              <option value="NOT_CLOCKED_IN">Not Yet Clocked In</option>
-              <option value="LATE">Late Arrival</option>
-              <option value="ON_BREAK">On Break</option>
-              <option value="CLOCKED_OUT">Clocked Out</option>
-              <option value="ON_LEAVE">On Approved Leave</option>
-              <option value="NEEDS_REVIEW">Needs Review</option>
-              <option value="ACTIVE">Activity: Active</option>
-              <option value="IDLE">Activity: Idle</option>
-              <option value="DISCONNECTED">Activity: Disconnected</option>
+              <option value="PRESENT_TODAY">Present</option>
+              <option value="ABSENT">Absent</option>
+              <option value="ON_LEAVE">Leave</option>
+              <option value="HOLIDAY">Holiday</option>
             </SelectInput>
 
             {(department || shiftId || statusFilter || search) && (
@@ -819,9 +810,6 @@ export default function AttendancePage() {
                         Net Work {sortBy === 'net' ? (sortDir === 'asc' ? '↑' : '↓') : ''}
                       </th>
                       <th className="px-4 py-3">Active / Idle / Break / Unverified</th>
-                      <th className="px-4 py-3 cursor-pointer" onClick={() => toggleSort('late')}>
-                        Late / Early {sortBy === 'late' ? (sortDir === 'asc' ? '↑' : '↓') : ''}
-                      </th>
                       <th className="px-4 py-3 text-right">Details</th>
                     </tr>
                   </thead>
@@ -853,7 +841,6 @@ export default function AttendancePage() {
                             <Badge tone={attendanceTone(r.attendanceStatus)}>
                               {r.attendanceStatus.replace(/_/g, ' ')}
                             </Badge>
-                            {r.needsReview && <Badge tone="rose">Review</Badge>}
                           </div>
                         </td>
                         <td className="px-4 py-3">
@@ -869,17 +856,6 @@ export default function AttendancePage() {
                           <span className="text-amber-500">{formatSeconds(r.idleSeconds)}</span> /{' '}
                           <span className="text-cyan-500">{formatSeconds(r.breakSeconds)}</span> /{' '}
                           <span className="text-rose-500">{formatSeconds(r.unverifiedSeconds)}</span>
-                        </td>
-                        <td className="px-4 py-3 text-[11px] tabular-nums">
-                          {r.lateByMinutes > 0 && (
-                            <span className="text-amber-500 font-medium">+{r.lateByMinutes}m late</span>
-                          )}
-                          {r.earlyByMinutes > 0 && (
-                            <span className="text-rose-500 font-medium ml-1.5">
-                              -{r.earlyByMinutes}m early
-                            </span>
-                          )}
-                          {r.lateByMinutes === 0 && r.earlyByMinutes === 0 && 'On schedule'}
                         </td>
                         <td className="px-4 py-3 text-right">
                           <Button
