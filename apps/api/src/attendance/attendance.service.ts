@@ -795,7 +795,7 @@ export class AttendanceService {
             | 'UPCOMING' = 'UPCOMING';
 
           if (daySess.length > 0 || (sum && sum.totalMinutes > 0)) {
-            if (hasWarning) status = 'PENDING_REVIEW';
+            if (hasPendingCorr) status = 'PENDING_REVIEW';
             else if (isLate) status = 'LATE';
             else status = 'PRESENT';
           } else if (holidayMap.has(dKey)) {
