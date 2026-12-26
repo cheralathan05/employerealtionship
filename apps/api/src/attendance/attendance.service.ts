@@ -574,7 +574,7 @@ export class AttendanceService {
         idleSeconds,
         breakSeconds,
         unverifiedSeconds,
-        lateByMinutes: 0,
+        lateByMinutes,
         earlyByMinutes,
         needsReview: false,
         reviewReasons: [],

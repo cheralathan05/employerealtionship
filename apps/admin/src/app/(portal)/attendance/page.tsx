@@ -834,6 +834,9 @@ export default function AttendancePage() {
                             <Badge tone={attendanceTone(r.attendanceStatus)}>
                               {r.attendanceStatus.replace(/_/g, ' ')}
                             </Badge>
+                            {r.lateByMinutes > 0 && (
+                              <Badge tone="amber">Late (+{r.lateByMinutes}m)</Badge>
+                            )}
                           </div>
                         </td>
                         <td className="px-4 py-3">
