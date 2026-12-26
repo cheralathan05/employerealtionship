@@ -1,5 +1,7 @@
 'use client';
-import { SopsGoalsLearningPanel } from '@/components/workforce/SopsGoalsLearningPanel';
+
+import { AdminLearningCenterPanel } from '@/components/workforce/AdminLearningCenterPanel';
+
 export default function AdminLearningPage() {
-  return <SopsGoalsLearningPanel isManagement view="learning" />;
+  return <AdminLearningCenterPanel />;
 }

@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { TekzowLogo } from '@/components/brand/TekzowLogo';
+import { EmployeeLearningPanel } from '@/components/employee/EmployeeLearningPanel';
 import {
   ApprovedLeaveTodayBanner,
   CompanyHolidayTodayBanner,
@@ -2817,7 +2818,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
                 {tab === 'recognition' && <RewardsRecognitionPanel isManagement={false} view="recognition" />}
                 {tab === 'goals' && <SopsGoalsLearningPanel isManagement={false} view="goals" />}
                 {tab === 'sops' && <SopsGoalsLearningPanel isManagement={false} view="sops" />}
-                {tab === 'learning' && <SopsGoalsLearningPanel isManagement={false} view="learning" />}
+                {tab === 'learning' && <EmployeeLearningPanel />}
                 {tab === 'team' && <PeopleRelationshipPanel isManagement={false} />}
                 {tab === 'messages' && <CommunicationRequestsPanel isManagement={false} />}
                 {tab === 'reports' && <WebReportsTab />}

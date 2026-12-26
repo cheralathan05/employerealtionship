@@ -2044,3 +2044,34 @@ model CompanyHoliday {
   @@index([organizationId, date, isCancelled])
   @@map("company_holidays")
 }
+
+// ---------------------------------------------------------------------------
+// Employee Self-Directed Learning Tracker
+// ---------------------------------------------------------------------------
+
+enum EmployeeLearningStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+}
+
+model EmployeeLearning {
+  id             String                 @id @default(uuid()) @db.Uuid
+  organizationId String                 @map("organization_id") @db.Uuid
+  employeeId     String                 @map("employee_id") @db.Uuid
+  skillName      String                 @map("skill_name") @db.VarChar(120)
+  skillKey       String                 @map("skill_key") @db.VarChar(120)
+  level          Int                    @default(1)
+  progress       Int                    @default(0)
+  startDate      DateTime               @map("start_date") @db.Date
+  goal           String?                @db.VarChar(300)
+  description    String?                @db.Text
+  status         EmployeeLearningStatus @default(IN_PROGRESS)
+  createdAt      DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([employeeId, skillKey])
+  @@index([organizationId, updatedAt])
+  @@index([organizationId, skillKey])
+  @@map("employee_learnings")
+}
