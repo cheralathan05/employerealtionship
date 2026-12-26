@@ -945,90 +945,185 @@ export default function AttendancePage() {
       )}
 
       {/* 2. MONTHLY ATTENDANCE CALENDAR */}
-      {activeTab === 'calendar' && (
-        <Card className="p-4 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <Button size="sm" variant="secondary" onClick={() => shiftMonth(-1)}>
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-              <span className="font-mono text-sm font-bold">{calendarMonth}</span>
-              <Button size="sm" variant="secondary" onClick={() => shiftMonth(1)}>
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 text-[11px]">
-              {[
-                { label: 'P · Present', cls: 'bg-emerald-500/20 text-emerald-500' },
-                { label: 'L · Late', cls: 'bg-amber-500/20 text-amber-500' },
-                { label: 'A · Absent', cls: 'bg-rose-500/20 text-rose-500' },
-                { label: 'LV · Approved Leave', cls: 'bg-cyan-500/20 text-cyan-500' },
-                { label: 'H · Holiday', cls: 'bg-violet-500/20 text-violet-500' },
-                { label: 'WO · Weekly Off', cls: 'bg-slate-500/20 text-[var(--text-muted)]' },
-                { label: 'PR · Pending Review', cls: 'bg-orange-500/20 text-orange-500' },
-              ].map((l) => (
-                <span key={l.label} className={`rounded px-2 py-0.5 font-mono font-semibold ${l.cls}`}>
-                  {l.label}
+      {activeTab === 'calendar' && (() => {
+        const [yr, mo] = calendarMonth.split('-').map(Number);
+        const monthTitle =
+          yr && mo
+            ? new Date(Date.UTC(yr, mo - 1, 1)).toLocaleDateString('en-US', {
+                month: 'long',
+                year: 'numeric',
+                timeZone: 'UTC',
+              })
+            : calendarMonth;
+        const now = new Date();
+        const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        const DOW = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+        const dates = calendarQuery.data?.dates ?? [];
+        return (
+          <Card className="p-4 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Button size="sm" variant="secondary" onClick={() => shiftMonth(-1)} aria-label="Previous month">
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <span className="min-w-[140px] text-center text-sm font-bold text-[var(--text-primary)]">
+                  {monthTitle}
                 </span>
-              ))}
-            </div>
-          </div>
+                <Button size="sm" variant="secondary" onClick={() => shiftMonth(1)} aria-label="Next month">
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
 
-          {calendarQuery.isLoading ? (
-            <SkeletonRow cols={8} />
-          ) : calendarQuery.isError ? (
-            <ErrorState message="Failed to load monthly calendar" onRetry={() => calendarQuery.refetch()} />
-          ) : (calendarQuery.data?.employees ?? []).length === 0 ? (
-            <EmptyState title="No employees found" description="Adjust filters to view calendar." />
-          ) : (
-            <div className="overflow-x-auto border border-[var(--border-subtle)] rounded-xl">
-              <table className="w-full text-left text-[11px] border-collapse">
-                <thead className="bg-[var(--bg-canvas)] border-b border-[var(--border-subtle)]">
-                  <tr>
-                    <th className="sticky left-0 z-20 bg-[var(--bg-canvas)] px-3 py-2.5 min-w-[190px] border-r border-[var(--border-subtle)]">
-                      Employee
-                    </th>
-                    {(calendarQuery.data?.dates ?? []).map((d) => (
-                      <th key={d} className="px-1.5 py-2 text-center font-mono min-w-[34px]">
-                        {d.slice(8)}
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                {[
+                  { code: 'P', name: 'Present', dot: 'bg-emerald-500' },
+                  { code: 'L', name: 'Late', dot: 'bg-amber-500' },
+                  { code: 'A', name: 'Absent', dot: 'bg-rose-500' },
+                  { code: 'LV', name: 'Leave', dot: 'bg-cyan-500' },
+                  { code: 'H', name: 'Holiday', dot: 'bg-violet-500' },
+                  { code: 'WO', name: 'Off', dot: 'bg-slate-400' },
+                  { code: 'PR', name: 'Review', dot: 'bg-orange-500' },
+                ].map((l) => (
+                  <span
+                    key={l.code}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-0.5 font-medium text-[var(--text-secondary)]"
+                  >
+                    <span className={`h-2 w-2 rounded-full ${l.dot}`} />
+                    <span>{l.name}</span>
+                    <span className="font-mono text-[10px] font-bold text-[var(--text-muted)]">
+                      {l.code}
+                    </span>
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="text-[11px] text-[var(--text-muted)]">
+              Click any date cell to inspect that day&apos;s attendance timeline. Today is highlighted in blue.
+            </div>
+
+            {calendarQuery.isLoading ? (
+              <SkeletonRow cols={8} />
+            ) : calendarQuery.isError ? (
+              <ErrorState message="Failed to load monthly calendar" onRetry={() => calendarQuery.refetch()} />
+            ) : (calendarQuery.data?.employees ?? []).length === 0 ? (
+              <EmptyState title="No employees found" description="Adjust filters to view calendar." />
+            ) : (
+              <div className="overflow-x-auto border border-[var(--border-subtle)] rounded-xl">
+                <table className="w-full text-left text-[11px] border-collapse">
+                  <thead className="bg-[var(--bg-canvas)] border-b border-[var(--border-subtle)]">
+                    <tr>
+                      <th className="sticky left-0 z-20 bg-[var(--bg-canvas)] px-3 py-2 min-w-[160px] border-r border-[var(--border-subtle)] font-semibold text-[var(--text-secondary)]">
+                        Employee
                       </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border-subtle)]">
-                  {(calendarQuery.data?.employees ?? []).map((emp) => (
-                    <tr key={emp.employeeId} className="hover:bg-[var(--bg-elevated)]/40">
-                      <td className="sticky left-0 z-10 bg-[var(--bg-surface)] px-3 py-2 border-r border-[var(--border-subtle)]">
-                        <div className="font-semibold truncate max-w-[170px]">{emp.fullName}</div>
-                        <div className="font-mono text-[10px] text-[var(--text-muted)]">
-                          {emp.employeeCode} · {emp.department}
-                        </div>
-                      </td>
-                      {(calendarQuery.data?.dates ?? []).map((d) => {
-                        const cell = emp.days[d];
-                        const st = calendarCellStyle(cell?.status ?? 'UPCOMING');
+                      {dates.map((d) => {
+                        const dt = new Date(`${d}T00:00:00.000Z`);
+                        const dow = dt.getUTCDay();
+                        const isWeekend = dow === 0 || dow === 6;
+                        const isToday = d === todayKey;
                         return (
-                          <td key={d} className="p-1 text-center">
-                            <button
-                              type="button"
-                              title={`${emp.fullName} · ${d} · ${cell?.status ?? ''} · ${formatMinutes(cell?.netWorkMinutes ?? 0)}`}
-                              onClick={() => setTimelineTarget({ employeeId: emp.employeeId, date: d })}
-                              className={`w-7 h-7 rounded border font-mono text-[10px] font-bold cursor-pointer hover:scale-105 transition-transform ${st.bg}`}
-                            >
-                              {st.label}
-                            </button>
-                          </td>
+                          <th
+                            key={d}
+                            className={`px-0.5 py-1.5 text-center font-mono min-w-[28px] ${
+                              isToday
+                                ? 'bg-[#2563EB]/10 text-[#2563EB]'
+                                : isWeekend
+                                  ? 'bg-[var(--bg-elevated)]/60 text-[var(--text-muted)]'
+                                  : 'text-[var(--text-secondary)]'
+                            }`}
+                          >
+                            <div className={`text-[10px] leading-tight ${isToday ? 'font-extrabold' : 'font-semibold'}`}>
+                              {Number(d.slice(8))}
+                            </div>
+                            <div className="text-[9px] font-normal opacity-70">{DOW[dow]}</div>
+                          </th>
                         );
                       })}
+                      <th className="sticky right-0 z-20 bg-[var(--bg-canvas)] px-3 py-2 min-w-[100px] border-l border-[var(--border-subtle)] text-center font-semibold text-[var(--text-secondary)]">
+                        Summary
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Card>
-      )}
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
+                    {(calendarQuery.data?.employees ?? []).map((emp) => {
+                      let presentCount = 0;
+                      let absentCount = 0;
+                      let leaveCount = 0;
+                      for (const d of dates) {
+                        const s = emp.days[d]?.status;
+                        if (s === 'PRESENT' || s === 'LATE') {
+                          presentCount += 1;
+                        } else if (s === 'ABSENT') {
+                          absentCount += 1;
+                        } else if (s === 'APPROVED_LEAVE') {
+                          leaveCount += 1;
+                        }
+                      }
+                      return (
+                        <tr key={emp.employeeId} className="hover:bg-[var(--bg-elevated)]/30">
+                          <td className="sticky left-0 z-10 bg-[var(--bg-surface)] px-3 py-2 border-r border-[var(--border-subtle)]">
+                            <div className="font-semibold text-[var(--text-primary)] truncate max-w-[148px]">
+                              {emp.fullName}
+                            </div>
+                            <div className="text-[10px] text-[var(--text-muted)] truncate max-w-[148px]">
+                              {emp.employeeCode} · {emp.department}
+                            </div>
+                          </td>
+                          {dates.map((d) => {
+                            const cell = emp.days[d];
+                            const status = cell?.status ?? 'UPCOMING';
+                            const st = calendarCellStyle(status);
+                            const dt = new Date(`${d}T00:00:00.000Z`);
+                            const isWeekend = dt.getUTCDay() === 0 || dt.getUTCDay() === 6;
+                            const isToday = d === todayKey;
+                            const readableStatus = status.replace(/_/g, ' ');
+                            return (
+                              <td
+                                key={d}
+                                className={`p-0.5 text-center ${
+                                  isToday
+                                    ? 'bg-[#2563EB]/10'
+                                    : isWeekend
+                                      ? 'bg-[var(--bg-elevated)]/40'
+                                      : ''
+                                }`}
+                              >
+                                <button
+                                  type="button"
+                                  title={`${emp.fullName} · ${d}\nStatus: ${readableStatus}\nWorked: ${formatMinutes(cell?.netWorkMinutes ?? 0)}`}
+                                  onClick={() => setTimelineTarget({ employeeId: emp.employeeId, date: d })}
+                                  className={`w-6 h-6 rounded border font-mono text-[9px] font-bold cursor-pointer hover:scale-110 transition-transform ${
+                                    isToday ? 'ring-2 ring-[#2563EB]/60 ' : ''
+                                  }${st.bg}`}
+                                >
+                                  {st.label}
+                                </button>
+                              </td>
+                            );
+                          })}
+                          <td className="sticky right-0 z-10 bg-[var(--bg-surface)] px-2.5 py-2 border-l border-[var(--border-subtle)] text-center tabular-nums whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1.5 text-[10px] font-semibold">
+                              <span className="text-emerald-500" title="Present days">
+                                {presentCount}P
+                              </span>
+                              <span className="text-rose-500" title="Absent days">
+                                {absentCount}A
+                              </span>
+                              <span className="text-cyan-500" title="Leave days">
+                                {leaveCount}LV
+                              </span>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+        );
+      })()}
 
       {/* 3. ATTENDANCE REVIEW QUEUE */}
       {activeTab === 'review' && (
