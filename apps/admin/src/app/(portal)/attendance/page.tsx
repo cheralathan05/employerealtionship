@@ -778,6 +778,8 @@ export default function AttendancePage() {
             )}
           </Card>
 
+          <div className="flex flex-col gap-4">
+          <div className="order-2">
           {/* Live Employee Attendance Table */}
           {liveQuery.isError ? (
             <ErrorState
@@ -924,8 +926,7 @@ export default function AttendancePage() {
               )}
             </Card>
           )}
-        </>
-      )}
+          </div>
 
       {/* 2. MONTHLY ATTENDANCE CALENDAR */}
       {(activeTab === 'calendar' || activeTab === 'live') && (() => {
@@ -943,7 +944,7 @@ export default function AttendancePage() {
         const DOW = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
         const dates = calendarQuery.data?.dates ?? [];
         return (
-          <Card className="p-4 space-y-4">
+          <Card className="order-1 p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <Button size="sm" variant="secondary" onClick={() => shiftMonth(-1)} aria-label="Previous month">
@@ -1104,6 +1105,9 @@ export default function AttendancePage() {
           </Card>
         );
       })()}
+          </div>
+        </>
+      )}
 
       {/* 3. ATTENDANCE REVIEW QUEUE */}
       {activeTab === 'review' && (
