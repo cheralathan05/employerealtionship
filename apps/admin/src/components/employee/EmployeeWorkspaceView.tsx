@@ -496,23 +496,31 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
   const openSession = dashboardQuery.data?.openSession ?? null;
 
   const queryAgent = async <T,>(path: string, init?: RequestInit): Promise<T | null> => {
-    try {
-      const controller = new AbortController();
-      const tid = setTimeout(() => controller.abort(), 2500);
-      const res = await fetch(`http://127.0.0.1:43111${path}`, {
-        ...init,
-        signal: controller.signal,
-        headers: {
-          ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
-          ...(init?.headers ?? {}),
-        },
-      });
-      clearTimeout(tid);
-      if (!res.ok) return null;
-      return (await res.json()) as T;
-    } catch {
-      return null;
+    const knownPort =
+      typeof window !== 'undefined'
+        ? (window as unknown as { __TEKZOW_NATIVE_PORT__?: number }).__TEKZOW_NATIVE_PORT__
+        : undefined;
+    const ports = knownPort ? [knownPort] : [43112, 43113, 43114, 43111];
+    for (const port of ports) {
+      try {
+        const controller = new AbortController();
+        const tid = setTimeout(() => controller.abort(), 1800);
+        const res = await fetch(`http://127.0.0.1:${port}${path}`, {
+          ...init,
+          signal: controller.signal,
+          headers: {
+            ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+            ...(init?.headers ?? {}),
+          },
+        });
+        clearTimeout(tid);
+        if (!res.ok) continue;
+        return (await res.json()) as T;
+      } catch {
+        // try next port
+      }
     }
+    return null;
   };
 
   // Sync Windows Agent collector lifecycle with authoritative backend session status

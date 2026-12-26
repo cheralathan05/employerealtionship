@@ -89,6 +89,8 @@ interface DesktopTrackerBannerProps {
 const WINDOWS_INSTALLER_URL =
   process.env.NEXT_PUBLIC_WINDOWS_INSTALLER_URL?.trim() || '/api/agent/windows?format=exe';
 
+const NATIVE_AGENT_PORTS = [43112, 43113, 43114, 43111] as const;
+
 function createChallengeNonce(): string {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
     return crypto.randomUUID();
@@ -154,54 +156,50 @@ export function DesktopTrackerBanner({
 
   const probeNativeDesktop = async (): Promise<NativeHandshakeResponse | null> => {
     const challenge = createChallengeNonce();
-    try {
-      const controller = new AbortController();
-      const tid = window.setTimeout(() => controller.abort(), 1500);
-      const res = await fetch('http://127.0.0.1:43111/handshake', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ challenge }),
-        signal: controller.signal,
-      });
-      window.clearTimeout(tid);
-      if (!res.ok) {
-        setHandshake(null);
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('tekzow:agent-status', { detail: { online: false } }));
-        }
-        return null;
-      }
-      const json = (await res.json()) as NativeHandshakeResponse;
-      const isAuthenticTauri =
-        json.ok === true &&
-        json.challenge === challenge &&
-        json.source === 'tekzow-tauri-native' &&
-        typeof json.installationId === 'string' &&
-        json.installationId.length >= 16 &&
-        typeof json.appVersion === 'string' &&
-        json.appVersion.length > 0;
+    for (const port of NATIVE_AGENT_PORTS) {
+      try {
+        const controller = new AbortController();
+        const tid = window.setTimeout(() => controller.abort(), 1200);
+        const res = await fetch(`http://127.0.0.1:${port}/handshake`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ challenge }),
+          signal: controller.signal,
+        });
+        window.clearTimeout(tid);
+        if (!res.ok) continue;
+        const json = (await res.json()) as NativeHandshakeResponse;
+        const isAuthenticTauri =
+          json.ok === true &&
+          json.challenge === challenge &&
+          json.source === 'tekzow-tauri-native' &&
+          typeof json.installationId === 'string' &&
+          json.installationId.length >= 16 &&
+          typeof json.appVersion === 'string' &&
+          json.appVersion.length > 0;
 
-      if (!isAuthenticTauri) {
-        setHandshake(null);
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('tekzow:agent-status', { detail: { online: false } }));
-        }
-        return null;
-      }
+        if (!isAuthenticTauri) continue;
 
-      setHandshake(json);
-      setIsStarting(false);
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('tekzow:agent-status', { detail: { online: true } }));
+        setHandshake(json);
+        setIsStarting(false);
+        if (typeof window !== 'undefined') {
+          (window as unknown as { __TEKZOW_NATIVE_PORT__?: number }).__TEKZOW_NATIVE_PORT__ = port;
+          window.dispatchEvent(
+            new CustomEvent('tekzow:agent-status', { detail: { online: true, port } }),
+          );
+        }
+        return json;
+      } catch {
+        // try next candidate port
       }
-      return json;
-    } catch {
-      setHandshake(null);
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('tekzow:agent-status', { detail: { online: false } }));
-      }
-      return null;
     }
+
+    setHandshake(null);
+    if (typeof window !== 'undefined') {
+      (window as unknown as { __TEKZOW_NATIVE_PORT__?: number }).__TEKZOW_NATIVE_PORT__ = undefined;
+      window.dispatchEvent(new CustomEvent('tekzow:agent-status', { detail: { online: false } }));
+    }
+    return null;
   };
 
   useEffect(() => {

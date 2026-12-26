@@ -96,15 +96,33 @@ fn read_runtime_status() -> RuntimeStatus {
         .unwrap_or_default()
 }
 
+pub const CANDIDATE_PORTS: [u16; 4] = [43112, 43113, 43114, 43111];
+static BOUND_PORT: OnceLock<u16> = OnceLock::new();
+
+pub fn get_bound_port() -> u16 {
+    BOUND_PORT.get().copied().unwrap_or(CANDIDATE_PORTS[0])
+}
+
 pub fn spawn_agent_server() {
     std::thread::spawn(|| {
-        let listener = match TcpListener::bind("127.0.0.1:43111") {
-            Ok(l) => l,
-            Err(e) => {
-                eprintln!("[tekzow-agent] Could not bind 127.0.0.1:43111: {e}");
-                return;
+        let mut bound: Option<(u16, TcpListener)> = None;
+        for port in CANDIDATE_PORTS {
+            match TcpListener::bind(("127.0.0.1", port)) {
+                Ok(l) => {
+                    bound = Some((port, l));
+                    break;
+                }
+                Err(e) => {
+                    eprintln!("[tekzow-agent] Port {port} unavailable: {e}");
+                }
             }
+        }
+        let Some((port, listener)) = bound else {
+            eprintln!("[tekzow-agent] Could not bind any candidate port ({CANDIDATE_PORTS:?})");
+            return;
         };
+        let _ = BOUND_PORT.set(port);
+        eprintln!("[tekzow-agent] Listening on 127.0.0.1:{port}");
         for stream in listener.incoming().flatten() {
             std::thread::spawn(move || {
                 handle_connection(stream);
@@ -189,7 +207,10 @@ fn handle_connection(mut stream: TcpStream) {
                 "ok": true,
                 "installed": true,
                 "appId": "com.tekzow.workforce.desktop",
+                "appName": "Tekzow Desktop",
                 "source": "tekzow-tauri-native",
+                "protocolVersion": "2",
+                "port": get_bound_port(),
                 "installationId": installation_id,
                 "processState": "RUNNING",
                 "authenticated": rt.authenticated,
@@ -223,6 +244,9 @@ fn handle_connection(mut stream: TcpStream) {
                         "challenge": challenge,
                         "source": "tekzow-tauri-native",
                         "appId": "com.tekzow.workforce.desktop",
+                        "appName": "Tekzow Desktop",
+                        "protocolVersion": "2",
+                        "port": get_bound_port(),
                         "appVersion": env!("CARGO_PKG_VERSION"),
                         "installationId": installation_id,
                         "processState": "RUNNING",
@@ -340,7 +364,7 @@ fn write_response(stream: &mut TcpStream, status: u16, body: &str, cors_origin: 
          Content-Length: {len}\r\n\
          {cors_line}\
          Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n\
-         Access-Control-Allow-Headers: Content-Type\r\n\
+         Access-Control-Allow-Headers: Content-Type, Access-Control-Request-Private-Network\r\n\
          Access-Control-Allow-Private-Network: true\r\n\
          Connection: close\r\n\r\n{body}",
         len = body.len()
