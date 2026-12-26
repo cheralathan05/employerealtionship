@@ -26,7 +26,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "msi"],
+    "targets": ["nsis"],
     "publisher": "Tekzow",
     "copyright": "Copyright © 2026 Tekzow",
     "shortDescription": "Tekzow Workforce Employee Desktop Application",
