@@ -14,7 +14,8 @@ interface TekzowLogoProps {
 
 /**
  * Official Tekzow brand logo matching the dark-navy + electric-cyan geometric T mark
- * and "Tekzow" wordmark.
+ * and "Tekzow" wordmark. Uses CSS theme tokens so it stays crisp in both light & dark modes
+ * regardless of OS prefers-color-scheme.
  */
 export function TekzowLogo({
   variant = 'full',
@@ -25,10 +26,9 @@ export function TekzowLogo({
   const uid = React.useId().replace(/:/g, '');
   const stemId = `tz-stem-${uid}`;
   const dotId = `tz-dot-${uid}`;
-  const wordId = `tz-word-${uid}`;
 
   return (
-    <span className={`inline-flex items-center gap-2.5 shrink-0 select-none ${className}`}>
+    <span className={`inline-flex items-center gap-2 shrink-0 select-none ${className}`}>
       <svg
         width={size}
         height={size}
@@ -48,53 +48,33 @@ export function TekzowLogo({
             <stop offset="100%" stopColor="#2563EB" />
           </linearGradient>
         </defs>
-        {/* Top dark-navy T bar (turns light in dark mode via currentColor fallback) */}
-        <rect x="14" y="18" width="60" height="24" rx="12" className="fill-[#071A3F] dark:fill-white" />
-        <rect x="48" y="32" width="58" height="12" rx="6" className="fill-[#071A3F] dark:fill-white" />
-        {/* Cutout notch between top bar and lower bar */}
-        <rect x="50" y="25" width="32" height="7" rx="3.5" className="fill-[var(--bg-surface,#ffffff)]" />
-        {/* Electric cyan dot top-right */}
+        {/* Top T bar — follows the app theme via var(--text-primary) */}
+        <rect x="14" y="18" width="60" height="24" rx="12" fill="var(--text-primary, #071A3F)" />
+        <rect x="48" y="32" width="58" height="12" rx="6" fill="var(--text-primary, #071A3F)" />
+        {/* Cutout notch matching the surface background */}
+        <rect x="50" y="25" width="32" height="7" rx="3.5" fill="var(--bg-surface, #ffffff)" />
+        {/* Electric cyan accent dot top-right */}
         <circle cx="98" cy="22" r="6" fill={`url(#${dotId})`} />
         {/* Vertical gradient stem */}
         <rect x="47" y="49" width="26" height="46" rx="13" fill={`url(#${stemId})`} />
         {/* Inner vertical stem slot */}
-        <rect x="58" y="64" width="5" height="25" rx="2.5" className="fill-[var(--bg-surface,#ffffff)]" />
-        {/* Bottom navy dot */}
-        <circle cx="67" cy="102" r="5" className="fill-[#071A3F] dark:fill-[#93C5FD]" />
+        <rect x="58" y="64" width="5" height="25" rx="2.5" fill="var(--bg-surface, #ffffff)" />
+        {/* Bottom accent dot */}
+        <circle cx="67" cy="102" r="5" fill="var(--text-primary, #071A3F)" />
       </svg>
 
       {variant === 'full' && (
         <span className="inline-flex flex-col leading-none">
           <span
-            className="font-bold tracking-tight"
-            style={{ fontSize: Math.max(15, Math.round(size * 0.56)) }}
+            className="inline-flex items-baseline font-bold tracking-tight leading-none"
+            style={{ fontSize: Math.max(16, Math.round(size * 0.58)) }}
           >
-            <span className="text-[#071A3F] dark:text-white">Tek</span>
-            <svg
-              className="inline-block align-baseline"
-              style={{ height: '0.78em', width: '2.05em', marginLeft: '-0.02em' }}
-              viewBox="0 0 112 42"
-              aria-hidden="true"
+            <span className="text-[var(--text-primary)]">Tek</span>
+            <span
+              className="bg-gradient-to-r from-[#00A8FF] to-[#2563EB] bg-clip-text text-transparent"
             >
-              <defs>
-                <linearGradient id={wordId} x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stopColor="#00A8FF" />
-                  <stop offset="100%" stopColor="#2563EB" />
-                </linearGradient>
-              </defs>
-              <text
-                x="0"
-                y="38"
-                fontFamily="Inter, ui-sans-serif, system-ui, -apple-system, sans-serif"
-                fontWeight="700"
-                fontSize="50"
-                letterSpacing="-1.5"
-                fill={`url(#${wordId})`}
-              >
-                zow
-              </text>
-            </svg>
-            <span className="sr-only">zow</span>
+              zow
+            </span>
           </span>
           {showTagline && (
             <span className="mt-1 text-[9px] font-medium tracking-wide text-[var(--text-muted)]">
