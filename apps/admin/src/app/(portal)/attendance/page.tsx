@@ -661,13 +661,6 @@ export default function AttendancePage() {
                 tone: 'cyan' as const,
                 icon: <CalendarDays className="h-4 w-4 text-cyan-500" />,
               },
-              {
-                key: 'NEEDS_REVIEW',
-                label: 'Needs Review',
-                val: summary?.needsReview ?? 0,
-                tone: 'rose' as const,
-                icon: <AlertTriangle className="h-4 w-4 text-rose-500" />,
-              },
             ].map((c) => {
               const selected = statusFilter === c.key;
               return (
