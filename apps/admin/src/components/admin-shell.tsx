@@ -103,6 +103,7 @@ const NAV_GROUPS: Array<{
     items: [
       { href: '/admin/rankings', label: 'Rankings', icon: Trophy },
       { href: '/admin/bonuses', label: 'Rewards & Bonuses', icon: Banknote },
+      { href: '/admin/learning', label: 'Learning Centre', icon: GraduationCap },
       { href: '/admin/insights', label: 'Workforce Insights', icon: Lightbulb },
     ],
   },
