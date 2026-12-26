@@ -251,24 +251,6 @@ function makeDefaultSlots(): DraftSlot[] {
       endTime: '12:30:00',
       durationMinutes: 210,
     },
-    {
-      localId: 'slot-2',
-      slotType: 'BREAK',
-      title: 'Lunch Break',
-      description: 'Mid-day meal & recharge break',
-      startTime: '12:30:00',
-      endTime: '13:15:00',
-      durationMinutes: 45,
-    },
-    {
-      localId: 'slot-3',
-      slotType: 'TASK',
-      title: 'Afternoon Collaboration',
-      description: 'Reviews, standups, and sprint delivery',
-      startTime: '13:15:00',
-      endTime: '17:30:00',
-      durationMinutes: 255,
-    },
   ];
 }
 
