@@ -929,7 +929,7 @@ export default function AttendancePage() {
           </div>
 
       {/* 2. MONTHLY ATTENDANCE CALENDAR */}
-      {(activeTab === 'calendar' || activeTab === 'live') && (() => {
+      {(() => {
         const [yr, mo] = calendarMonth.split('-').map(Number);
         const monthTitle =
           yr && mo
