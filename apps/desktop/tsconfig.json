@@ -6,7 +6,13 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
-    "noEmit": true
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["../admin/src/*"],
+      "next/navigation": ["./src/shims/next-navigation.tsx"],
+      "next/link": ["./src/shims/next-link.tsx"]
+    }
   },
   "include": ["src"]
 }

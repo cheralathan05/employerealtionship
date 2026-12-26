@@ -29,10 +29,31 @@ async function attemptRefresh(): Promise<boolean> {
   return refreshInFlight;
 }
 
+export interface DesktopTransportBridge {
+  fetchJson: <T>(path: string, options?: RequestInit & { skipAuthRefresh?: boolean }) => Promise<T>;
+  fetchBlob: (
+    path: string,
+    options?: RequestInit & { skipAuthRefresh?: boolean },
+  ) => Promise<{ blob: Blob; filename: string | null }>;
+  wsOrigin: string;
+}
+
+function getDesktopTransport(): DesktopTransportBridge | null {
+  if (typeof window === 'undefined') return null;
+  return (
+    (window as unknown as { __TEKZOW_DESKTOP_TRANSPORT__?: DesktopTransportBridge })
+      .__TEKZOW_DESKTOP_TRANSPORT__ ?? null
+  );
+}
+
 export async function apiFetch<T>(
   path: string,
   options: RequestInit & { skipAuthRefresh?: boolean } = {},
 ): Promise<T> {
+  const desktopBridge = getDesktopTransport();
+  if (desktopBridge) {
+    return desktopBridge.fetchJson<T>(path, options);
+  }
   const url = path.startsWith('/api') ? path : `/api${path.startsWith('/') ? path : `/${path}`}`;
   const headers = new Headers(options.headers);
   if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) {
@@ -86,6 +107,10 @@ export async function apiFetchBlob(
   path: string,
   options: RequestInit & { skipAuthRefresh?: boolean } = {},
 ): Promise<{ blob: Blob; filename: string | null }> {
+  const desktopBridge = getDesktopTransport();
+  if (desktopBridge) {
+    return desktopBridge.fetchBlob(path, options);
+  }
   const url = path.startsWith('/api') ? path : `/api${path.startsWith('/') ? path : `/${path}`}`;
   const headers = new Headers(options.headers);
   const res = await fetch(url, {
@@ -132,13 +157,17 @@ function normalizeHttpOrigin(raw: string): string {
 }
 
 export function resolveWsOrigin(): string {
+  const desktopBridge = getDesktopTransport();
+  if (desktopBridge?.wsOrigin) {
+    return normalizeHttpOrigin(desktopBridge.wsOrigin);
+  }
   if (typeof window !== 'undefined') {
     const runtimeWsUrl = (window as unknown as { __TEKZOW_WS_URL__?: string }).__TEKZOW_WS_URL__;
     if (runtimeWsUrl?.trim()) {
       return normalizeHttpOrigin(runtimeWsUrl);
     }
   }
-  if (process.env.NEXT_PUBLIC_WS_URL?.trim()) {
+  if (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_WS_URL?.trim()) {
     return normalizeHttpOrigin(process.env.NEXT_PUBLIC_WS_URL);
   }
   if (typeof window !== 'undefined') {
