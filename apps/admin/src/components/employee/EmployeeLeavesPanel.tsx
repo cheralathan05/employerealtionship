@@ -209,6 +209,7 @@ export function EmployeeLeavesPanel() {
       setReason('');
       setAttachmentUrl('');
       void queryClient.invalidateQueries({ queryKey: ['employee-my-leaves'] });
+      void queryClient.invalidateQueries({ queryKey: ['admin-leave-requests'] });
     },
     onError: (err) => {
       toast.error(err instanceof ApiError ? err.message : 'Failed to submit leave request');
@@ -221,6 +222,7 @@ export function EmployeeLeavesPanel() {
     onSuccess: () => {
       toast.success('Leave request cancelled');
       void queryClient.invalidateQueries({ queryKey: ['employee-my-leaves'] });
+      void queryClient.invalidateQueries({ queryKey: ['admin-leave-requests'] });
     },
     onError: (err) => {
       toast.error(err instanceof ApiError ? err.message : 'Failed to cancel request');

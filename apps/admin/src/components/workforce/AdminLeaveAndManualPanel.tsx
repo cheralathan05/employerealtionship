@@ -164,6 +164,7 @@ export function AdminLeaveAndManualPanel() {
       if (sourceFilter !== 'ALL') qs.set('source', sourceFilter);
       if (deptFilter !== 'ALL') qs.set('department', deptFilter);
       if (searchTerm.trim()) qs.set('search', searchTerm.trim());
+      const suffix = qs.toString();
       return apiFetch<{
         summary: {
           total: number;
@@ -173,9 +174,11 @@ export function AdminLeaveAndManualPanel() {
           adminAssigned: number;
         };
         items: LeaveRequestItem[];
-      }>(`/leave/requests?${qs.toString()}`);
+      }>(suffix ? `/leave/requests?${suffix}` : '/leave/requests');
     },
-    refetchInterval: 20_000,
+    refetchInterval: 5_000,
+    refetchOnWindowFocus: true,
+    staleTime: 0,
   });
 
   const employeesQuery = useQuery({
@@ -419,7 +422,20 @@ export function AdminLeaveAndManualPanel() {
             </SelectInput>
           </div>
 
-          {(requestsQuery.data?.items?.length ?? 0) === 0 ? (
+          {requestsQuery.isError ? (
+            <EmptyState
+              title="Unable to load leave requests"
+              description={
+                requestsQuery.error instanceof ApiError
+                  ? requestsQuery.error.message
+                  : 'Check your connection or refresh the page.'
+              }
+            />
+          ) : requestsQuery.isLoading ? (
+            <div className="py-8 text-center text-xs text-[var(--text-muted)]">
+              Loading leave requests...
+            </div>
+          ) : (requestsQuery.data?.items?.length ?? 0) === 0 ? (
             <EmptyState
               title="No leave records found"
               description="Employee leave requests and admin-assigned leaves will appear here."
