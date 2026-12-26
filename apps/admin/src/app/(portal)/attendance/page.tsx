@@ -293,19 +293,15 @@ function activityTone(status: string): 'emerald' | 'amber' | 'rose' | 'cyan' | '
 function calendarCellStyle(status: string): { bg: string; label: string } {
   switch (status) {
     case 'PRESENT':
-      return { bg: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/40', label: 'P' };
     case 'LATE':
-      return { bg: 'bg-amber-500/15 text-amber-600 dark:text-amber-300 border-amber-500/40', label: 'L' };
+    case 'PENDING_REVIEW':
+      return { bg: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/40', label: 'P' };
     case 'ABSENT':
       return { bg: 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/40', label: 'A' };
     case 'APPROVED_LEAVE':
       return { bg: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-300 border-cyan-500/40', label: 'LV' };
     case 'HOLIDAY':
       return { bg: 'bg-violet-500/15 text-violet-600 dark:text-violet-300 border-violet-500/40', label: 'H' };
-    case 'WEEKLY_OFF':
-      return { bg: 'bg-slate-500/10 text-[var(--text-muted)] border-[var(--border-subtle)]', label: 'WO' };
-    case 'PENDING_REVIEW':
-      return { bg: 'bg-orange-500/20 text-orange-600 dark:text-orange-300 border-orange-500/50', label: 'PR' };
     default:
       return { bg: 'bg-transparent text-[var(--text-muted)] border-transparent', label: '·' };
   }
@@ -370,7 +366,7 @@ export default function AttendancePage() {
       if (search.trim()) p.set('search', search.trim());
       return apiFetch<CalendarResponse>(`/attendance/calendar?${p.toString()}`);
     },
-    enabled: activeTab === 'calendar',
+    enabled: activeTab === 'calendar' || activeTab === 'live',
   });
 
   // 3. Review Queue Query
@@ -940,7 +936,7 @@ export default function AttendancePage() {
       )}
 
       {/* 2. MONTHLY ATTENDANCE CALENDAR */}
-      {activeTab === 'calendar' && (() => {
+      {(activeTab === 'calendar' || activeTab === 'live') && (() => {
         const [yr, mo] = calendarMonth.split('-').map(Number);
         const monthTitle =
           yr && mo
@@ -972,12 +968,9 @@ export default function AttendancePage() {
               <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                 {[
                   { code: 'P', name: 'Present', dot: 'bg-emerald-500' },
-                  { code: 'L', name: 'Late', dot: 'bg-amber-500' },
                   { code: 'A', name: 'Absent', dot: 'bg-rose-500' },
                   { code: 'LV', name: 'Leave', dot: 'bg-cyan-500' },
                   { code: 'H', name: 'Holiday', dot: 'bg-violet-500' },
-                  { code: 'WO', name: 'Off', dot: 'bg-slate-400' },
-                  { code: 'PR', name: 'Review', dot: 'bg-orange-500' },
                 ].map((l) => (
                   <span
                     key={l.code}
@@ -1046,7 +1039,7 @@ export default function AttendancePage() {
                       let leaveCount = 0;
                       for (const d of dates) {
                         const s = emp.days[d]?.status;
-                        if (s === 'PRESENT' || s === 'LATE') {
+                        if (s === 'PRESENT' || s === 'LATE' || s === 'PENDING_REVIEW') {
                           presentCount += 1;
                         } else if (s === 'ABSENT') {
                           absentCount += 1;
