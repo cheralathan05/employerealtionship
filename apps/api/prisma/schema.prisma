@@ -2026,3 +2026,21 @@ model AttendanceOverride {
   @@index([organizationId, date])
   @@map("attendance_overrides")
 }
+
+model CompanyHoliday {
+  id              String   @id @default(uuid()) @db.Uuid
+  organizationId  String   @map("organization_id") @db.Uuid
+  name            String   @db.VarChar(150)
+  date            DateTime @db.Date
+  description     String?  @db.Text
+  scope           String   @default("ALL") @db.VarChar(20)
+  departments     String[] @default([])
+  isCancelled     Boolean  @default(false) @map("is_cancelled")
+  createdByUserId String?  @map("created_by_user_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([organizationId, date, name])
+  @@index([organizationId, date, isCancelled])
+  @@map("company_holidays")
+}

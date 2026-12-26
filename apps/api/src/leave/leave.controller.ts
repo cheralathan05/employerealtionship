@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
 import { AuthenticatedRequest, JwtAuthGuard, Roles, RolesGuard } from '../auth/auth.guards';
 import { LeaveService } from './leave.service';
@@ -123,5 +123,57 @@ export class LeaveController {
     },
   ) {
     return this.leaveService.markManualAttendance(req.user, body);
+  }
+
+  // Holiday Management
+  @Get('holidays')
+  @Roles(UserRole.ADMIN, UserRole.HR_MANAGER, UserRole.TEAM_MANAGER, UserRole.EMPLOYEE)
+  async listHolidays(
+    @Req() req: AuthenticatedRequest,
+    @Query('includeCancelled') includeCancelled?: string,
+  ) {
+    return this.leaveService.listHolidays(
+      req.user.organizationId,
+      includeCancelled === '1' || includeCancelled === 'true',
+    );
+  }
+
+  @Post('holidays')
+  @Roles(UserRole.ADMIN, UserRole.HR_MANAGER)
+  async createHoliday(
+    @Req() req: AuthenticatedRequest,
+    @Body()
+    body: {
+      name: string;
+      date: string;
+      description?: string | null;
+      scope?: 'ALL' | 'DEPARTMENTS';
+      departments?: string[];
+    },
+  ) {
+    return this.leaveService.createHoliday(req.user, body);
+  }
+
+  @Patch('holidays/:id')
+  @Roles(UserRole.ADMIN, UserRole.HR_MANAGER)
+  async updateHoliday(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Body()
+    body: {
+      name?: string;
+      date?: string;
+      description?: string | null;
+      scope?: 'ALL' | 'DEPARTMENTS';
+      departments?: string[];
+    },
+  ) {
+    return this.leaveService.updateHoliday(req.user, id, body);
+  }
+
+  @Post('holidays/:id/cancel')
+  @Roles(UserRole.ADMIN, UserRole.HR_MANAGER)
+  async cancelHoliday(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
+    return this.leaveService.cancelHoliday(req.user, id);
   }
 }

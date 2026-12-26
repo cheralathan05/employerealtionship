@@ -118,6 +118,20 @@ interface OverrideRow {
   updatedAt: Date;
 }
 
+interface HolidayRow {
+  id: string;
+  organizationId: string;
+  name: string;
+  date: Date;
+  description: string | null;
+  scope: string;
+  departments: string[];
+  isCancelled: boolean;
+  createdByUserId: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 // Strongly typed helper bridge for the newly migrated tables
 type DbDelegate = {
   leaveRequest: {
@@ -131,6 +145,12 @@ type DbDelegate = {
     findFirst: (args: Record<string, unknown>) => Promise<OverrideRow | null>;
     upsert: (args: Record<string, unknown>) => Promise<OverrideRow>;
     deleteMany: (args: Record<string, unknown>) => Promise<{ count: number }>;
+  };
+  companyHoliday: {
+    findMany: (args: Record<string, unknown>) => Promise<HolidayRow[]>;
+    findFirst: (args: Record<string, unknown>) => Promise<HolidayRow | null>;
+    create: (args: Record<string, unknown>) => Promise<HolidayRow>;
+    update: (args: Record<string, unknown>) => Promise<HolidayRow>;
   };
 };
 
@@ -174,6 +194,22 @@ export class LeaveService {
     };
   }
 
+  private serializeHoliday(row: HolidayRow) {
+    return {
+      ...row,
+      date: formatDateKey(row.date),
+      createdAt: row.createdAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+    };
+  }
+
+  private holidayAppliesToEmployee(holiday: HolidayRow, department: string): boolean {
+    if (holiday.isCancelled) return false;
+    if (holiday.scope !== 'DEPARTMENTS') return true;
+    const deptNorm = department.trim().toLowerCase();
+    return (holiday.departments ?? []).some((d) => d.trim().toLowerCase() === deptNorm);
+  }
+
   private requireEmployee(user: AuthenticatedUserContext): string {
     if (user.role !== UserRole.EMPLOYEE || !user.employeeId) {
       throw new ForbiddenException('Employee account is required');
@@ -200,13 +236,34 @@ export class LeaveService {
     const todayDate = new Date(`${todayKey}T00:00:00.000Z`);
     const yearPrefix = todayKey.slice(0, 4);
 
-    const [requests, todayOverride] = await Promise.all([
+    const [requests, todayOverride, employee, todayHolidays, todaySession] = await Promise.all([
       this.db().leaveRequest.findMany({
         where: { organizationId: user.organizationId, employeeId },
         orderBy: [{ createdAt: 'desc' }],
       }),
       this.db().attendanceOverride.findFirst({
         where: { organizationId: user.organizationId, employeeId, date: todayDate },
+      }),
+      this.prisma.employee.findUnique({
+        where: { id: employeeId },
+        select: { department: true },
+      }),
+      this.db()
+        .companyHoliday.findMany({
+          where: {
+            organizationId: user.organizationId,
+            date: todayDate,
+            isCancelled: false,
+          },
+        })
+        .catch(() => [] as HolidayRow[]),
+      this.prisma.workSession.findFirst({
+        where: {
+          organizationId: user.organizationId,
+          employeeId,
+          clockInAt: { gte: new Date(`${todayKey}T00:00:00.000Z`) },
+        },
+        select: { id: true, clockInAt: true, status: true },
       }),
     ]);
 
@@ -217,6 +274,35 @@ export class LeaveService {
           r.status === 'APPROVED' && r.startDate <= todayKey && r.endDate >= todayKey,
       ) ?? null;
 
+    const applicableHoliday =
+      todayHolidays.find((h) =>
+        this.holidayAppliesToEmployee(h, employee?.department ?? ''),
+      ) ?? null;
+    const todayHoliday = applicableHoliday ? this.serializeHoliday(applicableHoliday) : null;
+
+    // Centralized priority rule: Holiday -> Approved Leave -> Present -> Absent/Upcoming
+    let todayAttendanceStatus: 'HOLIDAY' | 'LEAVE' | 'PRESENT' | 'ABSENT' | 'UPCOMING' = 'UPCOMING';
+    let todayAttendanceMessage = 'Attendance will be recorded when you clock in.';
+    if (todayHoliday) {
+      todayAttendanceStatus = 'HOLIDAY';
+      todayAttendanceMessage = 'Today is a declared company holiday.';
+    } else if (todayLeave) {
+      todayAttendanceStatus = 'LEAVE';
+      todayAttendanceMessage = 'Your leave has been approved for today.';
+    } else if (todayOverride?.status === 'HOLIDAY') {
+      todayAttendanceStatus = 'HOLIDAY';
+      todayAttendanceMessage = 'Today is a declared company holiday.';
+    } else if (todayOverride?.status === 'LEAVE') {
+      todayAttendanceStatus = 'LEAVE';
+      todayAttendanceMessage = 'Your leave has been approved for today.';
+    } else if (todayOverride?.status === 'PRESENT' || todaySession) {
+      todayAttendanceStatus = 'PRESENT';
+      todayAttendanceMessage = 'You have successfully clocked in today.';
+    } else if (todayOverride?.status === 'ABSENT') {
+      todayAttendanceStatus = 'ABSENT';
+      todayAttendanceMessage = 'Attendance was not recorded for this working day.';
+    }
+
     const pendingCount = items.filter((r) => r.status === 'PENDING').length;
     const approvedCount = items.filter((r) => r.status === 'APPROVED').length;
     const rejectedCount = items.filter((r) => r.status === 'REJECTED').length;
@@ -226,7 +312,10 @@ export class LeaveService {
 
     return {
       todayKey,
+      todayHoliday,
       todayLeave,
+      todayAttendanceStatus,
+      todayAttendanceMessage,
       todayAttendanceOverride: todayOverride ? this.serializeOverride(todayOverride) : null,
       summary: {
         pendingCount,
@@ -878,5 +967,145 @@ export class LeaveService {
     });
 
     return this.serializeOverride(saved);
+  }
+
+  // -------------------------------------------------------------------------
+  // Admin: Company Holiday Management
+  // -------------------------------------------------------------------------
+
+  async listHolidays(organizationId: string, includeCancelled = false) {
+    const rows = await this.db().companyHoliday.findMany({
+      where: {
+        organizationId,
+        ...(includeCancelled ? {} : { isCancelled: false }),
+      },
+      orderBy: [{ date: 'asc' }],
+    });
+    return {
+      items: rows.map((r) => this.serializeHoliday(r)),
+    };
+  }
+
+  async createHoliday(
+    actor: AuthenticatedUserContext,
+    body: {
+      name: string;
+      date: string;
+      description?: string | null;
+      scope?: 'ALL' | 'DEPARTMENTS';
+      departments?: string[];
+    },
+  ) {
+    const name = (body.name ?? '').trim();
+    if (name.length < 2) {
+      throw new BadRequestException('Holiday name is required');
+    }
+    const date = parseDateKey(body.date, 'date');
+    const scope = body.scope === 'DEPARTMENTS' ? 'DEPARTMENTS' : 'ALL';
+    const departments =
+      scope === 'DEPARTMENTS'
+        ? Array.from(new Set((body.departments ?? []).map((d) => d.trim()).filter(Boolean)))
+        : [];
+    if (scope === 'DEPARTMENTS' && departments.length === 0) {
+      throw new BadRequestException('Select at least one department or choose All Employees');
+    }
+
+    const created = await this.db().companyHoliday.create({
+      data: {
+        organizationId: actor.organizationId,
+        name,
+        date,
+        description: body.description?.trim() || null,
+        scope,
+        departments,
+        isCancelled: false,
+        createdByUserId: actor.userId,
+      },
+    });
+
+    // Notify applicable employees
+    const empWhere: Record<string, unknown> = { organizationId: actor.organizationId };
+    if (scope === 'DEPARTMENTS') {
+      empWhere.department = { in: departments };
+    }
+    const employees = await this.prisma.employee.findMany({
+      where: empWhere,
+      select: { id: true },
+    });
+    const dateKey = formatDateKey(date);
+    for (const emp of employees) {
+      const uid = await this.findEmployeeUserId(emp.id);
+      if (uid) {
+        await this.notificationsService
+          .create({
+            organizationId: actor.organizationId,
+            recipientUserId: uid,
+            type: 'SETTINGS_CHANGED' as NotificationType,
+            title: `Company Holiday: ${name}`,
+            message: `${name} has been declared a holiday on ${dateKey}.${body.description?.trim() ? ` ${body.description.trim()}` : ''}`,
+            entityType: 'COMPANY_HOLIDAY',
+            entityId: created.id,
+          })
+          .catch(() => undefined);
+      }
+    }
+
+    return this.serializeHoliday(created);
+  }
+
+  async updateHoliday(
+    actor: AuthenticatedUserContext,
+    holidayId: string,
+    body: {
+      name?: string;
+      date?: string;
+      description?: string | null;
+      scope?: 'ALL' | 'DEPARTMENTS';
+      departments?: string[];
+    },
+  ) {
+    const existing = await this.db().companyHoliday.findFirst({
+      where: { id: holidayId, organizationId: actor.organizationId },
+    });
+    if (!existing) throw new NotFoundException('Holiday not found');
+
+    const data: Record<string, unknown> = {};
+    if (body.name !== undefined) {
+      const name = body.name.trim();
+      if (name.length < 2) throw new BadRequestException('Holiday name is required');
+      data.name = name;
+    }
+    if (body.date !== undefined) {
+      data.date = parseDateKey(body.date, 'date');
+    }
+    if (body.description !== undefined) {
+      data.description = body.description?.trim() || null;
+    }
+    if (body.scope !== undefined) {
+      data.scope = body.scope === 'DEPARTMENTS' ? 'DEPARTMENTS' : 'ALL';
+      data.departments =
+        data.scope === 'DEPARTMENTS'
+          ? Array.from(new Set((body.departments ?? []).map((d) => d.trim()).filter(Boolean)))
+          : [];
+    }
+
+    const updated = await this.db().companyHoliday.update({
+      where: { id: holidayId },
+      data,
+    });
+    return this.serializeHoliday(updated);
+  }
+
+  async cancelHoliday(actor: AuthenticatedUserContext, holidayId: string) {
+    const existing = await this.db().companyHoliday.findFirst({
+      where: { id: holidayId, organizationId: actor.organizationId },
+    });
+    if (!existing) throw new NotFoundException('Holiday not found');
+
+    const updated = await this.db().companyHoliday.update({
+      where: { id: holidayId },
+      data: { isCancelled: true },
+    });
+    return this.serializeHoliday(updated);
   }
 }

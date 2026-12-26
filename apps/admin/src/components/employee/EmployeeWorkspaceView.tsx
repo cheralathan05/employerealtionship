@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { TekzowLogo } from '@/components/brand/TekzowLogo';
 import {
   ApprovedLeaveTodayBanner,
+  CompanyHolidayTodayBanner,
   EmployeeLeavesPanel,
   MyLeavesResponse,
 } from '@/components/employee/EmployeeLeavesPanel';
@@ -2134,10 +2135,12 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
               <>
                 {tab === 'overview' && data && (
                   <>
-                    {/* Approved Leave Banner (shown automatically when today is an approved/assigned leave day) */}
-                    {myLeavesQuery.data?.todayLeave && (
+                    {/* Declared Holiday / Approved Leave Banners (backend priority: Holiday -> Leave) */}
+                    {myLeavesQuery.data?.todayHoliday ? (
+                      <CompanyHolidayTodayBanner holiday={myLeavesQuery.data.todayHoliday} />
+                    ) : myLeavesQuery.data?.todayLeave ? (
                       <ApprovedLeaveTodayBanner leave={myLeavesQuery.data.todayLeave} />
-                    )}
+                    ) : null}
 
                     {/* Contextual Employee Onboarding Checklist (persisted DB state + interactive Web Setup) */}
                     {(!data.employee.monitoringAcknowledgedAt ||

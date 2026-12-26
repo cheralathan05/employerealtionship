@@ -33,9 +33,22 @@ export interface MyLeaveItem {
   createdAt: string;
 }
 
+export interface MyHolidayItem {
+  id: string;
+  name: string;
+  date: string;
+  description: string | null;
+  scope: string;
+  departments: string[];
+  isCancelled: boolean;
+}
+
 export interface MyLeavesResponse {
   todayKey: string;
+  todayHoliday?: MyHolidayItem | null;
   todayLeave: MyLeaveItem | null;
+  todayAttendanceStatus?: 'HOLIDAY' | 'LEAVE' | 'PRESENT' | 'ABSENT' | 'UPCOMING';
+  todayAttendanceMessage?: string;
   summary: {
     pendingCount: number;
     approvedCount: number;
@@ -76,6 +89,42 @@ function statusTone(status: string): 'emerald' | 'amber' | 'rose' | 'neutral' {
   if (status === 'PENDING') return 'amber';
   if (status === 'REJECTED') return 'rose';
   return 'neutral';
+}
+
+/**
+ * Prominent banner shown on the Employee Dashboard when today is a declared company holiday.
+ */
+export function CompanyHolidayTodayBanner({ holiday }: { holiday: MyHolidayItem }) {
+  return (
+    <Card className="p-4 border-violet-500/40 bg-violet-500/10">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/20 text-violet-400 shrink-0">
+            <CalendarCheck2 className="h-5 w-5" />
+          </div>
+          <div className="space-y-1 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-bold text-[var(--text-primary)]">
+                Today is a declared company holiday.
+              </span>
+              <Badge tone="cyan">Attendance Status: HOLIDAY</Badge>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[var(--text-secondary)]">
+              <span>
+                <strong>Holiday:</strong> {holiday.name}
+              </span>
+              <span>
+                <strong>Date:</strong> {formatReadableDate(holiday.date)}
+              </span>
+            </div>
+            {holiday.description && (
+              <div className="text-[var(--text-secondary)]">{holiday.description}</div>
+            )}
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
 }
 
 /**
