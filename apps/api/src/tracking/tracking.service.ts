@@ -894,16 +894,14 @@ export class TrackingService {
           const parsedMs = new Date(input.lastInputAt).getTime();
           if (Number.isFinite(parsedMs)) {
             const clampedMs = Math.max(
-              session.clockInAt.getTime(),
+              now.getTime() - 86400 * 1000,
               Math.min(now.getTime(), parsedMs),
             );
             nextLastInputAt = new Date(clampedMs);
           }
         } else if (typeof input.secondsSinceLastInput === 'number' && Number.isFinite(input.secondsSinceLastInput)) {
           const clampedSec = Math.max(0, Math.min(86400, input.secondsSinceLastInput));
-          nextLastInputAt = new Date(
-            Math.max(session.clockInAt.getTime(), now.getTime() - clampedSec * 1000),
-          );
+          nextLastInputAt = new Date(now.getTime() - clampedSec * 1000);
         } else if (input.isIdle === false) {
           nextLastInputAt = now;
         } else if (input.isIdle === true && prevState.status !== 'IDLE') {
