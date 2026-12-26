@@ -974,7 +974,7 @@ export default function AttendancePage() {
                         return (
                           <th
                             key={d}
-                            className={`px-0.5 py-1.5 text-center font-mono min-w-[28px] ${
+                            className={`px-1 py-2 text-center font-mono min-w-[34px] ${
                               isToday
                                 ? 'bg-[#2563EB]/10 text-[#2563EB]'
                                 : isWeekend
@@ -982,10 +982,10 @@ export default function AttendancePage() {
                                   : 'text-[var(--text-secondary)]'
                             }`}
                           >
-                            <div className={`text-[10px] leading-tight ${isToday ? 'font-extrabold' : 'font-semibold'}`}>
+                            <div className={`text-xs leading-tight ${isToday ? 'font-extrabold' : 'font-semibold'}`}>
                               {Number(d.slice(8))}
                             </div>
-                            <div className="text-[9px] font-normal opacity-70">{DOW[dow]}</div>
+                            <div className="text-[10px] font-normal opacity-75">{DOW[dow]}</div>
                           </th>
                         );
                       })}
@@ -1042,7 +1042,7 @@ export default function AttendancePage() {
                                   type="button"
                                   title={`${emp.fullName} · ${d}\nStatus: ${readableStatus}\nWorked: ${formatMinutes(cell?.netWorkMinutes ?? 0)}`}
                                   onClick={() => setTimelineTarget({ employeeId: emp.employeeId, date: d })}
-                                  className={`w-6 h-6 rounded border font-mono text-[9px] font-bold cursor-pointer hover:scale-110 transition-transform ${
+                                  className={`w-8 h-8 rounded-md border font-mono text-[11px] font-bold cursor-pointer hover:scale-110 transition-transform ${
                                     isToday ? 'ring-2 ring-[#2563EB]/60 ' : ''
                                   }${st.bg}`}
                                 >
@@ -1051,8 +1051,8 @@ export default function AttendancePage() {
                               </td>
                             );
                           })}
-                          <td className="sticky right-0 z-10 bg-[var(--bg-surface)] px-2.5 py-2 border-l border-[var(--border-subtle)] text-center tabular-nums whitespace-nowrap">
-                            <div className="inline-flex items-center gap-1.5 text-[10px] font-semibold">
+                          <td className="sticky right-0 z-10 bg-[var(--bg-surface)] px-3 py-2.5 border-l border-[var(--border-subtle)] text-center tabular-nums whitespace-nowrap">
+                            <div className="inline-flex items-center gap-2 text-xs font-bold">
                               <span className="text-emerald-500" title="Present days">
                                 {presentCount}P
                               </span>
