@@ -426,8 +426,11 @@ export function SessionDetailExperience({
     queryKey: ['emp-session-overview', sessionId],
     queryFn: () => apiFetch<SessionOverviewResponse>(`/employee/sessions/${sessionId}`),
     refetchInterval: (q) => (q.state.data?.isOngoing ? 15_000 : false),
+    staleTime: 10_000,
+    refetchOnWindowFocus: false,
   });
 
+  const hasOverview = Boolean(overviewQuery.data);
   const isOngoing = overviewQuery.data?.isOngoing ?? false;
 
   useEffect(() => {
@@ -442,25 +445,37 @@ export function SessionDetailExperience({
       apiFetch<TimelineResponse>(
         `/employee/sessions/${sessionId}/timeline${timelineCategory === 'ALL' ? '' : `?category=${timelineCategory}`}`,
       ),
-    refetchInterval: isOngoing ? 15_000 : false,
+    enabled: hasOverview,
+    staleTime: 15_000,
+    refetchOnWindowFocus: false,
+    refetchInterval: isOngoing ? 20_000 : false,
   });
 
   const activityQuery = useQuery({
     queryKey: ['emp-session-activity', sessionId],
     queryFn: () => apiFetch<SessionActivityResponse>(`/employee/sessions/${sessionId}/activity`),
-    refetchInterval: isOngoing ? 15_000 : false,
+    enabled: hasOverview,
+    staleTime: 15_000,
+    refetchOnWindowFocus: false,
+    refetchInterval: isOngoing ? 20_000 : false,
   });
 
   const breaksQuery = useQuery({
     queryKey: ['emp-session-breaks', sessionId],
     queryFn: () => apiFetch<SessionBreaksResponse>(`/employee/sessions/${sessionId}/breaks`),
-    refetchInterval: isOngoing ? 15_000 : false,
+    enabled: hasOverview,
+    staleTime: 20_000,
+    refetchOnWindowFocus: false,
+    refetchInterval: isOngoing ? 30_000 : false,
   });
 
   const deviceQuery = useQuery({
     queryKey: ['emp-session-device', sessionId],
     queryFn: () => apiFetch<SessionDeviceResponse>(`/employee/sessions/${sessionId}/device`),
-    refetchInterval: isOngoing ? 30_000 : false,
+    enabled: hasOverview,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
+    refetchInterval: isOngoing ? 45_000 : false,
   });
 
   const telemetryQuery = useQuery({
@@ -469,18 +484,27 @@ export function SessionDetailExperience({
       apiFetch<SessionTelemetryResponse>(
         `/employee/sessions/${sessionId}/telemetry?interval=${telemetryInterval}`,
       ),
-    refetchInterval: isOngoing ? 30_000 : false,
+    enabled: hasOverview,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
+    refetchInterval: isOngoing ? 45_000 : false,
   });
 
   const dataQualityQuery = useQuery({
     queryKey: ['emp-session-dq', sessionId],
     queryFn: () => apiFetch<SessionDataQualityResponse>(`/employee/sessions/${sessionId}/data-quality`),
-    refetchInterval: isOngoing ? 30_000 : false,
+    enabled: hasOverview,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
+    refetchInterval: isOngoing ? 45_000 : false,
   });
 
   const auditQuery = useQuery({
     queryKey: ['emp-session-audit', sessionId],
     queryFn: () => apiFetch<SessionAuditResponse>(`/employee/sessions/${sessionId}/audit`),
+    enabled: hasOverview,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
   });
 
   const liveElapsedDelta = useMemo(() => {
@@ -566,13 +590,28 @@ export function SessionDetailExperience({
   if (overviewQuery.isLoading) {
     return (
       <Card className="p-6 space-y-4">
-        <div className="h-6 w-64 rounded bg-slate-800 animate-pulse" />
-        <div className="grid gap-3 md:grid-cols-3">
-          <div className="h-20 rounded bg-slate-900 animate-pulse" />
-          <div className="h-20 rounded bg-slate-900 animate-pulse" />
-          <div className="h-20 rounded bg-slate-900 animate-pulse" />
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h1 className="text-base font-semibold text-[var(--text-primary)]">
+              Work Session Details
+            </h1>
+            <p className="text-xs text-[var(--text-muted)]">
+              Loading session overview, timeline, activity, and telemetry...
+            </p>
+          </div>
+          {onClose && (
+            <Button variant="secondary" size="sm" onClick={onClose}>
+              <ArrowLeft className="h-3.5 w-3.5" />
+              {backLabel}
+            </Button>
+          )}
         </div>
-        <div className="h-56 rounded bg-slate-900 animate-pulse" />
+        <div className="grid gap-3 md:grid-cols-3">
+          <div className="h-20 rounded-lg bg-[var(--bg-elevated)] animate-pulse" />
+          <div className="h-20 rounded-lg bg-[var(--bg-elevated)] animate-pulse" />
+          <div className="h-20 rounded-lg bg-[var(--bg-elevated)] animate-pulse" />
+        </div>
+        <div className="h-56 rounded-lg bg-[var(--bg-elevated)] animate-pulse" />
       </Card>
     );
   }

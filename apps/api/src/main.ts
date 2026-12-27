@@ -53,20 +53,6 @@ async function bootstrap() {
     logger: ['error', 'warn', 'log'],
   });
 
-  app.getHttpAdapter().getInstance().set('trust proxy', 1);
-  app.setGlobalPrefix('api');
-  app.use(helmet());
-  app.use(cookieParser());
-  app.use(
-    json({
-      limit: '2mb',
-      verify: (req: any, _res, buf) => {
-        req.rawBody = buf;
-      },
-    }),
-  );
-  app.use(urlencoded({ extended: true, limit: '2mb' }));
-
   const rawOrigins = [
     ...(process.env.CORS_ORIGINS ?? 'http://localhost:3000,http://localhost:1420').split(','),
     process.env.ADMIN_WEB_URL ?? '',
@@ -79,6 +65,8 @@ async function bootstrap() {
     new Set(rawOrigins.map(normalizeOrigin).filter(Boolean)),
   );
 
+  // Enable CORS before body parsing/helmet so OPTIONS preflight requests
+  // respond immediately and are cached by browsers for 24h.
   app.enableCors({
     origin: (
       origin: string | undefined,
@@ -103,7 +91,23 @@ async function bootstrap() {
       'X-File-Mime',
       'X-Duration-Seconds',
     ],
+    maxAge: 86400,
+    optionsSuccessStatus: 204,
   });
+
+  app.getHttpAdapter().getInstance().set('trust proxy', 1);
+  app.setGlobalPrefix('api');
+  app.use(helmet());
+  app.use(cookieParser());
+  app.use(
+    json({
+      limit: '2mb',
+      verify: (req: any, _res, buf) => {
+        req.rawBody = buf;
+      },
+    }),
+  );
+  app.use(urlencoded({ extended: true, limit: '2mb' }));
 
   const port = Number(process.env.PORT?.trim() || process.env.API_PORT?.trim() || 4000);
   await app.listen(port, '0.0.0.0');

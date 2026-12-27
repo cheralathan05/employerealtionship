@@ -130,6 +130,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
 
   const navigateTab = useCallback((nextTab: EmpPortalTab) => {
     setTab(nextTab);
+    setRequestSessionId(null);
     if (typeof window !== 'undefined') {
       const targetPath = nextTab === 'overview' ? '/employee' : `/employee/${nextTab}`;
       if (window.location.pathname !== targetPath) {
@@ -161,9 +162,18 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Quick correction modal (kept compatible with E2E Workflow 5)
+  // Quick correction panel (kept compatible with E2E Workflow 5)
   const [requestSessionId, setRequestSessionId] = useState<string | null>(null);
   const [reason, setReason] = useState('');
+
+  useEffect(() => {
+    if (!requestSessionId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setRequestSessionId(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [requestSessionId]);
 
   const [webDeviceCred, setWebDeviceCred] = useState<{
     deviceId: string;
@@ -295,6 +305,8 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
     queryFn: () => apiFetch<EmpDashboardPayload>('/employee/dashboard'),
     enabled: Boolean(meQuery.data && meQuery.data.role === 'EMPLOYEE'),
     refetchInterval: 30000,
+    staleTime: 15_000,
+    refetchOnWindowFocus: false,
   });
 
   const employeeHomeQuery = useQuery({
@@ -302,6 +314,8 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
     queryFn: () => apiFetch<any>('/workforce/employee-home'),
     enabled: Boolean(meQuery.data && meQuery.data.role === 'EMPLOYEE'),
     refetchInterval: 45000,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
   });
 
   const chatUnreadQuery = useQuery({
@@ -309,6 +323,8 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
     queryFn: () => apiFetch<{ totalUnreadMessages: number }>('/chat/unread-summary'),
     enabled: Boolean(meQuery.data && meQuery.data.role === 'EMPLOYEE'),
     refetchInterval: 20000,
+    staleTime: 15_000,
+    refetchOnWindowFocus: false,
   });
 
   const myLeavesQuery = useQuery({
@@ -316,6 +332,8 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
     queryFn: () => apiFetch<MyLeavesResponse>('/leave/my'),
     enabled: Boolean(meQuery.data && meQuery.data.role === 'EMPLOYEE'),
     refetchInterval: 30000,
+    staleTime: 20_000,
+    refetchOnWindowFocus: false,
   });
   const totalUnreadChat = chatUnreadQuery.data?.totalUnreadMessages ?? 0;
 
@@ -331,6 +349,8 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
     },
     enabled: Boolean(meQuery.data && meQuery.data.role === 'EMPLOYEE'),
     refetchInterval: 15000,
+    staleTime: 10_000,
+    refetchOnWindowFocus: false,
   });
 
   const activeSchedule = useMemo(() => {
@@ -1960,6 +1980,8 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
           <button
             type="button"
             title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!sidebarCollapsed}
             onClick={() => setSidebarCollapsed((c) => !c)}
             className="hidden md:flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
           >
@@ -1968,6 +1990,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
           <button
             type="button"
             onClick={() => setMobileMenuOpen(false)}
+            aria-label="Close navigation menu"
             className="md:hidden h-8 w-8 flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-elevated)]"
           >
             <X className="h-4 w-4" />
@@ -2064,6 +2087,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open navigation menu"
               className="md:hidden h-9 w-9 shrink-0 flex items-center justify-center rounded-lg border border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)]"
             >
               <Menu className="h-4 w-4" />
@@ -2087,6 +2111,7 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
               onClick={toggleTheme}
               className="h-8 w-8 shrink-0 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
               title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             >
               {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
@@ -2889,34 +2914,54 @@ export function EmployeeWorkspaceView({ initialTab = 'overview' }: { initialTab?
         ]}
       />
 
-      {/* Preserved Time Correction Request Modal */}
-      <Modal
-        open={Boolean(requestSessionId)}
-        onClose={() => setRequestSessionId(null)}
-        title="Request Time Correction"
-        description="Submit a reason for administrator review. Original timestamps remain preserved."
-      >
-        <div className="space-y-3 text-xs">
-          <textarea
-            rows={4}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder="Describe the adjustment needed (min 10 characters)..."
-            className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5"
-          />
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setRequestSessionId(null)}>
-              Cancel
-            </Button>
-            <Button
-              disabled={reason.trim().length < 10 || correctionMutation.isPending}
-              onClick={() => correctionMutation.mutate()}
+      {/* Non-blocking Time Correction Request panel so sidebar navigation stays clickable */}
+      {requestSessionId && (
+        <div
+          role="dialog"
+          aria-label="Request Time Correction"
+          className="fixed bottom-20 right-4 md:bottom-6 md:right-6 z-30 w-[calc(100vw-2rem)] max-w-md rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl overflow-hidden"
+        >
+          <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-3.5">
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                Request Time Correction
+              </h2>
+              <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+                Submit a reason for administrator review. Original timestamps remain preserved.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setRequestSessionId(null)}
+              aria-label="Close time correction request"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] cursor-pointer"
             >
-              Submit Request
-            </Button>
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="p-5 space-y-3 text-xs">
+            <textarea
+              rows={4}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder="Describe the adjustment needed (min 10 characters)..."
+              aria-label="Correction reason"
+              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5"
+            />
+            <div className="flex justify-end gap-2">
+              <Button variant="secondary" onClick={() => setRequestSessionId(null)}>
+                Cancel
+              </Button>
+              <Button
+                disabled={reason.trim().length < 10 || correctionMutation.isPending}
+                onClick={() => correctionMutation.mutate()}
+              >
+                Submit Request
+              </Button>
+            </div>
           </div>
         </div>
-      </Modal>
+      )}
     </div>
   );
 }
